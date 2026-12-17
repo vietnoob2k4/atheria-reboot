@@ -1,0 +1,116 @@
+// Hero's house interior & portal logic (far-west forest home)
+export const HOME = Object.freeze({
+  width: 800,
+  height: 600,
+  spawn: { x: 400, y: 475 },
+  exit: { x: 400, y: 538 },
+  outside: { x: 228, y: 715 },
+  door: { x: 228, y: 682 },
+  building: { x: 115, y: 500, width: 225, height: 185 },
+  furniture: [
+    { x: 95, y: 120, w: 128, h: 155 },  // Bed
+    { x: 590, y: 120, w: 120, h: 85 },  // Bookshelf / cabinet
+    { x: 330, y: 240, w: 140, h: 82 },  // Dining table
+    { x: 95, y: 360, w: 90, h: 65 },    // Chest
+    { x: 605, y: 350, w: 100, h: 88 }   // Desk
+  ]
+});
+
+export const VILLAGE_HOUSES = Object.freeze([]);
+
+export function homeBlocked(x, y) {
+  if (x < 56 || x > HOME.width - 56 || y < 115 || y > HOME.height - 42) return true;
+  for (const f of HOME.furniture) {
+    if (x >= f.x - 14 && x <= f.x + f.w + 14 && y >= f.y - 10 && y <= f.y + f.h + 12) return true;
+  }
+  return false;
+}
+
+export function homePortal(p) {
+  if (!p) return null;
+  if (p.scene === 'home') {
+    if (Math.hypot(p.x - HOME.exit.x, p.y - HOME.exit.y) <= 72) {
+      return { id: 'home-exit', name: 'Ra khỏi nhà', role: 'Nhấn E để ra khu rừng', portal: true, x: HOME.exit.x, y: HOME.exit.y };
+    }
+    return null;
+  }
+  if (Math.hypot(p.x - HOME.door.x, p.y - HOME.door.y) <= 76) {
+    return { id: 'home-entry', name: 'Nhà của bạn', role: 'Nhấn E để vào nhà', portal: true, x: HOME.door.x, y: HOME.door.y };
+  }
+  return null;
+}
+
+export function paintHome(c) {
+  if (!c) return;
+  const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+
+  // Outer void & stone walls
+  r(0, 0, HOME.width, HOME.height, '#141720');
+  r(34, 40, HOME.width - 68, HOME.height - 72, '#3d2f28');
+  r(44, 50, HOME.width - 88, 66, '#6e5645');
+  r(44, 112, HOME.width - 88, 6, '#2b201b');
+
+  // Wooden plank floor
+  r(44, 118, HOME.width - 88, HOME.height - 158, '#9b744d');
+  for (let y = 118; y < HOME.height - 40; y += 22) {
+    r(44, y, HOME.width - 88, 2, '#7d5a39');
+    for (let x = 44 + ((y / 22) % 2) * 48; x < HOME.width - 44; x += 96) {
+      r(x, y, 2, 22, '#7d5a39');
+    }
+  }
+
+  // Central woven rug
+  r(265, 215, 270, 175, '#7c3238');
+  r(275, 225, 250, 155, '#9d4249');
+  r(285, 235, 230, 135, '#c29258');
+  r(295, 245, 210, 115, '#8e383f');
+
+  // Fireplace on north wall
+  r(350, 56, 100, 62, '#5a5f68');
+  r(366, 76, 68, 42, '#241b1a');
+  r(378, 92, 44, 22, '#e86f2c');
+  r(388, 96, 24, 16, '#ffd257');
+
+  // Windows on north wall
+  for (const wx of [155, 585]) {
+    r(wx, 62, 62, 40, '#2c221d');
+    r(wx + 4, wx === 155 ? 66 : 66, 54, 32, '#82c5df');
+    r(wx + 29, 66, 4, 32, '#2c221d');
+    r(wx + 4, 80, 54, 4, '#2c221d');
+  }
+
+  // Bed (top-left)
+  r(95, 120, 128, 155, '#593c28');
+  r(103, 128, 112, 44, '#e9dfd1');
+  r(103, 168, 112, 98, '#3f688a');
+  r(103, 168, 112, 10, '#5a8ab0');
+
+  // Bookshelf (top-right)
+  r(590, 120, 120, 85, '#4b3222');
+  r(598, 130, 104, 26, '#8a4a3c');
+  r(598, 164, 104, 26, '#48765c');
+
+  // Dining table (center)
+  r(330, 240, 140, 82, '#69462d');
+  r(336, 246, 128, 66, '#8c603e');
+  r(364, 262, 20, 18, '#d9cfa8');
+  r(418, 266, 16, 14, '#e8a846');
+
+  // Storage chest (bottom-left)
+  r(95, 360, 90, 65, '#5c3c24');
+  r(95, 384, 90, 6, '#c9a653');
+  r(134, 378, 12, 18, '#e3c46b');
+
+  // Desk (bottom-right)
+  r(605, 350, 100, 88, '#62422b');
+  r(612, 356, 86, 68, '#855a3b');
+  r(640, 368, 30, 22, '#efe3bf');
+
+  // Exit doormat at bottom center
+  r(356, 526, 88, 30, '#4f3828');
+  r(362, 530, 76, 22, '#b9834d');
+  c.fillStyle = '#fff1cf';
+  c.font = 'bold 11px sans-serif';
+  c.textAlign = 'center';
+  c.fillText('LỐI RA [E]', HOME.exit.x, HOME.exit.y + 4);
+}

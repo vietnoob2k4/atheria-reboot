@@ -1,0 +1,179 @@
+// Village map world definition using assets/tilemap/map/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
+export const WORLD = Object.freeze({
+  width: 1920,
+  height: 1440,
+  spawn: { x: 865, y: 715 }
+});
+
+export const SAMURAI_ARENA = Object.freeze({ x: 0, y: 0, radius: 0 });
+export const OGRE_CAMP = Object.freeze({ x: 0, y: 0, radius: 0, boss: { x: 0, y: 0 }, fires: [], rocks: [] });
+export const NPCS = Object.freeze([
+  { id: 'chief', name: 'Trưởng làng Hyouri', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 602, color: '#e26c48' },
+  { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 935, y: 735, color: '#e5924a' }
+]);
+export const WAYPOINTS = Object.freeze([]);
+export const KASSY_GATE_Y = -9999;
+export function npcPosition(n) {
+  return n || null;
+}
+export const CAVE = Object.freeze({ x: 0, y: 0, width: 0, height: 0 });
+export const DEMON_CHAMBER = Object.freeze({ x: 0, y: 0, npcX: 0, npcY: 0 });
+export const ARENA = Object.freeze({
+  width: 900,
+  height: 600,
+  spawnA: { x: 200, y: 300 },
+  spawnB: { x: 700, y: 300 }
+});
+
+// River X center along the east side of the village
+export function riverX(y) {
+  return 1430 + Math.sin(y / 210) * 28;
+}
+
+export const VILLAGE_BRIDGE = Object.freeze({
+  x1: 1355,
+  x2: 1505,
+  y1: 685,
+  y2: 780
+});
+
+// Village buildings & landmarks (used for both rendering and collision)
+export const VILLAGE_BUILDINGS = Object.freeze([
+  { id: 'hero_home', sprite: 'house_thatch_lg', x: 115, y: 500, w: 225, h: 185, col: [132, 575, 192, 96] },
+  { id: 'chief_house', sprite: 'house_red_sm', x: 755, y: 405, w: 220, h: 185, col: [770, 480, 190, 96] },
+  { id: 'cottage_nw', sprite: 'house_thatch_inn', x: 430, y: 170, w: 225, h: 180, col: [445, 250, 195, 92] },
+  { id: 'house_nc', sprite: 'house_red_wide', x: 735, y: 165, w: 200, h: 165, col: [750, 235, 170, 88] },
+  { id: 'house_ne', sprite: 'house_wood', x: 1030, y: 205, w: 205, h: 148, col: [1045, 260, 175, 86] },
+  { id: 'house_se', sprite: 'house_red_wide', x: 1020, y: 840, w: 195, h: 150, col: [1034, 895, 166, 86] },
+  { id: 'watermill', sprite: 'watermill', x: 1275, y: 400, w: 170, h: 168, col: [1295, 475, 130, 82] },
+  { id: 'windmill', sprite: 'windmill', x: 1620, y: 210, w: 145, h: 212, col: [1645, 330, 95, 82] }
+]);
+
+// Village outdoor props (well, market stalls, notice board, campfire, carts)
+export const VILLAGE_PROPS = Object.freeze([
+  { sprite: 'well', x: 645, y: 655, w: 74, h: 84, solid: [652, 692, 60, 38] },
+  { sprite: 'stall_veg', x: 545, y: 550, w: 96, h: 104, solid: [553, 590, 80, 52] },
+  { sprite: 'stall_bread', x: 1010, y: 550, w: 108, h: 104, solid: [1018, 590, 90, 52] },
+  { sprite: 'board', x: 960, y: 635, w: 78, h: 70, solid: [966, 665, 64, 34] },
+  { sprite: 'table_bench', x: 745, y: 810, w: 86, h: 58, solid: [752, 828, 72, 34] },
+  { sprite: 'campfire', x: 870, y: 825, w: 74, h: 62, solid: [882, 845, 50, 32] },
+  { sprite: 'lamp_double', x: 770, y: 680, w: 46, h: 86 },
+  { sprite: 'lamp_double', x: 950, y: 680, w: 46, h: 86 },
+  { sprite: 'crates', x: 445, y: 655, w: 74, h: 70, solid: [452, 682, 60, 36] },
+  { sprite: 'cart_logs', x: 1065, y: 660, w: 112, h: 64, solid: [1074, 682, 94, 34] },
+  { sprite: 'scarecrow', x: 350, y: 980, w: 48, h: 84 },
+  { sprite: 'haystack', x: 440, y: 1020, w: 76, h: 76, solid: [448, 1050, 60, 38] },
+  { sprite: 'coop', x: 240, y: 1150, w: 88, h: 82, solid: [248, 1185, 72, 40] }
+]);
+
+// Trees & bushes sorted by Y in render.js (including dense forest around the far-west Hero's House)
+export const TREES = Object.freeze([
+  // Far-west forest surrounding Hero's House (leaving east path y=670..750 open)
+  { x: 65, y: 440, variant: 'oak', s: 1.05 },
+  { x: 165, y: 420, variant: 'oak', s: 1.05 },
+  { x: 275, y: 425, variant: 'apple', s: 1.0 },
+  { x: 375, y: 450, variant: 'oak', s: 1.05 },
+  { x: 390, y: 560, variant: 'sakura', s: 0.95 },
+  { x: 58, y: 565, variant: 'oak', s: 1.05 },
+  { x: 55, y: 695, variant: 'apple', s: 1.0 },
+  { x: 65, y: 815, variant: 'oak', s: 1.05 },
+  { x: 165, y: 835, variant: 'sakura', s: 1.0 },
+  { x: 280, y: 830, variant: 'oak', s: 1.05 },
+  { x: 385, y: 805, variant: 'apple', s: 1.0 },
+  { x: 125, y: 765, variant: 'bush', s: 0.9 },
+  { x: 345, y: 635, variant: 'bush', s: 0.85 },
+
+  // Village & outer woods
+  { x: 105, y: 170, variant: 'oak', s: 1.0 },
+  { x: 525, y: 175, variant: 'apple', s: 1.0 },
+  { x: 945, y: 185, variant: 'sakura', s: 1.0 },
+  { x: 1320, y: 180, variant: 'willow', s: 1.05 },
+  { x: 110, y: 295, variant: 'apple', s: 0.95 },
+  { x: 130, y: 1120, variant: 'oak', s: 1.0 },
+  { x: 655, y: 1180, variant: 'sakura', s: 1.05 },
+  { x: 920, y: 1160, variant: 'apple', s: 1.0 },
+  { x: 1270, y: 1100, variant: 'willow', s: 1.05 },
+  { x: 1580, y: 540, variant: 'sakura', s: 1.0 },
+  { x: 1780, y: 620, variant: 'oak', s: 1.05 },
+  { x: 1640, y: 920, variant: 'apple', s: 1.0 },
+  { x: 1800, y: 1140, variant: 'oak', s: 1.05 },
+  { x: 560, y: 390, variant: 'bush', s: 0.9 },
+  { x: 990, y: 410, variant: 'bush', s: 0.9 },
+  { x: 1550, y: 790, variant: 'bush', s: 0.95 }
+]);
+
+export function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+export function inCave() {
+  return false;
+}
+
+export function arenaBlocked(x, y) {
+  return x < 24 || x > ARENA.width - 24 || y < 24 || y > ARENA.height - 24;
+}
+
+export function blocked(x, y) {
+  if (x < 28 || x > WORLD.width - 28 || y < 38 || y > WORLD.height - 28) return true;
+
+  // River collision (passable over the wooden bridge)
+  const rx = riverX(y);
+  const onBridge = x >= VILLAGE_BRIDGE.x1 && x <= VILLAGE_BRIDGE.x2 && y >= VILLAGE_BRIDGE.y1 && y <= VILLAGE_BRIDGE.y2;
+  if (!onBridge && Math.abs(x - rx) < 44) return true;
+
+  // Buildings
+  for (const b of VILLAGE_BUILDINGS) {
+    const [bx, by, bw, bh] = b.col;
+    if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true;
+  }
+
+  // Solid props
+  for (const p of VILLAGE_PROPS) {
+    if (!p.solid) continue;
+    const [px, py, pw, ph] = p.solid;
+    if (x >= px && x <= px + pw && y >= py && y <= py + ph) return true;
+  }
+
+  // Tree trunks
+  for (const t of TREES) {
+    const r = t.variant === 'bush' ? 24 : 18;
+    if (Math.hypot(x - t.x, y - (t.y - 6)) < r) return true;
+  }
+
+  return false;
+}
+
+export function makeEnemies() {
+  const spots = [
+    [220, 260],
+    [430, 120],
+    [940, 125],
+    [1250, 290],
+    [760, 1180],
+    [1180, 1190],
+    [1620, 740],
+    [1720, 980]
+  ];
+  return spots.map(([x, y], i) => ({
+    id: `wolf-${i + 1}`,
+    type: 'wolf',
+    name: 'Sói hoang',
+    x,
+    y,
+    homeX: x,
+    homeY: y,
+    hp: 55,
+    maxHp: 55,
+    attack: 9,
+    gold: 12,
+    xpReward: 25,
+    facing: i % 2 === 0 ? 1 : -1,
+    phase: i * 1.1,
+    cooldown: 0,
+    hit: 0,
+    dead: false,
+    respawn: 0
+  }));
+}
