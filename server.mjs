@@ -141,7 +141,7 @@ export function createGameServer({store, env=process.env}) {
     const allActive=precomputed?.active || [...sessions.values()].filter(p=>Date.now()-p.seen<30000);
     const roomActive=allActive.filter(other=>s.mode==='solo'?other===s:other.mode==='online');
     const active=roomActive.filter(other=>g.p.scene==='home'?other===s:(other.game.p.scene||'world')===(g.p.scene||'world') && sameMap(other.game.p,g.p));
-    const guardList=s.world.guards.map(({id,name,x,y,facing,walking,attacking})=>({id,name,x,y,facing,walking,attacking}));
+    const guardList=s.world.guards.map(({id,type,name,x,y,facing,walking,running,attackAnim,attacking})=>({id,type,name,x,y,facing,walking,running,attackAnim,attacking}));
     return {player:g.p, enemies:g.p.scene==='home'?[]:s.world.enemies.filter(e=>sameMap(g.p,e)), guards:g.p.scene==='home'?[]:guardList.filter(e=>sameMap(g.p,e)), cool:g.cool, time:g.time, worldTime:precomputed?.worldTime ?? (performance.now()-worldStarted)/1000, devCheats:g.devCheats,
       players:active.filter(p=>p!==s && (p.game.p.scene||'world')===(g.p.scene||'world')).map(p=>({...p.game.p, id:p.accountId || p.publicId, username:p.username || null})),
       events:s.events.splice(0), attackAnim:g.attackAnim, whirling:g.whirling, invulnerable:g.invulnerable,

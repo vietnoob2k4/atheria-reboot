@@ -1106,11 +1106,23 @@ nav { gap:14px; margin-left:0; }
 }
 
 /* Immersive play screen; navigation remains available in the utility drawer. */
-body.playing {margin:0;padding:0;overflow:hidden;}
 body.playing > header,body.playing > footer {display:none;}
-body.playing #world-screen {position:fixed;inset:0;margin:0;padding:0;width:100%;height:100dvh;max-width:none;}
-body.playing .play-area {margin:0;padding:0;border:0;width:100%;height:100%;}
-body.playing #viewport {width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;}
+body.playing {margin:0;padding:0;width:100%;height:100%;overflow:hidden;}
+body.playing > header,body.playing > footer {display:none;}
+body.playing #world-screen {position:fixed;inset:0;margin:0;padding:0;width:100%;height:100dvh;max-width:none;overflow:hidden;}
+body.playing .play-area {margin:0;padding:0;border:0;width:100%;height:100%;overflow:hidden;}
+body.playing #viewport {position:relative;width:100%;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;}
+body.playing #utility-toggle {position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:32;}
+body.playing #utility-menu {position:fixed;top:58px;left:12px;z-index:31;}
+body.playing .hero-card {position:fixed;left:60px;top:12px;z-index:30;}
+body.playing .map-card {position:fixed;right:16px;top:12px;left:auto;z-index:30;}
+body.playing .quest-float {position:fixed;right:16px;top:155px;left:auto;z-index:28;}
+body.playing .joystick {position:fixed;display:grid;left:20px;bottom:20px;z-index:30;}
+body.playing .viewport > .skills {position:fixed;right:16px;bottom:16px;left:auto;z-index:30;}
+body.playing #message-banner {position:fixed;top:24px;left:290px;right:180px;z-index:25;}
+body.playing #interact-hint {position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:30;}
+body.playing #toast {position:fixed;left:50%;bottom:135px;transform:translateX(-50%);z-index:35;}
+body.playing #target-card {position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;}
 body.playing .game-bottom,body.playing .save-status,body.playing .weapon-status,body.playing .controls-line,body.playing .world-top,body.playing .world-badge,body.playing #world-screen > aside,body.playing #mount-button {display:none;}
 #utility-toggle {position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:22;width:38px;height:38px;border:1px solid #c3b47e66;border-radius:10px;background:#10222ac4;color:#efe1b7;font-size:23px;}
 #utility-menu {position:absolute;top:58px;left:12px;z-index:21;width:225px;padding:8px;display:flex;flex-direction:column;gap:4px;background:#10212bf2;border:1px solid #b4a16b66;border-radius:12px;box-shadow:0 8px 25px #0007;max-height:calc(100dvh - 80px);overflow:auto;}
@@ -1339,3 +1351,19 @@ body.playing .quest-float {display:block;left:auto;right:16px;top:155px;width:25
 /* Keep the name in the text column, outside every portrait's face area. */
 #modal.npc-drawer .npc-nameplate{position:static;display:table;top:auto;right:auto;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 10px;padding:5px 14px;overflow-wrap:anywhere;text-align:left;}
 @media(max-width:640px){#modal.npc-drawer .npc-nameplate{min-width:0;margin-bottom:8px;padding:4px 10px;font-size:13px;}}
+
+/* Authoritative fixed HUD pinned to browser viewport */
+html, body.playing { width:100%; height:100%; margin:0; padding:0; overflow:hidden; }
+body.playing #world-screen { position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important; max-width:none !important; margin:0 !important; padding:0 !important; overflow:hidden !important; }
+body.playing .play-area, body.playing #viewport { width:100% !important; height:100% !important; margin:0 !important; padding:0 !important; border:0 !important; overflow:hidden !important; }
+body.playing #utility-toggle { position:fixed !important; top:12px !important; left:12px !important; z-index:40 !important; }
+body.playing #utility-menu { position:fixed !important; top:58px !important; left:12px !important; z-index:41 !important; }
+body.playing .hero-card { position:fixed !important; top:12px !important; left:60px !important; right:auto !important; bottom:auto !important; z-index:35 !important; }
+body.playing .map-card { position:fixed !important; top:12px !important; right:16px !important; left:auto !important; bottom:auto !important; z-index:35 !important; }
+body.playing .quest-float { position:fixed !important; top:150px !important; right:16px !important; left:auto !important; bottom:auto !important; z-index:32 !important; }
+body.playing .joystick { position:fixed !important; display:grid !important; bottom:20px !important; left:20px !important; top:auto !important; right:auto !important; z-index:35 !important; }
+body.playing .viewport > .skills { position:fixed !important; bottom:16px !important; right:16px !important; top:auto !important; left:auto !important; z-index:35 !important; }
+body.playing #message-banner { position:fixed !important; top:20px !important; left:300px !important; right:180px !important; z-index:30 !important; }
+body.playing #interact-hint { position:fixed !important; left:50% !important; bottom:84px !important; transform:translateX(-50%) !important; z-index:36 !important; }
+body.playing #toast { position:fixed !important; left:50% !important; bottom:135px !important; transform:translateX(-50%) !important; z-index:38 !important; }
+body.playing #target-card { position:fixed !important; left:50% !important; top:60px !important; transform:translateX(-50%) !important; z-index:35 !important; }

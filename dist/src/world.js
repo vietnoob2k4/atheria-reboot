@@ -1,7 +1,7 @@
 // Village map world definition using assets/tilemap/map/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
 export const WORLD = Object.freeze({
   width: 1920,
-  height: 1440,
+  height: 1080,
   spawn: { x: 865, y: 715 }
 });
 
@@ -44,7 +44,7 @@ export const VILLAGE_BUILDINGS = Object.freeze([
   { id: 'cottage_nw', sprite: 'house_thatch_inn', x: 430, y: 170, w: 225, h: 180, col: [445, 250, 195, 92] },
   { id: 'house_nc', sprite: 'house_red_wide', x: 735, y: 165, w: 200, h: 165, col: [750, 235, 170, 88] },
   { id: 'house_ne', sprite: 'house_wood', x: 1030, y: 205, w: 205, h: 148, col: [1045, 260, 175, 86] },
-  { id: 'house_se', sprite: 'house_red_wide', x: 1020, y: 840, w: 195, h: 150, col: [1034, 895, 166, 86] },
+  { id: 'house_se', sprite: 'house_red_wide', x: 1020, y: 810, w: 195, h: 150, col: [1034, 865, 166, 86] },
   { id: 'watermill', sprite: 'watermill', x: 1275, y: 400, w: 170, h: 168, col: [1295, 475, 130, 82] },
   { id: 'windmill', sprite: 'windmill', x: 1620, y: 210, w: 145, h: 212, col: [1645, 330, 95, 82] }
 ]);
@@ -61,9 +61,9 @@ export const VILLAGE_PROPS = Object.freeze([
   { sprite: 'lamp_double', x: 950, y: 680, w: 46, h: 86 },
   { sprite: 'crates', x: 445, y: 655, w: 74, h: 70, solid: [452, 682, 60, 36] },
   { sprite: 'cart_logs', x: 1065, y: 660, w: 112, h: 64, solid: [1074, 682, 94, 34] },
-  { sprite: 'scarecrow', x: 350, y: 980, w: 48, h: 84 },
-  { sprite: 'haystack', x: 440, y: 1020, w: 76, h: 76, solid: [448, 1050, 60, 38] },
-  { sprite: 'coop', x: 240, y: 1150, w: 88, h: 82, solid: [248, 1185, 72, 40] }
+  { sprite: 'scarecrow', x: 350, y: 900, w: 48, h: 84 },
+  { sprite: 'haystack', x: 440, y: 930, w: 76, h: 76, solid: [448, 960, 60, 38] },
+  { sprite: 'coop', x: 540, y: 920, w: 88, h: 82, solid: [548, 955, 72, 40] }
 ]);
 
 // Trees & bushes sorted by Y in render.js (including dense forest around the far-west Hero's House)
@@ -89,14 +89,14 @@ export const TREES = Object.freeze([
   { x: 945, y: 185, variant: 'sakura', s: 1.0 },
   { x: 1320, y: 180, variant: 'willow', s: 1.05 },
   { x: 110, y: 295, variant: 'apple', s: 0.95 },
-  { x: 130, y: 1120, variant: 'oak', s: 1.0 },
-  { x: 655, y: 1180, variant: 'sakura', s: 1.05 },
-  { x: 920, y: 1160, variant: 'apple', s: 1.0 },
-  { x: 1270, y: 1100, variant: 'willow', s: 1.05 },
+  { x: 130, y: 1025, variant: 'oak', s: 1.0 },
+  { x: 675, y: 1030, variant: 'sakura', s: 1.05 },
+  { x: 930, y: 1020, variant: 'apple', s: 1.0 },
+  { x: 1270, y: 1015, variant: 'willow', s: 1.05 },
   { x: 1580, y: 540, variant: 'sakura', s: 1.0 },
   { x: 1780, y: 620, variant: 'oak', s: 1.05 },
-  { x: 1640, y: 920, variant: 'apple', s: 1.0 },
-  { x: 1800, y: 1140, variant: 'oak', s: 1.05 },
+  { x: 1640, y: 890, variant: 'apple', s: 1.0 },
+  { x: 1800, y: 1015, variant: 'oak', s: 1.05 },
   { x: 560, y: 390, variant: 'bush', s: 0.9 },
   { x: 990, y: 410, variant: 'bush', s: 0.9 },
   { x: 1550, y: 790, variant: 'bush', s: 0.95 }
@@ -151,8 +151,8 @@ export function makeEnemies() {
     [430, 120],
     [940, 125],
     [1250, 290],
-    [760, 1180],
-    [1180, 1190],
+    [760, 990],
+    [1180, 995],
     [1620, 740],
     [1720, 980]
   ];

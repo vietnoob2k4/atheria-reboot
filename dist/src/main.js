@@ -1001,9 +1001,16 @@ window.addEventListener('keydown', e => {
     $('utility-menu').hidden=true;$('chat-drawer').hidden=true;
     $('utility-toggle').setAttribute('aria-expanded','false');$('chat-input').blur();return;
   }
+  if (e.key === 'Tab' && activeScreen === 'world' && !e.target.matches('input,textarea,select,[contenteditable="true"]')) {
+    e.preventDefault();
+    if (!e.repeat) {
+      if (modal.open) close();
+      else panel('inventory');
+    }
+    return;
+  }
   if (e.target.matches('input,textarea,select,[contenteditable="true"]') || game.paused) return;
   const k = controlKey(e);
-  if(k==='tab') {e.preventDefault();if(!e.repeat) {game.cycleTarget();sync();}return;}
   if(k==='escape') {game.selectTarget(null);sync();return;}
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   pressControl(game,k);

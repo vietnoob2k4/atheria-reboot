@@ -17,6 +17,7 @@ import { ALLIES } from './companion.js';
 import { buildCave, drawCaveAmbience } from './cave-art.js';
 import { drawSkillEffects } from './vfx.js';
 import { drawChief } from './chief-art.js';
+import { drawBoudica } from './boudica-art.js';
 import { drawWolfEnemy } from './wolf-art.js';
 import { WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
 const NPC_SHEET_MAP = {
@@ -77,6 +78,7 @@ export class Renderer {
       this.tilesetReady = true;
       this.buildTerrain();
     });
+    this.horseSheet = loadImg('./assets/tilemap/VEHICLE/horse.png');
     this.buildTerrain();
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   }
@@ -271,7 +273,7 @@ export class Renderer {
     for (let row = 0; row < 2; row++) {
       for (let col = 0; col < 4; col++) {
         const fx = 220 + col * 68;
-        const fy = 940 + row * 68;
+        const fy = 875 + row * 68;
         drawSprite(FARM_SOIL, fx, fy, 68, 68);
         drawSprite(CROPS[(row * 2 + col) % CROPS.length], fx + 4, fy + 4, 60, 60);
       }
@@ -1018,6 +1020,17 @@ export class Renderer {
         this.rect(c, ex, ey, 2, 2, i % 2 ? '#ffd26a' : '#ff7b3b');
       }
     }
+    c.save();
+    c.font = 'bold 11px sans-serif';
+    c.fillStyle = '#fff0b4';
+    c.strokeStyle = '#17313b';
+    c.lineWidth = 4;
+    c.textAlign = 'center';
+    const edgeLabel = (text, x, y) => { c.strokeText(text, x, y); c.fillText(text, x, y); };
+    const ri = MAPS.indexOf(region);
+    if (ri > 0) edgeLabel('← ' + MAPS[ri - 1].name, region.x + 95, 725);
+    if (ri >= 0 && ri < MAPS.length - 1) edgeLabel(MAPS[ri + 1].name + ' →', region.x + region.w - 95, 725);
+    c.restore();
     if(region.id==='snow')drawYunaCampfire(c,game.time);
     campAmbience(c,game.time,(...args)=>this.rect(c,...args));
     if (isTetSeason() && cx < 850 && cy < 950) {
@@ -1137,9 +1150,10 @@ export class Renderer {
       }
     });
     for (const g of game.guards || []) entities.push({y:g.y,draw:()=>{
-      this.guard(c,g,g.walking?game.time:0);
-      c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#9fc8ff';
-      c.fillText(g.name,g.x,g.y-62);
+      if (g.type === 'boudica') drawBoudica(c, g, game.time);
+      else this.guard(c,g,g.walking?game.time:0);
+      c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#ffd59e';
+      c.fillText(g.name,g.x,g.y-66);
     }});
     const companions = game.companions || ALLIES.filter(([, key]) => game[key]).map(([kind, key]) => ({ ...game[key], kind, own: true }));
     for(const ally of companions) entities.push({y:ally.y,draw:()=>{

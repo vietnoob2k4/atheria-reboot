@@ -55,7 +55,7 @@ export function freshPlayer() {
     skillLevels: {},
     pets: [],
     pet: null,
-    horse: false,
+    horse: true,
     mounted: false,
     car: false,
     carMounted: false,
@@ -67,7 +67,7 @@ export function freshPlayer() {
 export function maxHp(p) {
   return 100 + p.level * 20 + attributeBonus(p,'health')*10 + (p.car===true && p.carMounted===true?140:p.horse===true && p.mounted===true?80:0);
 }
-export function moveSpeed(p) { return p.car===true && p.carMounted===true?280:p.horse===true && p.mounted===true?210:140; }
+export function moveSpeed(p) { return p.car===true && p.carMounted===true?280:p.horse===true && p.mounted===true?230:140; }
 export function maxMp(p) {
   return (50 + p.level * 10 + attributeBonus(p,'mana')*10) * (p.demonAlly ? 10 : 1);
 }
