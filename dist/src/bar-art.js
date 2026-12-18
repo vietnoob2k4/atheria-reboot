@@ -187,16 +187,9 @@ function drawBarActor(c, key, src, name, x, y, facing, walking, time) {
 }
 
 export function drawBarCharacters(c, time = 0) {
-  // Android 18 patrols horizontally in front of the bar counter
-  const p18 = (Math.sin(time * 0.7) + 1) / 2;
-  const x18 = 235 + p18 * 265;
-  const dir18 = Math.cos(time * 0.7) >= 0 ? 1 : -1;
-  drawBarActor(c, 'c18', C18_SHEET_SRC, 'Android 18', x18, 285, dir18, true, time);
+  // Android 18 stands in front of the bar counter
+  drawBarActor(c, 'c18', C18_SHEET_SRC, 'Android 18', 330, 285, 1, false, time);
 
-  // Bulma patrols between the center lounge and the stage/green booth
-  const pBulma = (Math.sin(time * 0.55 + 1.4) + 1) / 2;
-  const xBulma = 276 + pBulma * 250;
-  const yBulma = 375 + Math.sin(time * 0.55 + 1.4) * 35;
-  const dirBulma = Math.cos(time * 0.55 + 1.4) >= 0 ? 1 : -1;
-  drawBarActor(c, 'bulma', BULMA_SHEET_SRC, 'Bulma', xBulma, yBulma, dirBulma, true, time);
+  // Bulma stands near the lounge & stage
+  drawBarActor(c, 'bulma', BULMA_SHEET_SRC, 'Bulma', 520, 355, -1, false, time);
 }
