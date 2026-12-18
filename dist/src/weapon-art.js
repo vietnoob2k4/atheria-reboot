@@ -1,5 +1,6 @@
-// Sword item & equipped weapon renderer using assets/tilemap/item/Gemini_Generated_Image (1).png
+// Sword & knife item renderer
 const ITEM_SHEET_SRC = './assets/tilemap/item/Gemini_Generated_Image (1).png';
+const KNIFE_SHEET_SRC = './assets/tilemap/item/knife/Gemini_Generated_Image (1).png';
 
 const SWORD_RECTS = Object.freeze({
   woodenSword: [80, 136, 189, 193],
@@ -13,8 +14,44 @@ const SWORD_RECTS = Object.freeze({
   excalibur: [2428, 112, 237, 223]
 });
 
+const KNIFE_RECT = Object.freeze([757, 70, 223, 210]);
+
 let itemSheet = null;
 let itemReady = false;
+let knifeCanvas = null;
+let knifeLoading = false;
+
+function stripWhiteBackdrop(img) {
+  const cv = document.createElement('canvas');
+  cv.width = img.naturalWidth || img.width;
+  cv.height = img.naturalHeight || img.height;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const imgData = ctx.getImageData(0, 0, cv.width, cv.height);
+  const d = imgData.data;
+  const w = cv.width;
+  const h = cv.height;
+  const visited = new Uint8Array(w * h);
+  const stack = [0, w - 1, (h - 1) * w, h * w - 1];
+  const isBg = (idx) => {
+    const o = idx * 4;
+    return d[o] > 224 && d[o + 1] > 224 && d[o + 2] > 224;
+  };
+  for (let i = 0; i < stack.length; i++) {
+    const p = stack[i];
+    if (visited[p] || !isBg(p)) continue;
+    visited[p] = 1;
+    d[p * 4 + 3] = 0;
+    const x = p % w;
+    const y = (p - x) / w;
+    if (x > 0) stack.push(p - 1);
+    if (x + 1 < w) stack.push(p + 1);
+    if (y > 0) stack.push(p - w);
+    if (y + 1 < h) stack.push(p + w);
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return cv;
+}
 
 function getItemSheet() {
   if (typeof Image === 'undefined') return null;
@@ -26,23 +63,43 @@ function getItemSheet() {
   return itemReady ? itemSheet : null;
 }
 
+function getKnifeSheet() {
+  if (typeof Image === 'undefined') return null;
+  if (!knifeLoading && typeof document !== 'undefined') {
+    knifeLoading = true;
+    const img = new Image();
+    img.onload = () => {
+      try { knifeCanvas = stripWhiteBackdrop(img); } catch { knifeCanvas = img; }
+    };
+    img.src = KNIFE_SHEET_SRC;
+  }
+  return knifeCanvas;
+}
+
 export function drawWeapon(c, id, x, y, scale = 1, facing = 1) {
   if (!c || !id || id === 'unarmed') return;
-  const rect = SWORD_RECTS[id];
-  if (!rect) return;
-  const img = getItemSheet();
-  if (!img) return;
+
+  let img = null;
+  let rect = null;
+  let size = 34 * scale;
+
+  if (id === 'knife') {
+    img = getKnifeSheet();
+    rect = KNIFE_RECT;
+    size = 24 * scale; // smaller tactical knife
+  } else {
+    img = getItemSheet();
+    rect = SWORD_RECTS[id];
+  }
+  if (!img || !rect) return;
 
   const [sx, sy, sw, sh] = rect;
-  const size = 34 * scale;
-  const aspect = sw / sh;
-  const dw = size * aspect;
+  const dw = size * (sw / sh);
   const dh = size;
 
   c.save();
   c.translate(x, y);
   c.scale(facing < 0 ? -1 : 1, 1);
-  // Anchor near bottom-left handle so it sits naturally in hand or icon box
   c.drawImage(img, sx, sy, sw, sh, -dw * 0.25, -dh * 0.78, dw, dh);
   c.restore();
 }

@@ -215,10 +215,39 @@ game.acceptQuest = () => network.managed ? network.send('quest') : localQuest();
 game.save = store => network.managed ? true : localSave(store);
 let checkingSession=true;
 network.connect().finally(()=>{checkingSession=false;updateLobbySession();});
+function dbPickerHtml() {
+  const db=network.config?.db;
+  if(!network.managed || !db) return '';
+  const localOn=db.mode==='local', onlineOn=db.mode==='online', canSwitch=!!db.canSwitch;
+  const localAvail=db.modes?.local?.available!==false, onlineAvail=!!db.modes?.online?.available;
+  return `<div class="db-picker"><div class="db-picker-label">Lưu trữ dữ liệu (Database)</div><div class="db-options"><button type="button" class="db-option ${localOn?'selected':''}" id="db-mode-local" ${(!canSwitch||!localAvail)?'disabled':''}>DB Local<small>${localAvail?'Lưu trên máy':'Không khả dụng'}</small></button><button type="button" class="db-option ${onlineOn?'selected':''}" id="db-mode-online" ${!canSwitch?'disabled':''}>DB Online<small>${onlineAvail?'PostgreSQL':'Chưa cấu hình .env'}</small></button></div></div>`;
+}
+function bindDbPicker(onSwitched) {
+  const db=network.config?.db;
+  if(!db?.canSwitch) return;
+  const pick=async target=>{
+    if(target==='online' && !db.modes?.online?.available) {
+      if($('auth-message')) $('auth-message').textContent='Chưa cấu hình DATABASE_URL trong file .env để dùng DB Online. Hãy dùng DB Local hoặc thêm DATABASE_URL vào .env.';
+      return;
+    }
+    if(db.mode===target) return;
+    if($('auth-message')) $('auth-message').textContent=`Đang chuyển sang ${target==='local'?'DB Local':'DB Online'}…`;
+    try {
+      await network.selectDb(target);
+      toast(`Đã chuyển sang ${target==='local'?'DB Local':'DB Online'}.`);
+      onSwitched();
+    } catch(error) {
+      if($('auth-message')) $('auth-message').textContent=error.message;
+    }
+  };
+  if($('db-mode-local')) $('db-mode-local').onclick=()=>pick('local');
+  if($('db-mode-online')) $('db-mode-online').onclick=()=>pick('online');
+}
 function accountPanel(mode='login') {
   if (network.account) {
-    open(`<div class="eyebrow">TÀI KHOẢN ONLINE</div><h2>Hiệp sĩ của bạn</h2><p id="account-name"></p><p>Nhân vật được lưu trên database online. Đăng nhập cùng tài khoản để tiếp tục; mỗi tài khoản điều khiển một nhân vật tại một thời điểm.</p><p id="account-save"></p><div class="auth-actions"><button class="primary" id="open-room">Xem phòng online</button><button class="primary" id="logout-account">Lưu và đăng xuất</button></div><details class="password-settings"><summary>Đổi mật khẩu</summary><form id="password-form"><label for="current-password">Mật khẩu hiện tại</label><input id="current-password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required><label for="new-password">Mật khẩu mới</label><input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><label for="confirm-password">Nhập lại mật khẩu mới</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="primary" id="change-password">Lưu mật khẩu mới</button><p id="password-message" role="status"></p></form></details><p id="auth-message" role="status"></p>`);
+    open(`<div class="eyebrow">TÀI KHOẢN ONLINE</div><h2>Hiệp sĩ của bạn</h2><p id="account-name"></p>${dbPickerHtml()}<p>Nhân vật được lưu trên database. Đăng nhập cùng tài khoản để tiếp tục; mỗi tài khoản điều khiển một nhân vật tại một thời điểm.</p><p id="account-save"></p><div class="auth-actions"><button class="primary" id="open-room">Xem phòng online</button><button class="primary" id="logout-account">Lưu và đăng xuất</button></div><details class="password-settings"><summary>Đổi mật khẩu</summary><form id="password-form"><label for="current-password">Mật khẩu hiện tại</label><input id="current-password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required><label for="new-password">Mật khẩu mới</label><input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><label for="confirm-password">Nhập lại mật khẩu mới</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="primary" id="change-password">Lưu mật khẩu mới</button><p id="password-message" role="status"></p></form></details><p id="auth-message" role="status"></p>`);
     $('account-name').textContent = `Tài khoản: ${network.account.username}`;
+    bindDbPicker(()=>accountPanel('login'));
     $('account-save').textContent = network.persistence?.error?'Chưa lưu được dữ liệu — máy chủ đang thử lại.':network.persistence?.savedAt ? `Lưu gần nhất: ${new Date(network.persistence.savedAt).toLocaleTimeString('vi-VN')}` : 'Tự lưu mỗi 5 giây và sau thao tác trong game.';
     $('open-room').onclick=roomPanel;
     $('password-form').onsubmit=async event=>{
@@ -240,8 +269,9 @@ function accountPanel(mode='login') {
     return;
   }
   const register=mode==='register',ready=network.config?.persistent;
-  open(`<div class="auth-scene"><section class="auth-legend"><div class="game-crest" aria-label="Biểu tượng Aetheria"><img src="assets/aetheria-crest.svg" alt="Huy hiệu hiệp sĩ Aetheria"></div><div class="auth-wordmark">AETHERIA</div><div class="auth-subtitle">KỶ NGUYÊN HIỆP SĨ</div><div class="legend-caption"><span>THUNG LŨNG ĐANG CHỜ BẠN</span><h2>Mỗi huyền thoại<br>bắt đầu từ một bước chân.</h2></div></section><section class="auth-card"><div class="eyebrow">AETHERIA · TÀI KHOẢN ONLINE</div><h2>${register?'Tạo hiệp sĩ mới':'Đăng nhập vào thế giới'}</h2><div class="auth-tabs"><button id="auth-login" class="${register?'':'selected'}">Đăng nhập</button><button id="auth-register" class="${register?'selected':''}">Tạo tài khoản</button></div><p>${register?'Tài khoản mới bắt đầu với nhân vật mới. Nhân vật chơi khách không chuyển sang tài khoản.':'Tiếp tục hành trình với nhân vật và hành trang đã lưu của bạn.'}</p><form id="auth-form"><label for="auth-user">Tên tài khoản</label><input id="auth-user" name="username" autocomplete="username" placeholder="3–24 chữ, số hoặc dấu gạch dưới" pattern="[A-Za-z0-9_]{3,24}" minlength="3" maxlength="24" required autocapitalize="none" spellcheck="false"><label for="auth-password">Mật khẩu (ít nhất 10 ký tự)</label><input id="auth-password" name="password" type="password" autocomplete="${register?'new-password':'current-password'}" minlength="10" maxlength="128" required>${register?'<label for="auth-confirm">Nhập lại mật khẩu</label><input id="auth-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>':''}<button class="primary auth-submit" type="submit" ${ready?'':'disabled'}>${register?'Tạo tài khoản và vào game':'Đăng nhập và vào game'}</button><p id="auth-message" role="status"></p></form><button class="text-button" id="play-guest">${network.managed?'Tiếp tục chơi khách (không lưu DB)':'Tiếp tục chơi đơn'}</button></section></div>`);
+  open(`<div class="auth-scene"><section class="auth-legend"><div class="game-crest" aria-label="Biểu tượng Aetheria"><img src="assets/aetheria-crest.svg" alt="Huy hiệu hiệp sĩ Aetheria"></div><div class="auth-wordmark">AETHERIA</div><div class="auth-subtitle">KỶ NGUYÊN HIỆP SĨ</div><div class="legend-caption"><span>THUNG LŨNG ĐANG CHỜ BẠN</span><h2>Mỗi huyền thoại<br>bắt đầu từ một bước chân.</h2></div></section><section class="auth-card"><div class="eyebrow">AETHERIA · TÀI KHOẢN ONLINE</div><h2>${register?'Tạo hiệp sĩ mới':'Đăng nhập vào thế giới'}</h2>${dbPickerHtml()}<div class="auth-tabs"><button id="auth-login" class="${register?'':'selected'}">Đăng nhập</button><button id="auth-register" class="${register?'selected':''}">Tạo tài khoản</button></div><p>${register?'Tài khoản mới bắt đầu với nhân vật mới. Nhân vật chơi khách không chuyển sang tài khoản.':'Tiếp tục hành trình với nhân vật và hành trang đã lưu của bạn.'}</p><form id="auth-form"><label for="auth-user">Tên tài khoản</label><input id="auth-user" name="username" autocomplete="username" placeholder="3–24 chữ, số hoặc dấu gạch dưới" pattern="[A-Za-z0-9_]{3,24}" minlength="3" maxlength="24" required autocapitalize="none" spellcheck="false"><label for="auth-password">Mật khẩu (ít nhất 10 ký tự)</label><input id="auth-password" name="password" type="password" autocomplete="${register?'new-password':'current-password'}" minlength="10" maxlength="128" required>${register?'<label for="auth-confirm">Nhập lại mật khẩu</label><input id="auth-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>':''}<button class="primary auth-submit" type="submit" ${ready?'':'disabled'}>${register?'Tạo tài khoản và vào game':'Đăng nhập và vào game'}</button><p id="auth-message" role="status"></p></form><button class="text-button" id="play-guest">${network.managed?'Tiếp tục chơi khách (không lưu DB)':'Tiếp tục chơi đơn'}</button></section></div>`);
   modal.classList.add('auth-modal');
+  bindDbPicker(()=>accountPanel(mode));
   $('auth-login').onclick=()=>accountPanel('login');$('auth-register').onclick=()=>accountPanel('register');
   $('play-guest').onclick=()=>{close();chooseRoom();};
   if (!ready) $('auth-message').textContent = network.managed?'Đăng nhập tạm thời chưa khả dụng. Bạn vẫn có thể khám phá bằng chế độ khách.':'Bạn đang chơi đơn. Kết nối máy chủ game để sử dụng tài khoản online.';
@@ -526,8 +556,21 @@ function renderNpcPanel(id) {
       else { game.buyCar(); game.save(storage); }
       npcPanel(id); sync();
     };
-  } else if (id === 'perona') {
-    open('<h2>Perona</h2><p>Góc phố này yên tĩnh thật. Đám ma nhỏ của tôi cũng thích đứng đây.</p>');
+  } else if (id === 'hell_demon_1' || id === 'hell_demon_2' || id === 'hell_demon_3') {
+    const lines = {
+      hell_demon_1: ['Nữ Quỷ Rìu Đỏ', 'Cẩn thận dưới chân đấy, khách lữ hành. Dung nham ở Địa Ngục không tha cho ai đâu!'],
+      hell_demon_2: ['Nữ Quỷ Hỏa Chùy', 'Cây chùy lửa này luôn rực cháy. Ngươi dám đi sâu vào vùng đất của quỷ giới sao?'],
+      hell_demon_3: ['Nữ Quỷ Cánh Đỏ', 'Ta tuần tra quanh cây cầu đá này suốt ngày. Qua cầu là bờ tây đầy tháp đá cổ.']
+    };
+    const [title, text] = lines[id];
+    open(`<div class="eyebrow">CƯ DÂN ĐỊA NGỤC</div><h2>${title}</h2><p>${text}</p>`);
+  } else if (id === 'asuka' || id === 'asagi') {
+    const lines = {
+      asuka: ['Asuka', 'Thị Trấn Hoa Anh Đào thật yên bình, nhưng ta vẫn phải tuần tra đề phòng bọn rối Samurai.'],
+      asagi: ['Asagi', 'Thanh kiếm của ta luôn sẵn sàng. Nếu đi về phía đông nữa ngươi sẽ tới Đền Rối Samurai đấy!']
+    };
+    const [title, text] = lines[id];
+    open(`<div class="eyebrow">THỊ TRẤN HOA ANH ĐÀO</div><h2>${title}</h2><p>${text}</p>`);
   } else if (['a18','luffy','sadichan','chunli','cammy','mai','gojo','nier2b','niera2'].includes(id)) {
     const npc = NPCS.find(n => n.id === id);
     const active = p.extraAlly === id || (id === 'a18' && p.extraAlly === 'a18bunny');
@@ -572,6 +615,22 @@ function renderNpcPanel(id) {
       else { game.toggleSpearAlly(follow); game.save(storage); }
       npcPanel(id); sync();
     };
+  } else if (id === 'marl') {
+    open(`<div class="eyebrow">VÕ SĨ ĐẤU TRƯỜNG · MARL</div><h2>Khởi động trên cát đấu trường</h2><p>Chạy quanh đấu trường mỗi ngày giúp giữ thể lực! Nếu muốn tỷ thí với đối thủ thực thụ, hãy nói chuyện với Rebecca ở cổng phía đông.</p>`);
+  } else if (id === 'perona') {
+    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Vùng Đất Halloween</h2><p>Horohorohoro! Khu rừng bí ngô và lâu đài ma ám đang chờ bạn. Bạn có muốn bước vào <b>Vùng Đất Halloween</b> không?</p><button class="primary" id="enter-halloween">Vào Vùng Đất Halloween</button>`);
+    $('enter-halloween').onclick = async () => {
+      if (network.managed) await network.send('travel-halloween');
+      else { game.travelHalloween(true); game.save(storage); }
+      close(); sync();
+    };
+  } else if (id === 'perona_return') {
+    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Trở về Thành Phố</h2><p>Bạn muốn rời khỏi Vùng Đất Halloween và quay lại <b>Thành Phố Ánh Dương</b> không?</p><button class="primary" id="leave-halloween">Trở về Thành Phố</button>`);
+    $('leave-halloween').onclick = async () => {
+      if (network.managed) await network.send('travel-village');
+      else { game.travelHalloween(false); game.save(storage); }
+      close(); sync();
+    };
   } else if (id === 'chief') {
     const claimed = ownedWeapons(p).includes('soldierSword');
     open(`<div class="eyebrow">TRƯỞNG LÀNG · HYOURI MIYAZAKI</div><h2>${claimed ? 'Chúc bạn lên đường bình an!' : 'Món quà dành cho người bảo vệ làng'}</h2><p>${claimed ? 'Bạn đã nhận Kiếm Binh Sĩ. Hãy mở Túi đồ (B) để đổi vũ khí bất cứ lúc nào.' : 'Ngôi làng đang bị sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Binh Sĩ</b> này để tự vệ và bảo vệ mọi người!'}</p><button class="primary" id="claim-chief-sword" ${claimed?'disabled':''}>${claimed?'Đã nhận Kiếm Binh Sĩ':'Nhận Kiếm Binh Sĩ'}</button>`);
@@ -601,9 +660,21 @@ function renderNpcPanel(id) {
   } else if (id === 'b2') {
     open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>2B</h2><p>Nữ chiến binh YoRHa tại quảng trường Thành Phố Ánh Dương. Mời 2B đồng hành để hỗ trợ chiến đấu cận chiến.</p><button class="primary" id="hire-b2" ${p.b2Ally?'disabled':''}>${p.b2Ally?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
     $('hire-b2').onclick=async()=>{const button=$('hire-b2');button.disabled=true;try{if(network.managed)await network.send('invite-2b');else{game.invite2B();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+  } else if (id === 'vampirella') {
+    open(`<div class="eyebrow">NỮ MA CÀ RỒNG · VÙNG ĐẤT HALLOWEEN</div><h2>Vampirella</h2><p>Nữ ma cà rồng bí ẩn canh giữ Vùng Đất Halloween. Cô ấy có thể đồng hành và chiến đấu cùng bạn, nhưng <b>chỉ ở trong Vùng Đất Halloween</b>.</p><button class="primary" id="hire-vampirella" ${p.vampirellaAlly?'disabled':''}>${p.vampirellaAlly?'Đang đồng hành cùng bạn':'Mời đi cùng (Halloween)'}</button>`);
+    $('hire-vampirella').onclick=async()=>{const button=$('hire-vampirella');button.disabled=true;try{if(network.managed)await network.send('invite-vampirella');else{game.inviteVampirella();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
   } else if (id === 'marguerite') {
     open(`<div class="eyebrow">CUNG THỦ RỪNG RẬM</div><h2>Marguerite</h2><p>Nữ cung thủ sống trong Rừng Rậm, bắn tên chính xác từ xa. Mời cô ấy đi cùng để được hỗ trợ tầm xa khi chiến đấu.</p><button class="primary" id="hire-marguerite" ${p.margueriteAlly?'disabled':''}>${p.margueriteAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
     $('hire-marguerite').onclick=async()=>{const button=$('hire-marguerite');button.disabled=true;try{if(network.managed)await network.send('invite-marguerite');else{game.inviteMarguerite();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+  } else if (id === 'elda') {
+    open(`<div class="eyebrow">CHIẾN BINH HANG ĐỘNG</div><h2>Elda</h2><p>Nữ chiến binh sử dụng đại phủ khổng lồ đang trú ẩn sâu trong Hang Động Rừng Rậm. Nhát chém của cô có thể làm rung chuyển cả mặt đất.</p><button class="primary" id="close-elda">Tạm biệt</button>`);
+    $('close-elda').onclick = () => close();
+  } else if (id === 'delva') {
+    open(`<div class="eyebrow">HIỆP SĨ HANG ĐỘNG</div><h2>Delva</h2><p>Nữ hiệp sĩ khoác giáp bạc cầm trọng kiếm đang canh giữ trung tâm Hang Động Rừng Rậm cùng Elda và Misery.</p><button class="primary" id="close-delva">Tạm biệt</button>`);
+    $('close-delva').onclick = () => close();
+  } else if (id === 'misery') {
+    open(`<div class="eyebrow">PHÁP SƯ HANG ĐỘNG</div><h2>Misery</h2><p>Nữ pháp sư hắc ám ẩn mình trong Hang Động Rừng Rậm, điều khiển ma thuật bóng tối và các luồng năng lượng tím bí ẩn.</p><button class="primary" id="close-misery">Tạm biệt</button>`);
+    $('close-misery').onclick = () => close();
   } else if (id === 'dojo-board') {
     open(`<div class="eyebrow">VÕ ĐƯỜNG THÀNH PHỐ</div><h2>Bảng Thông Báo Thách Đấu</h2><p>Chọn võ sĩ bạn muốn giao đấu trên thảm võ đường:</p><div class="items">${Object.values(DOJO_FIGHTERS).map(f => `<div class="item"><div><strong>${f.name}</strong><br><small>${f.title} · ${f.hp} HP · Thưởng ${f.gold} vàng</small></div><button class="primary" data-dojo-fight="${f.id}">⚔ Thách đấu</button></div>`).join('')}</div>`);
     content.querySelectorAll('[data-dojo-fight]').forEach(btn => {

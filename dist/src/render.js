@@ -19,25 +19,29 @@ import { weaponId, WEAPONS, ownedWeapons } from './weapons.js';
 import { daylight, worldSeconds } from './daylight.js';
 import { SKILLS, dayKey } from './engine.js';
 import { ALLIES } from './companion.js';
-import { buildCave, drawCaveAmbience } from './cave-art.js';
+import { buildCave, drawCaveAmbience, CAVE_ENTRANCE, buildCaveTerrain, drawCaveEntrance, drawCaveChar } from './cave-art.js';
 import { drawSkillEffects } from './vfx.js';
 import { drawChief } from './chief-art.js';
 import { drawBlacksmith } from './blacksmith-art.js';
 import { buildCityTerrain } from './city-art.js';
 import { buildColosseumTerrain } from './colosseum-art.js';
-import { buildJapanTerrain, buildJapanBossTerrain } from './japan-art.js';
+import { buildJapanTerrain, buildJapanBossTerrain, drawJapanChar } from './japan-art.js';
+import { buildHalloweenTerrain } from './halloween-art.js';
 import { drawSamuraiPuppet } from './samurai-puppet-art.js';
 import { drawBoudica } from './boudica-art.js';
 import { drawVillageGuard } from './guard-art.js';
 import { drawWolfEnemy } from './wolf-art.js';
 import { drawRobberEnemy } from './robber-art.js';
 import { drawRebecca } from './rebecca-art.js';
+import { drawMarl } from './marl-art.js';
 import { drawMino } from './mino-art.js';
 import { drawSaintress } from './saintress-art.js';
 import { drawYamato } from './yamato-art.js';
 import { drawMarguerite } from './marguerite-art.js';
 import { drawA2, draw2B } from './nier-art.js';
+import { drawVampirella } from './vampirella-art.js';
 import { buildJungleTerrain } from './jungle-art.js';
+import { buildHellTerrain, drawHellDemon, drawHellGate, HELL_GATE_POS } from './hell-art.js';
 import { drawTwintailNinja } from './ninja-art.js';
 import { NORTH_POND, WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
 const NPC_SHEET_MAP = {
@@ -71,6 +75,7 @@ const NPC_ALLY_FLAG = {
   marguerite: 'margueriteAlly',
   a2: 'a2Ally',
   b2: 'b2Ally',
+  vampirella: 'vampirellaAlly',
   pham_duc: 'spearAlly',
   demon_queen: 'demonAlly'
 };
@@ -114,6 +119,8 @@ export class Renderer {
     this.japanTerrain = null;
     this.japanBossTerrain = null;
     this.jungleTerrain = null;
+    this.hellTerrain = null;
+    this.caveTerrain = null;
     this.buildTerrain();
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   }
@@ -1185,7 +1192,12 @@ export class Renderer {
     c.save();
     c.translate(-cx, -cy);
     c.beginPath();c.rect(region.x,region.y,region.w,region.h);c.clip();
-    if (region.id === 'jungle') {
+    if (region.id === 'hell') {
+      if (!this.hellTerrain) {
+        this.hellTerrain = buildHellTerrain(region.w, region.h, () => { this.hellTerrain = null; });
+      }
+      c.drawImage(this.hellTerrain, region.x, region.y);
+    } else if (region.id === 'jungle') {
       if (!this.jungleTerrain) {
         this.jungleTerrain = buildJungleTerrain(region.w, region.h, () => { this.jungleTerrain = null; });
       }
@@ -1210,6 +1222,16 @@ export class Renderer {
         this.cityTerrain = buildCityTerrain(region.w, region.h, () => { this.cityTerrain = null; });
       }
       c.drawImage(this.cityTerrain, region.x, region.y);
+    } else if (region.id === 'halloween') {
+      if (!this.halloweenTerrain) {
+        this.halloweenTerrain = buildHalloweenTerrain(region.w, region.h, () => { this.halloweenTerrain = null; });
+      }
+      c.drawImage(this.halloweenTerrain, region.x, region.y);
+    } else if (region.id === 'cave') {
+      if (!this.caveTerrain) {
+        this.caveTerrain = buildCaveTerrain(region.w, region.h);
+      }
+      c.drawImage(this.caveTerrain, region.x, region.y);
     } else if (region.id === 'forest_west') {
       c.drawImage(this.getWestForestTerrain(region), region.x, region.y);
     } else if (region.id === 'north_field') {
@@ -1279,6 +1301,9 @@ export class Renderer {
       edgeLabel('← Rừng Rậm', region.x + 95, -1170);
     } else if (region.id === 'jungle') {
       edgeLabel('Đấu Trường →', region.x + region.w - 95, -1170);
+      drawCaveEntrance(c, CAVE_ENTRANCE.x, CAVE_ENTRANCE.y, game.time);
+    } else if (region.id === 'cave') {
+      edgeLabel('↓ Lối Ra Rừng Rậm', region.x + region.w / 2, region.y + region.h - 24);
     } else if (region.id === 'river_east') {
       edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
       edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
@@ -1287,6 +1312,21 @@ export class Renderer {
       edgeLabel('Đền Rối Samurai →', region.x + region.w - 115, 540);
     } else if (region.id === 'japan_boss') {
       edgeLabel('← Thị Trấn Hoa Anh Đào', region.x + 125, 540);
+    } else if (region.id === 'hell') {
+      edgeLabel('Rừng Tây · Nhà Của Bạn →', region.x + region.w - 115, 725);
+    } else if (region.id === 'halloween') {
+      if (!this.halloweenTerrain) {
+        this.halloweenTerrain = buildHalloweenTerrain(region.w, region.h, () => { this.halloweenTerrain = null; });
+      }
+      c.drawImage(this.halloweenTerrain, region.x, region.y);
+    } else if (region.id === 'cave') {
+      if (!this.caveTerrain) {
+        this.caveTerrain = buildCaveTerrain(region.w, region.h);
+      }
+      c.drawImage(this.caveTerrain, region.x, region.y);
+    } else if (region.id === 'forest_west') {
+      edgeLabel('← Cổng Địa Ngục', region.x + 115, 725);
+      edgeLabel('Ngôi Làng →', region.x + region.w - 95, 725);
     } else {
       if (ri > 0 && MAPS[ri - 1].id !== 'north_field') edgeLabel('← ' + MAPS[ri - 1].name, region.x + 95, 725);
       if (ri >= 0 && ri < MAPS.length - 1 && MAPS[ri + 1].id !== 'north_field') edgeLabel(MAPS[ri + 1].name + ' →', region.x + region.w - 95, 725);
@@ -1345,14 +1385,19 @@ export class Renderer {
         else if(n.id==='rebecca') drawRebecca(c, n, game.time);
         else if(n.id==='mino') drawMino(c, n, game.time);
         else if(n.id==='saintress') drawSaintress(c, n, game.time);
-        else if(n.id==='perona') this.drawPerona(c, n, game.time);
+        else if(n.id==='perona' || n.id==='perona_return') this.drawPerona(c, n, game.time);
+        else if(n.id==='marl') drawMarl(c, n, game.time);
         else if(n.id==='yamato') drawYamato(c, n, game.time);
         else if(n.id==='marguerite') drawMarguerite(c, n, game.time);
         else if(n.id==='a2') drawA2(c, n, game.time);
         else if(n.id==='b2') draw2B(c, n, game.time);
+        else if(n.id==='vampirella') drawVampirella(c, n, game.time);
         else if(n.id==='twintail_ninja') drawTwintailNinja(c, n, game.time);
         else if(n.id==='sakura_samurai') drawFemaleSamurai(c,n,0,(...args)=>this.rect(c,...args));
         else if(n.id==='demon_queen') this.drawDemoness(c,n,game.time);
+        else if(drawHellDemon(c, n, game.time)) { /* Rendered from demon1/2/3 sheets */ }
+        else if(drawJapanChar(c, n, game.time)) { /* Rendered from asuka/asagi sheets */ }
+        else if(drawCaveChar(c, n, game.time)) { /* Rendered from elda/delva/misery sheets */ }
         else if(n.id==='sakura_shrine') {
           c.save();c.strokeStyle='#ff9ac888';c.lineWidth=2;c.beginPath();c.ellipse(n.x,n.y-12,18+Math.sin(game.time*3)*3,7,0,0,Math.PI*2);c.stroke();c.restore();
         }
@@ -1454,6 +1499,7 @@ export class Renderer {
       else if(ally.kind==='marguerite') drawMarguerite(c, ally, game.time);
       else if(ally.kind==='a2') drawA2(c, ally, game.time);
       else if(ally.kind==='b2') draw2B(c, ally, game.time);
+      else if(ally.kind==='vampirella') drawVampirella(c, ally, game.time);
       else if(ally.kind==='spear') { this.person(c,ally.x,ally.y,'#3a6896',ally.walking?game.time:0,ally.facing,false); drawWeapon(c,'spear',ally.x,ally.y-12,1,ally.facing||1); }
       else this.soldier(c,ally,ally.walking?game.time:0);
       c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#b6ed9e';
@@ -1473,6 +1519,9 @@ export class Renderer {
       c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#ffe29a';
       c.fillText(`${NPCS.find(x=>x.id===a.kind)?.name || a.kind} · Đồng đội`, a.x, a.y - 64);
     }});
+    if (region.id === 'forest_west' && vis(HELL_GATE_POS.x, HELL_GATE_POS.y)) {
+      entities.push({ y: HELL_GATE_POS.y, draw: () => drawHellGate(c, HELL_GATE_POS.x, HELL_GATE_POS.y, game.time) });
+    }
     for (const wp of WAYPOINTS) if (vis(wp.x, wp.y)) entities.push({y: wp.y - 4, draw: () => {
       const unlocked = (p.waypoints || ['village']).includes(wp.id);
       c.save();
@@ -1702,7 +1751,12 @@ export class Renderer {
       h = this.mini.height;
     const m=mapAt(game.p);
     c.imageSmoothingEnabled=false;c.clearRect(0,0,w,h);
-    if (m.id === 'jungle') {
+    if (m.id === 'hell') {
+      if (!this.hellTerrain) {
+        this.hellTerrain = buildHellTerrain(m.w, m.h, () => { this.hellTerrain = null; });
+      }
+      c.drawImage(this.hellTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'jungle') {
       if (!this.jungleTerrain) {
         this.jungleTerrain = buildJungleTerrain(m.w, m.h, () => { this.jungleTerrain = null; });
       }
@@ -1727,6 +1781,16 @@ export class Renderer {
         this.cityTerrain = buildCityTerrain(m.w, m.h, () => { this.cityTerrain = null; });
       }
       c.drawImage(this.cityTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'halloween') {
+      if (!this.halloweenTerrain) {
+        this.halloweenTerrain = buildHalloweenTerrain(m.w, m.h, () => { this.halloweenTerrain = null; });
+      }
+      c.drawImage(this.halloweenTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'cave') {
+      if (!this.caveTerrain) {
+        this.caveTerrain = buildCaveTerrain(m.w, m.h);
+      }
+      c.drawImage(this.caveTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
     } else if (m.id === 'forest_west') {
       c.drawImage(this.getWestForestTerrain(m), 0, 0, w, h);
     } else if (m.id === 'north_field') {
@@ -1739,6 +1803,7 @@ export class Renderer {
     dot(PRISON_PORTAL.door, '#9fd0ff', 4);
     dot(BAR_PORTAL.door, '#ff9ad6', 4);
     dot(DOJO_PORTAL.door, '#ffd17a', 4);
+    dot(HELL_GATE_POS, '#ff5a1f', 5);
     for(const g of game.guards || [])dot(g,'#7fb0ff');
     for(const e of game.enemies.filter(e=>e.boss && !e.dead))dot(e,'#ff7666',5);
     dot(game.p,'#fff4bf',5);
