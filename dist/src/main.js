@@ -1,6 +1,6 @@
 import {MAPS,mapAt} from './maps.js';
 import { HOME } from './home.js';
-import { drawGearIcon, drawHudPortrait } from './hero-art.js';
+import { drawGearIcon } from './hero-art.js';
 import { GEAR, GEAR_SLOTS, gearDefense } from './equipment.js';
 import { inventoryView, drawPortrait, statIcon } from './profile-ui.js';
 import { ATTRIBUTES, attributeBonus } from './attributes.js';
@@ -521,7 +521,9 @@ function renderNpcPanel(id) {
       else { game.buyCar(); game.save(storage); }
       npcPanel(id); sync();
     };
-  } else if (['a18','luffy','yamato','perona','sadichan','chunli','cammy','mai','gojo','nier2b','niera2'].includes(id)) {
+  } else if (id === 'perona') {
+    open('<h2>Perona</h2><p>Góc phố này yên tĩnh thật. Đám ma nhỏ của tôi cũng thích đứng đây.</p>');
+  } else if (['a18','luffy','sadichan','chunli','cammy','mai','gojo','nier2b','niera2'].includes(id)) {
     const npc = NPCS.find(n => n.id === id);
     const active = p.extraAlly === id || (id === 'a18' && p.extraAlly === 'a18bunny');
     open(`<div class="eyebrow">ĐỒNG HÀNH MỚI · ${(npc?.name || id).toUpperCase()}</div><h2>${npc?.name || id}</h2><p>${npc?.role || 'Đồng hành miễn phí'}, tự động tấn công quái xung quanh (36 sát thương mỗi 0,42 giây).</p><div class="auth-actions"><button class="primary" id="recruit-extra">${active ? 'Cho rời đội' : `Mời ${npc?.name || id} đồng hành`}</button>${id==='a18'?'<button class="primary" id="recruit-a18b">Android 18 (Bunny)</button>':''}</div>`);
@@ -953,8 +955,12 @@ function sync() {
   const attackButton=document.querySelector('[data-action="attack"]');
   attackButton.querySelector('small').textContent=weapon.auto?'Giữ để đánh':'Tấn công';
   attackButton.title=`${weapon.name} · ${weapon.strength}`;
-  const appearanceKey=JSON.stringify([p.armor,p.equippedGear]);
-  if(appearanceKey!==portraitKey) {drawHudPortrait($('hero-portrait'),p);portraitKey=appearanceKey;}
+  const sheet = renderer.npc2Sheet;
+  const appearanceKey = JSON.stringify([!!(sheet?.complete && sheet.naturalWidth), weapon.id, p.equippedGear]);
+  if (appearanceKey !== portraitKey) {
+    renderer.drawHudPortrait($('hero-portrait'), p);
+    portraitKey = appearanceKey;
+  }
   document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':p.homeId==='bar'?'QUÁN BAR':p.homeId==='prison'?'NHÀ TÙ':'NHÀ CỦA BẠN'):p.scene==='arena'||p.duel?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden=p.scene==='home';
   $('hero-name').textContent = p.name;

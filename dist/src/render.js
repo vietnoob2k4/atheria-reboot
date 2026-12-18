@@ -1,6 +1,6 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
-import { HOME, VILLAGE_HOUSES, paintHome } from './home.js';
+import { HOME, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL } from './home.js';
 import { paintRoomFromSheet } from './home-art.js';
 import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './prison-art.js';
@@ -35,7 +35,7 @@ import { drawYamato } from './yamato-art.js';
 import { drawMarguerite } from './marguerite-art.js';
 import { buildJungleTerrain } from './jungle-art.js';
 import { drawTwintailNinja } from './ninja-art.js';
-import { WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
+import { NORTH_POND, WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
 const NPC_SHEET_MAP = {
   alchemist: [1, 0], daily: [1, 1], elara: [1, 2], gifter: [1, 3], healer: [1, 4],
   mercenary: [1, 5], soldier: [1, 5], merchant: [1, 6], petkeeper: [1, 7], pham_duc: [1, 8], spear: [1, 8],
@@ -98,10 +98,11 @@ export class Renderer {
     };
     this.tileset = loadImg('./assets/tilemap/map/village/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp', () => {
       this.tilesetReady = true;
+      this.westForestTerrain = null;
       this.buildTerrain();
     });
+    this.peronaSheet = loadImg('./assets/tilemap/char/perona/Gemini_Generated_Image (8).png');
     this.horseSheet = loadImg('./assets/tilemap/VEHICLE/horse.png');
-    this.northTerrainSheet = loadImg('./assets/tilemap/map/trees/94329f321e94ec4b27ffa7a3286446e2.jpg');
     this.cityTerrain = null;
     this.colosseumTerrain = null;
     this.japanTerrain = null;
@@ -109,6 +110,21 @@ export class Renderer {
     this.buildTerrain();
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   }
+  drawPerona(c, npc, time) {
+    const sheet = this.peronaSheet;
+    if (!sheet?.complete || !sheet.naturalWidth) {
+      this.person(c, npc.x, npc.y, npc.color, 0, npc.facing);
+      return;
+    }
+    const idleX = [550, 820, 1095];
+    const frame = Math.floor(time * 3) % idleX.length;
+    c.save();
+    c.translate(npc.x, npc.y);
+    c.scale(npc.facing, 1);
+    c.drawImage(sheet, idleX[frame], 12, 242, 255, -40, -84, 80, 84);
+    c.restore();
+  }
+
   drawSheetChar(c, sheetIdx, row, x, y, facing = 1, state = 'idle', time = 0, size = 72) {
     const sheet = sheetIdx === 1 ? this.npc1Sheet : this.npc2Sheet;
     if (!sheet?.complete || !sheet.naturalWidth) return false;
@@ -688,6 +704,20 @@ export class Renderer {
     c.fill();
     c.drawImage(this.treeSprites.get(variant), Math.round(x - 50 * s), Math.round(y - 112 * s), Math.round(100 * s), Math.round(124 * s));
   }
+  drawHudPortrait(canvas, player) {
+    const c = canvas.getContext('2d');
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.imageSmoothingEnabled = false;
+    c.save();
+    const scale = Math.min(canvas.width / 76, canvas.height / 88);
+    c.translate(canvas.width / 2, canvas.height - 15);
+    c.scale(scale, scale);
+    this.person(c, 0, 0, '#518ca3', 0, 1, true, weaponId(player), {
+      equippedGear: player.equippedGear
+    });
+    c.restore();
+  }
+
   person(c, x, y, color, time = 0, facing = 1, hero = false, weapon = 'sword', appearance = {}) {
     if(hero) {
       const state = appearance.attackAnim > 0 ? 'attack' : time ? 'walk' : 'idle';
@@ -1001,6 +1031,121 @@ export class Renderer {
       c.fillText(e.type === 'slime' ? 'Slime xanh · 1' : 'Sói rừng · 3', e.x, e.y - 51);
     }
   }
+  getWestForestTerrain(region) {
+    if (this.westForestSource === this.terrain && this.westForestTerrain) return this.westForestTerrain;
+    const canvas = document.createElement('canvas');
+    canvas.width = region.w;
+    canvas.height = region.h;
+    const c = canvas.getContext('2d');
+    const extension = -region.x;
+    c.fillStyle = '#698a45';
+    c.fillRect(0, 0, extension, region.h);
+    c.fillStyle = '#a99a62';
+    c.fillRect(90, 691, extension - 90, 46);
+    c.fillRect(140, 565, 35, 296);
+    for (let i = 0; i < 4800; i++) {
+      const x = Math.floor(hash(i * 3) * extension);
+      const y = Math.floor(hash(i * 3 + 1) * region.h);
+      c.fillStyle = hash(i * 3 + 2) < .5 ? '#334e2930' : '#dce4a038';
+      c.fillRect(x, y, 2 + i % 5, 2 + i % 3);
+    }
+    c.drawImage(this.terrain, 0, 0, region.w - extension, region.h,
+      extension, 0, region.w - extension, region.h);
+    this.westForestSource = this.terrain;
+    this.westForestTerrain = canvas;
+    return canvas;
+  }
+
+  getNorthTerrain(region) {
+    if (this.northTerrain) return this.northTerrain;
+    const canvas = document.createElement('canvas');
+    canvas.width = region.w;
+    canvas.height = region.h;
+    const c = canvas.getContext('2d');
+    c.translate(-region.x, -region.y);
+    const { x, y, w, h } = region;
+    const oval = (cx, cy, rx, ry, color) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      c.fill();
+    };
+    c.fillStyle = '#647446';
+    c.fillRect(x, y, w, h);
+    oval(265, -410, 220, 375, '#3f5735');
+    oval(1860, -225, 235, 210, '#445e36');
+    oval(1310, -375, 210, 285, '#778254');
+    oval(750, -440, 200, 245, '#85835a');
+
+    // Two farm plots with furrows and alternating rows of grain.
+    for (const [left, top, width, height] of [[470, -710, 245, 137], [485, -277, 285, 155]]) {
+      c.fillStyle = '#775c3e';
+      c.fillRect(left, top, width, height);
+      for (let row = 8; row < height - 5; row += 12) {
+        c.fillStyle = '#9a7647';
+        c.fillRect(left + 5, top + row + 4, width - 10, 4);
+        c.fillStyle = row % 24 === 8 ? '#c5a34c' : '#d3b35e';
+        for (let col = 10; col < width - 8; col += 10) {
+          c.fillRect(left + col, top + row - col % 3, 3, 5);
+        }
+      }
+    }
+
+    // The main road links both gates. Side trails branch into the clearing and around the pond.
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    for (const [width, color] of [[76, '#8d7951'], [63, '#ae9666']]) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.beginPath();
+      c.moveTo(1020, -820);
+      c.bezierCurveTo(945, -610, 1120, -260, 1020, 20);
+      c.moveTo(380, -410);
+      c.bezierCurveTo(665, -375, 950, -465, 1080, -410);
+      c.quadraticCurveTo(1470, -290, 1790, -340);
+      c.stroke();
+    }
+
+    const pond = NORTH_POND;
+    oval(pond.x, pond.y, pond.rx + 22, pond.ry + 18, '#8f9460');
+    oval(pond.x, pond.y, pond.rx, pond.ry, '#436f66');
+    oval(pond.x, pond.y, pond.rx - 16, pond.ry - 13, '#52877e');
+    for (let i = 0; i < 44; i++) {
+      const angle = hash(i * 2) * Math.PI * 2;
+      const radius = Math.sqrt(hash(i * 2 + 1)) * .83;
+      c.fillStyle = i % 3 ? '#78a59a' : '#a0bda2';
+      c.fillRect(pond.x + Math.cos(angle) * pond.rx * radius,
+        pond.y + Math.sin(angle) * pond.ry * radius, 5 + i % 18, 2);
+    }
+
+    // The bandit camp has canvas shelters and a fire in a wide, walkable clearing.
+    for (const [left, top] of [[778, -550], [840, -580]]) {
+      c.fillStyle = '#4c4b38';
+      c.fillRect(left + 4, top + 26, 64, 9);
+      c.fillStyle = '#8c6c49';
+      c.beginPath();
+      c.moveTo(left, top + 29);
+      c.lineTo(left + 33, top);
+      c.lineTo(left + 67, top + 29);
+      c.fill();
+      c.fillStyle = '#523c2b';
+      c.fillRect(left + 26, top + 18, 14, 11);
+    }
+    oval(849, -505, 18, 9, '#504734');
+    oval(849, -508, 8, 6, '#e08c48');
+    oval(850, -510, 3, 4, '#ffd07d');
+
+    for (let i = 0; i < 3700; i++) {
+      const px = x + Math.floor(hash(i * 3) * w);
+      const py = y + Math.floor(hash(i * 3 + 1) * h);
+      if (((px - pond.x) / pond.rx) ** 2 + ((py - pond.y) / pond.ry) ** 2 <= 1) continue;
+      c.fillStyle = hash(i * 3 + 2) < .5 ? '#263a2830' : '#eedba038';
+      c.fillRect(px, py, 2 + i % 5, 2 + i % 3);
+    }
+    this.northTerrain = canvas;
+    return canvas;
+  }
+
   render(game) {
     const box = this.canvas.getBoundingClientRect();
     let w = Math.max(1,Math.round(box.width)), h = Math.max(1,Math.round(box.height));
@@ -1049,13 +1194,10 @@ export class Renderer {
         this.cityTerrain = buildCityTerrain(region.w, region.h, () => { this.cityTerrain = null; });
       }
       c.drawImage(this.cityTerrain, region.x, region.y);
+    } else if (region.id === 'forest_west') {
+      c.drawImage(this.getWestForestTerrain(region), region.x, region.y);
     } else if (region.id === 'north_field') {
-      if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
-        c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, region.x, region.y, region.w, region.h);
-      } else {
-        c.fillStyle = '#5e9649';
-        c.fillRect(region.x, region.y, region.w, region.h);
-      }
+      c.drawImage(this.getNorthTerrain(region), region.x, region.y);
     } else {
       const sx=Math.max(region.x,cx),sy=Math.max(region.y,cy),sw=Math.min(cx+w,region.x+region.w)-sx,sh=Math.min(cy+h,region.y+region.h)-sy;
       if(sw>0 && sh>0)c.drawImage(this.terrain,sx,sy,sw,sh,sx,sy,sw,sh);
@@ -1097,6 +1239,24 @@ export class Renderer {
     } else if (region.id === 'city') {
       edgeLabel('← Đấu Trường', region.x + 95, -1170);
       edgeLabel('↓ Cánh Đồng Phía Bắc', 1020, -834);
+      // Visible signs & glowing doorway markers for Prison (west) and Bar (east)
+      for (const [label, pt, col] of [
+        ['⛓ NHÀ TÙ · Nhấn E', PRISON_PORTAL.door, '#9fd0ff'],
+        ['🍸 QUÁN BAR · Nhấn E', BAR_PORTAL.door, '#ff9ad6']
+      ]) {
+        c.save();
+        c.strokeStyle = col;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(pt.x, pt.y, 18 + Math.sin(game.time * 4) * 2, 7, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.fillStyle = col;
+        c.strokeStyle = '#17313b';
+        c.lineWidth = 4;
+        c.strokeText(label, pt.x, pt.y - 160);
+        c.fillText(label, pt.x, pt.y - 160);
+        c.restore();
+      }
     } else if (region.id === 'colosseum') {
       edgeLabel('Thành Phố Ánh Dương →', region.x + region.w - 95, -1170);
       edgeLabel('← Rừng Rậm', region.x + 95, -1170);
@@ -1165,6 +1325,7 @@ export class Renderer {
         else if(n.id==='rebecca') drawRebecca(c, n, game.time);
         else if(n.id==='mino') drawMino(c, n, game.time);
         else if(n.id==='saintress') drawSaintress(c, n, game.time);
+        else if(n.id==='perona') this.drawPerona(c, n, game.time);
         else if(n.id==='yamato') drawYamato(c, n, game.time);
         else if(n.id==='marguerite') drawMarguerite(c, n, game.time);
         else if(n.id==='twintail_ninja') drawTwintailNinja(c, n, game.time);
@@ -1532,18 +1693,17 @@ export class Renderer {
         this.cityTerrain = buildCityTerrain(m.w, m.h, () => { this.cityTerrain = null; });
       }
       c.drawImage(this.cityTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'forest_west') {
+      c.drawImage(this.getWestForestTerrain(m), 0, 0, w, h);
     } else if (m.id === 'north_field') {
-      if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
-        c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, 0, 0, w, h);
-      } else {
-        c.fillStyle = '#5e9649';
-        c.fillRect(0, 0, w, h);
-      }
+      c.drawImage(this.getNorthTerrain(m), 0, 0, w, h);
     } else {
       c.drawImage(this.terrain,m.x,m.y,m.w,m.h,0,0,w,h);
     }
     const dot=(p,color,size=3)=>{if(mapAt(p).id!==m.id)return;c.fillStyle=color;c.fillRect((p.x-m.x)/m.w*w-size/2,(p.y-m.y)/m.h*h-size/2,size,size);};
     for(const n of NPCS) if(!game.p[NPC_ALLY_FLAG[n.id]]) dot(npcPosition(n,game.time),'#f4d58c');
+    dot(PRISON_PORTAL.door, '#9fd0ff', 4);
+    dot(BAR_PORTAL.door, '#ff9ad6', 4);
     for(const g of game.guards || [])dot(g,'#7fb0ff');
     for(const e of game.enemies.filter(e=>e.boss && !e.dead))dot(e,'#ff7666',5);
     dot(game.p,'#fff4bf',5);

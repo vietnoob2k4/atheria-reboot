@@ -98,7 +98,7 @@ export function readSave(storage) {
     p.rebeccaAlly = s.player.rebeccaAlly === true;
     p.minoAlly = s.player.minoAlly === true;
     p.saintressAlly = s.player.saintressAlly === true;
-    p.yamatoAlly = s.player.yamatoAlly === true;
+    p.yamatoAlly = s.player.yamatoAlly === true || s.player.extraAlly === 'yamato';
     p.margueriteAlly = s.player.margueriteAlly === true;
     p.rifleAlly=s.player.rifleAlly===true;
     p.spearAlly = s.player.spearAlly === true;
@@ -106,7 +106,7 @@ export function readSave(storage) {
     p.kassyDefeated = s.player.kassyDefeated === true;
     p.car = s.player.car === true;
     p.carMounted = p.car && s.player.carMounted === true;
-    p.extraAlly = typeof s.player.extraAlly === 'string' ? s.player.extraAlly : null;
+    p.extraAlly = typeof s.player.extraAlly === 'string' && s.player.extraAlly !== 'yamato' ? s.player.extraAlly : null;
     p.waypoints = Array.isArray(s.player.waypoints) ? [...new Set(['village', ...s.player.waypoints.filter(id => WAYPOINTS.some(w => w.id === id))])] : ['village'];
     const sl = s.player.skillLevels;
     if (sl && typeof sl === 'object' && !Array.isArray(sl)) {
@@ -470,6 +470,7 @@ export class Game {
     return true;
   }
   recruitExtraAlly(id) {
+    if (id === 'yamato') return this.inviteYamato();
     const npc = NPCS.find(n => n.id === id);
     if (!npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 85) { this.emit('toast', 'Đến gần nhân vật để mời đồng hành.'); return false; }
     if (this.p.extraAlly === id) {
@@ -1074,7 +1075,7 @@ export class Game {
         tx = 500 + Math.sin(this.time * .5 + e.phase) * 40;
         ty = 520 + Math.cos(this.time * .4 + e.phase) * 30;
       }
-      if (distance < 175 && (p.x > 875 || e.raider)) {
+      if (distance < 175 && (p.x > 875 || e.raider || e.type === 'robber')) {
         tx = p.x;
         ty = p.y;
       }

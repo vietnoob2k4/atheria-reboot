@@ -1,4 +1,17 @@
 // City map renderer using assets/tilemap/map/city/Gemini_Generated_Image (4).png
+const BAR_EXTERIOR_SRC = './assets/tilemap/map/bar/Gemini_Generated_Image (1).png';
+const BAR_EXTERIOR = {
+  facade: [2019, 111, 309, 250],
+  planter: [687, 1285, 145, 86]
+};
+
+const PRISON_EXTERIOR_SRC = './assets/tilemap/map/prison/Gemini_Generated_Image.png';
+const PRISON_EXTERIOR = {
+  entrance: [2168, 514, 455, 246],
+  watchtower: [1836, 193, 159, 303],
+  fence: [942, 189, 145, 140]
+};
+
 const CITY_SHEET_SRC = './assets/tilemap/map/city/Gemini_Generated_Image (4).png';
 
 const CITY_SPRITES = Object.freeze({
@@ -31,6 +44,22 @@ const CITY_SPRITES = Object.freeze({
   flowerBed: [2372, 1340, 124, 124]
 });
 
+const CITY_ORIGIN = { x: 420, y: -1700 };
+
+const VENUES = [
+  { sprite: 'shopRed', prison: true, name: 'NHÀ TÙ', x: 54, y: 340, w: 162, h: 155, doorX: 135, color: '#aabcca' },
+  { sprite: 'houseBlue', bar: true, name: 'QUÁN BAR', x: 995, y: 340, w: 166, h: 165, doorX: 1078, color: '#f6a7cd' }
+];
+
+function venuePortal(venue) {
+  const x = CITY_ORIGIN.x + venue.doorX;
+  const y = CITY_ORIGIN.y + venue.y + venue.h;
+  return { door: { x, y }, outside: { x, y: y + 20 } };
+}
+
+export const PRISON_PORTAL = venuePortal(VENUES[0]);
+export const BAR_PORTAL = venuePortal(VENUES[1]);
+
 // Colliders in world coordinates for the city (x: 420..1620, y: -1700..-800)
 export const CITY_COLLIDERS = Object.freeze([
   // Left & right city wall flanks (leaving gate open at x: 940..1100)
@@ -46,17 +75,22 @@ export const CITY_COLLIDERS = Object.freeze([
   [1265, -1640, 165, 165],
   [1445, -1620, 140, 150],
   // Mid-left shops
-  [475, -1330, 165, 125],
+
   [475, -1140, 165, 125],
   // Mid-right houses
-  [1415, -1330, 165, 125],
-  [1415, -1140, 165, 125],
+
+  [1415, -1120, 165, 105],
+  ...VENUES.map(({x, y, w, h}) => [CITY_ORIGIN.x + x + 8, CITY_ORIGIN.y + y + 50, w - 16, h - 58]),
   // Central plaza fountain
   [975, -1285, 90, 85]
 ]);
 
 let citySheet = null;
 let cityLoading = false;
+const venueSheets = {
+  prison: { src: PRISON_EXTERIOR_SRC, image: null, loading: false },
+  bar: { src: BAR_EXTERIOR_SRC, image: null, loading: false }
+};
 let onCityReady = null;
 
 function stripWhiteBackdrop(img) {
@@ -106,8 +140,40 @@ export function getCitySheet(onReady) {
   return citySheet;
 }
 
+function loadVenueExterior(venue) {
+  if (venue.loading || typeof Image === 'undefined') return;
+  venue.loading = true;
+  const img = new Image();
+  img.onload = () => {
+    try { venue.image = stripWhiteBackdrop(img); } catch { venue.image = img; }
+    onCityReady?.();
+  };
+  img.src = venue.src;
+}
+
+function drawBarExterior(c, x, threshold, w) {
+  const img = venueSheets.bar.image;
+  const height = Math.round(w * 250 / 309);
+  c.drawImage(img, ...BAR_EXTERIOR.facade, x, threshold - height, w, height);
+  c.drawImage(img, ...BAR_EXTERIOR.planter, x + 7, threshold - 24, 38, 24);
+  c.drawImage(img, ...BAR_EXTERIOR.planter, x + w - 45, threshold - 24, 38, 24);
+}
+
+function drawPrisonExterior(c, x, y, w, h) {
+  const draw = (tile, dx, dy, dw, dh) => {
+    c.drawImage(venueSheets.prison.image, ...PRISON_EXTERIOR[tile], dx, dy, dw, dh);
+  };
+  const threshold = y + h;
+  draw('fence', x + 1, threshold - 108, 43, 43);
+  draw('fence', x + w - 44, threshold - 108, 43, 43);
+  draw('watchtower', x + 6, threshold - 151, 43, 83);
+  draw('watchtower', x + w - 49, threshold - 151, 43, 83);
+  draw('entrance', x, threshold - 88, w, 88);
+}
+
 export function buildCityTerrain(w = 1200, h = 900, onReady) {
   const sheet = getCitySheet(onReady);
+  for (const venue of Object.values(venueSheets)) loadVenueExterior(venue);
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -161,11 +227,35 @@ export function buildCityTerrain(w = 1200, h = 900, onReady) {
   draw('houseRed', 1025, 65, 145, 165);
 
   // Side shops & houses along west and east avenues
-  draw('shopRed', 50, 340, 170, 155);
+  for (const venue of VENUES) {
+    const {sprite, name, x, y, w: facadeWidth, h: facadeHeight, doorX, color} = venue;
+    const threshold = y + facadeHeight;
+    c.fillStyle = '#575c64';
+    c.fillRect(doorX - 43, threshold - 4, 86, 38);
+    c.fillStyle = '#a09b8f';
+    for (let step = 0; step < 30; step += 10) c.fillRect(doorX - 41, threshold + step, 82, 7);
+    if (venue.prison && venueSheets.prison.image) {
+      drawPrisonExterior(c, x, y, facadeWidth, facadeHeight);
+    } else if (venue.bar && venueSheets.bar.image) {
+      drawBarExterior(c, x, threshold, facadeWidth);
+      continue;
+    } else {
+      draw(sprite, x, y, facadeWidth, facadeHeight);
+      c.fillStyle = '#202730';
+      c.fillRect(doorX - 22, threshold - 50, 44, 50);
+      c.fillStyle = color;
+      c.fillRect(doorX - 23, threshold - 52, 46, 4);
+    }
+    c.fillStyle = '#292933';
+    const signY = threshold - (venue.prison && venueSheets.prison.image ? 99 : 77);
+    c.fillRect(doorX - 49, signY, 98, 20);
+    c.fillStyle = color;
+    c.textAlign = 'center';
+    c.font = 'bold 12px sans-serif';
+    c.fillText(name, doorX, signY + 14);
+  }
   draw('shopBlue', 50, 530, 170, 155);
-  draw('houseBlue', 990, 340, 170, 155);
-  draw('lamps', 1005, 455, 64, 50);
-  draw('houseRed', 990, 530, 170, 155);
+  draw('houseRed', 990, 550, 170, 135);
 
   // Market stalls & plaza fountain
   draw('stallRed', 250, 390, 92, 86);

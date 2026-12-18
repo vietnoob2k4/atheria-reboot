@@ -2,10 +2,6 @@
 const JAPAN_SHEET_SRC = './assets/tilemap/map/japan/Gemini_Generated_Image (7).png';
 
 const JAPAN_SPRITES = Object.freeze({
-  grassPinkA: [48, 404, 128, 128],
-  grassPinkB: [188, 404, 124, 128],
-  cobble: [328, 260, 124, 128],
-  steppingStone: [608, 408, 124, 124],
   shrine: [1584, 120, 372, 324],
   machiya: [948, 128, 280, 308],
   houseWood: [1240, 132, 292, 296],
@@ -98,34 +94,36 @@ export function buildJapanTerrain(w = 1200, h = 1080, onReady) {
   const c = cv.getContext('2d');
   c.imageSmoothingEnabled = false;
 
-  if (!sheet) {
-    c.fillStyle = '#e7b9b5';
-    c.fillRect(0, 0, w, h);
-    return cv;
-  }
-
-  const draw = (key, dx, dy, dw, dh) => {
-    const [sx, sy, sw, sh] = JAPAN_SPRITES[key];
-    c.drawImage(sheet, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
-  };
-
-  // Sakura-tinted grass base
-  const tile = 72;
-  for (let y = 0; y < h; y += tile) {
-    for (let x = 0; x < w; x += tile) {
-      draw(((x / tile + y / tile) % 2 === 0) ? 'grassPinkA' : 'grassPinkB', x, y, tile, tile);
+  // Paint opaque ground independently of the transparent building sheet.
+  c.fillStyle = '#9d9873';
+  c.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 12) {
+    for (let x = 0; x < w; x += 13) {
+      const pattern = (x * 37 + y * 73 + x * y) % 101;
+      if (pattern > 32) continue;
+      c.fillStyle = pattern < 10 ? '#d6ada1' : pattern < 21 ? '#b0aa81' : '#858864';
+      c.fillRect(x + pattern % 7, y + pattern % 5, 2 + pattern % 4, 2);
     }
   }
 
-  // Stone avenues: west entrance path & central plaza
-  for (let x = 0; x < 900; x += 64) {
-    draw('cobble', x, 505, 64, 64);
-    draw('cobble', x, 569, 64, 64);
+  // West entrance, shrine walkway and central plaza use the same stone palette.
+  const paving = [[0, 500, 900, 136], [535, 305, 134, 435]];
+  for (const [x, y, width, height] of paving) {
+    c.fillStyle = '#918174';
+    c.fillRect(x, y, width, height);
+    for (let row = 0; row < height; row += 19) {
+      for (let col = 0; col < width; col += 31) {
+        c.fillStyle = ['#bda995', '#c9b6a4', '#b29d90'][(row / 19 + col / 31) % 3];
+        c.fillRect(x + col, y + row, Math.min(30, width - col), Math.min(18, height - row));
+      }
+    }
   }
-  for (let y = 320; y < 740; y += 64) {
-    draw('cobble', 540, y, 64, 64);
-    draw('cobble', 604, y, 64, 64);
-  }
+  if (!sheet) return cv;
+
+  const draw = (key, dx, dy, dw, dh) => {
+    const [sx, sy, sw, sh] = JAPAN_SPRITES[key];
+    c.drawImage(sheet, sx, sy, sw, sh, dx, dy, dw, dh);
+  };
 
   // Traditional Japanese buildings (north edge)
   draw('machiya', 75, 75, 225, 240);

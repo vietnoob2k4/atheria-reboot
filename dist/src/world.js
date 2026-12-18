@@ -9,6 +9,8 @@ export const WORLD = Object.freeze({
   spawn: { x: 865, y: 715 }
 });
 
+export const WEST_FOREST = Object.freeze({ x: -1200, east: 420 });
+
 export const SAMURAI_ARENA = Object.freeze({ x: 0, y: 0, radius: 0 });
 export const OGRE_CAMP = Object.freeze({ x: 0, y: 0, radius: 0, boss: { x: 0, y: 0 }, fires: [], rocks: [] });
 export const NPCS = Object.freeze([
@@ -20,6 +22,7 @@ export const NPCS = Object.freeze([
   { id: 'mino', name: 'Mino · Chiến Binh Búa', role: 'Cánh Đồng Phía Bắc · Nhấn E mời đi cùng', x: 760, y: -320, color: '#c47b4a' },
   { id: 'marguerite', name: 'Marguerite · Cung Thủ', role: 'Rừng Rậm · Nhấn E mời đi cùng', x: -1500, y: -1170, facing: 1, color: '#e2b95a' },
   { id: 'saintress', name: 'Thánh Nữ', role: 'Thành Phố Ánh Dương · Nhấn E tương tác', x: 1320, y: -1450, color: '#f3d98b' },
+  { id: 'perona', name: 'Perona', role: 'Góc phố phía đông · Nhấn E trò chuyện', x: 1378, y: -1115, facing: -1, color: '#db86ba' },
   { id: 'yamato', name: 'Yamato', role: 'Đầu Thị Trấn Hoa Anh Đào · Nhấn E tương tác', x: 2050, y: 540, facing: -1, color: '#6fc3d0' }
 ]);
 export const WAYPOINTS = Object.freeze([]);
@@ -79,7 +82,32 @@ export const VILLAGE_PROPS = Object.freeze([
 ]);
 
 // Trees & bushes sorted by Y in render.js (including dense forest around the far-west Hero's House)
+export const NORTH_FIELD = Object.freeze({ x: 100, y: -800, w: 1900, h: 800 });
+export const NORTH_POND = Object.freeze({ x: 1660, y: -535, rx: 175, ry: 112 });
+
+// Tree trunks frame the side groves and leave the central trails clear.
+const NORTH_TREES = [190, 285, 380, 1830, 1910].flatMap((x, column) =>
+  [-715, -600, -470, -365, -205, -95]
+    .filter(y => column < 3 || y < -650 || y > -365)
+    .map((y, row) => ({
+      x: x + (row % 2) * 18,
+      y: y + (column % 2) * 24,
+      variant: row % 3 === 0 ? 'apple' : 'oak',
+      s: 0.95 + (row % 3) * 0.1
+    }))
+);
+
 export const TREES = Object.freeze([
+  ...NORTH_TREES,
+  // Groves around open trails west of the hero's house.
+  ...[-1070, -850, -615, -365, -130].flatMap((x, column) =>
+    [170, 320, 470, 875, 995].map((y, row) => ({
+      x: x + (row % 2) * 55,
+      y: y + (column % 2) * 38,
+      variant: row % 3 === 0 ? 'apple' : 'oak',
+      s: 0.95 + (column % 3) * 0.08
+    }))
+  ),
   // Far-west forest surrounding Hero's House (leaving east path y=670..750 open)
   { x: 65, y: 440, variant: 'oak', s: 1.05 },
   { x: 165, y: 420, variant: 'oak', s: 1.05 },
@@ -162,7 +190,11 @@ export function blocked(x, y) {
     return false;
   }
   if (y < 0) {
-    return x < 448 || x > 1592 || y < -762 || y > -28;
+    const field = NORTH_FIELD;
+    const pond = NORTH_POND;
+    return x < field.x + 28 || x > field.x + field.w - 28 || y < -762 || y > -28 ||
+      ((x - pond.x) / pond.rx) ** 2 + ((y - pond.y) / pond.ry) ** 2 <= 1 ||
+      NORTH_TREES.some(t => Math.hypot(x - t.x, y - (t.y - 6)) < 18);
   }
   if (y >= 0 && x >= 1920) {
     if (x < 1948 || x > 3092 || y < 38 || y > WORLD.height - 28) return true;
@@ -171,7 +203,7 @@ export function blocked(x, y) {
     }
     return false;
   }
-  if (x < 28 || x > WORLD.width - 28 || y < 38 || y > WORLD.height - 28) return true;
+  if (x < WEST_FOREST.x + 28 || x > WORLD.width - 28 || y < 38 || y > WORLD.height - 28) return true;
 
   // River collision (passable over the wooden bridge)
   const rx = riverX(y);
@@ -211,12 +243,12 @@ export function makeEnemies() {
     [1720, 980]
   ];
   const robberSpots = [
-    [580, -220],
-    [820, -420],
-    [1060, -260],
-    [1280, -520],
-    [660, -610],
-    [1420, -280]
+    [735, -245],
+    [780, -460],
+    [1180, -245],
+    [1270, -470],
+    [750, -625],
+    [1245, -625]
   ];
   const wolves = spots.map(([x, y], i) => ({
     id: `wolf-${i + 1}`,
@@ -249,6 +281,7 @@ export function makeEnemies() {
     hp: 85,
     maxHp: 85,
     attack: 14,
+    attackTimer: 0,
     gold: 24,
     xpReward: 42,
     facing: i % 2 === 0 ? 1 : -1,

@@ -21,13 +21,16 @@ const BAR_SPRITES = Object.freeze({
   plantB: [332, 1324, 84, 144]
 });
 
-export const BAR_FURNITURE = Object.freeze([
-  { x: 185, y: 120, w: 300, h: 105 }, // Bar counter
-  { x: 545, y: 120, w: 205, h: 130 }, // Stage
-  { x: 60, y: 270, w: 125, h: 85 },   // Red booth
-  { x: 615, y: 385, w: 125, h: 85 },  // Green booth
-  { x: 65, y: 400, w: 145, h: 88 }    // Pool table
-]);
+const BAR_LAYOUT = [
+  { tile: 'barCounter', x: 78, y: 124, w: 270, h: 88 },
+  { tile: 'stage', x: 537, y: 117, w: 207, h: 116 },
+  { tile: 'boothRed', x: 70, y: 273, w: 130, h: 78 },
+  { tile: 'boothGreen', x: 596, y: 298, w: 135, h: 83 },
+  { tile: 'poolTable', x: 83, y: 412, w: 150, h: 89 },
+  { tile: 'plantB', x: 691, y: 459, w: 45, h: 70 }
+];
+
+export const BAR_FURNITURE = Object.freeze(BAR_LAYOUT);
 
 const CHAR_FRAMES = Object.freeze({
   c18: {
@@ -123,39 +126,27 @@ export function paintBarFromSheet(c, width = 800, height = 600, onReady) {
     c.drawImage(sheet, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
   };
 
-  // North walls
-  for (let x = 44; x < width - 44; x += 96) {
-    const key = ((x - 44) / 96) % 2 === 0 ? 'wallWood' : 'wallNeon';
-    draw(key, x, 40, Math.min(96, width - 44 - x), 84);
-  }
-
-  // Parquet wooden floor
-  for (let y = 124; y < height - 40; y += 84) {
-    const th = Math.min(84, height - 40 - y);
-    for (let x = 44; x < width - 44; x += 84) {
-      const tw = Math.min(84, width - 44 - x);
-      const [sx, sy, sw, sh] = BAR_SPRITES.floorParquet;
-      c.drawImage(sheet, sx, sy, (sw * tw) / 84, (sh * th) / 84, x, y, tw, th);
+  c.fillStyle = '#442937';
+  c.fillRect(44, 40, width - 88, 80);
+  c.fillStyle = '#ad6b70';
+  c.fillRect(44, 112, width - 88, 8);
+  for (let y = 120; y < height - 40; y += 18) {
+    for (let x = 44 - ((y - 120) / 18 % 2) * 35; x < width - 44; x += 70) {
+      const left = Math.max(44, x);
+      c.fillStyle = ((x + y) % 3 === 0) ? '#835742' : '#77503f';
+      c.fillRect(left, y, Math.min(x + 68, width - 44) - left, Math.min(17, height - 40 - y));
     }
   }
+  c.fillStyle = '#523545';
+  c.fillRect(350, 244, 100, 316);
+  c.fillStyle = '#a96c68';
+  c.fillRect(350, 244, 3, 316);
+  c.fillRect(447, 244, 3, 316);
 
-  // Liquor shelf & bar counter
-  draw('liquorShelf', 220, 44, 230, 86);
-  draw('barCounter', 180, 118, 310, 108);
-
-  // Music stage (top-right)
-  draw('stage', 535, 106, 215, 145);
-
-  // Neon signs & exit door
-  draw('neonSign', 72, 48, 115, 48);
-  draw('doorNeon', 362, 514, 76, 62);
-
-  // Booths, pool table & plants
-  draw('boothRed', 58, 265, 132, 92);
-  draw('poolTable', 60, 395, 152, 96);
-  draw('boothGreen', 610, 380, 132, 92);
-  draw('plantA', 54, 136, 48, 82);
-  draw('plantB', 704, 495, 48, 82);
+  draw('liquorShelf', 112, 42, 178, 80);
+  draw('neonSign', 330, 52, 140, 48);
+  for (const {tile, x, y, w, h} of BAR_LAYOUT) draw(tile, x, y, w, h);
+  draw('doorNeon', 362, 523, 76, 54);
 
   return true;
 }
@@ -198,13 +189,13 @@ function drawBarActor(c, key, src, name, x, y, facing, walking, time) {
 export function drawBarCharacters(c, time = 0) {
   // Android 18 patrols horizontally in front of the bar counter
   const p18 = (Math.sin(time * 0.7) + 1) / 2;
-  const x18 = 235 + p18 * 250;
+  const x18 = 235 + p18 * 265;
   const dir18 = Math.cos(time * 0.7) >= 0 ? 1 : -1;
   drawBarActor(c, 'c18', C18_SHEET_SRC, 'Android 18', x18, 285, dir18, true, time);
 
   // Bulma patrols between the center lounge and the stage/green booth
   const pBulma = (Math.sin(time * 0.55 + 1.4) + 1) / 2;
-  const xBulma = 275 + pBulma * 270;
+  const xBulma = 276 + pBulma * 250;
   const yBulma = 375 + Math.sin(time * 0.55 + 1.4) * 35;
   const dirBulma = Math.cos(time * 0.55 + 1.4) >= 0 ? 1 : -1;
   drawBarActor(c, 'bulma', BULMA_SHEET_SRC, 'Bulma', xBulma, yBulma, dirBulma, true, time);

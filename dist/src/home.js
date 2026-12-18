@@ -1,15 +1,8 @@
 import { BAR_FURNITURE } from './bar-art.js';
 import { PRISON_FURNITURE } from './prison-art.js';
 
-export const BAR_PORTAL = Object.freeze({
-  door: { x: 1498, y: -1195 },
-  outside: { x: 1498, y: -1180 }
-});
-
-export const PRISON_PORTAL = Object.freeze({
-  door: { x: 555, y: -1205 },
-  outside: { x: 555, y: -1185 }
-});
+import { BAR_PORTAL, PRISON_PORTAL } from './city-art.js';
+export { BAR_PORTAL, PRISON_PORTAL };
 
 // Hero's house interior & portal logic (far-west forest home)
 export const HOME = Object.freeze({

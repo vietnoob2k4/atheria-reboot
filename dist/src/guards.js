@@ -1,6 +1,6 @@
 // Guards AI: Boudica roaming monster-hunter + 5 main village guards
 // (2 stationed in front of Chief's house, 3 patrolling around the village)
-import { blocked, WORLD } from './world.js';
+import { blocked, WEST_FOREST, WORLD } from './world.js';
 
 export const GUARD_ZONE = Object.freeze({ x1: 0, x2: WORLD.width, y1: 0, y2: WORLD.height });
 export const GUARD_SIGHT = 420;
@@ -18,7 +18,7 @@ const BOUDICA_ROUTE = [
 ];
 
 const VILLAGE_PATROL_ROUTE = [
-  [400, 415],
+  [465, 415],
   [560, 435],
   [690, 370],
   [1035, 370],
@@ -27,7 +27,7 @@ const VILLAGE_PATROL_ROUTE = [
   [1240, 835],
   [980, 780],
   [690, 780],
-  [410, 755]
+  [475, 755]
 ];
 
 const CHIEF_GUARD_POSTS = [
@@ -115,9 +115,9 @@ function stepToward(b, tx, ty, speed, dt) {
   const step = Math.min(dist, speed * dt);
   const nx = b.x + (dx / dist) * step;
   const ny = b.y + (dy / dist) * step;
-  const minX = b.type === 'boudica' ? 1485 : -Infinity;
-  if (nx >= minX && !blocked(nx, b.y)) b.x = nx;
-  if (!blocked(b.x, ny)) b.y = ny;
+  const outsideHome = (x, y) => y < 0 || x >= WEST_FOREST.east;
+  if ((b.type !== 'boudica' || nx >= 1485) && outsideHome(nx, b.y) && !blocked(nx, b.y)) b.x = nx;
+  if (outsideHome(b.x, ny) && !blocked(b.x, ny)) b.y = ny;
   if (Math.abs(dx) > 2) b.facing = dx >= 0 ? 1 : -1;
   return true;
 }
@@ -134,7 +134,7 @@ export function updateGuards(guards, enemies, dt) {
     let target = null;
     let bestDist = sight;
     for (const e of enemies || []) {
-      if (e.dead || e.hp <= 0) continue;
+      if (e.dead || e.hp <= 0 || (e.y >= 0 && e.x < WEST_FOREST.east)) continue;
       if (b.type === 'boudica' && e.x < 1485) continue;
       if (b.stationary && Math.hypot(e.x - b.homeX, e.y - b.homeY) > CHIEF_POST_LEASH) continue;
       const d = Math.hypot(e.x - b.x, e.y - b.y);

@@ -15,12 +15,19 @@ const PRISON_SPRITES = Object.freeze({
   doorExit: [388, 500, 136, 136]
 });
 
-export const PRISON_FURNITURE = Object.freeze([
-  { x: 60, y: 120, w: 220, h: 120 },  // Left cell block
-  { x: 520, y: 120, w: 220, h: 120 }, // Right cell block
-  { x: 295, y: 245, w: 210, h: 68 },  // Security console
-  { x: 75, y: 380, w: 185, h: 80 }    // Canteen table
-]);
+const CELL_BLOCKS = [
+  { x: 60, y: 118, w: 250, h: 155 },
+  { x: 490, y: 118, w: 250, h: 155 }
+];
+
+const SERVICE_FURNITURE = [
+  { tile: 'canteenTable', x: 77, y: 371, w: 183, h: 76 },
+  { tile: 'securityConsole', x: 517, y: 310, w: 197, h: 61 },
+  { tile: 'deskGuard', x: 528, y: 406, w: 103, h: 70 },
+  { tile: 'weaponRack', x: 657, y: 405, w: 70, h: 70 }
+];
+
+export const PRISON_FURNITURE = Object.freeze([...CELL_BLOCKS, ...SERVICE_FURNITURE]);
 
 const SADI_IDLE_FRAMES = Object.freeze([
   [684, 39, 206, 233, 104, 233],
@@ -94,40 +101,33 @@ export function paintPrisonFromSheet(c, width = 800, height = 600, onReady) {
     c.drawImage(sheet, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
   };
 
-  // Concrete walls along north edge
-  for (let x = 44; x < width - 44; x += 88) {
-    draw('wallConcrete', x, 40, Math.min(88, width - 44 - x), 84);
-  }
-
-  // Concrete tile floor
-  for (let y = 124; y < height - 40; y += 84) {
-    const th = Math.min(84, height - 40 - y);
-    for (let x = 44; x < width - 44; x += 84) {
-      const tw = Math.min(84, width - 44 - x);
-      const [sx, sy, sw, sh] = PRISON_SPRITES.floorConcrete;
-      c.drawImage(sheet, sx, sy, (sw * tw) / 84, (sh * th) / 84, x, y, tw, th);
+  c.fillStyle = '#424b54';
+  c.fillRect(44, 40, width - 88, 78);
+  c.fillStyle = '#737f86';
+  c.fillRect(44, 109, width - 88, 9);
+  for (let y = 118; y < height - 40; y += 30) {
+    for (let x = 44; x < width - 44; x += 42) {
+      c.fillStyle = (x + y) % 4 ? '#525b60' : '#596368';
+      c.fillRect(x, y, Math.min(40, width - 44 - x), Math.min(28, height - 40 - y));
     }
   }
 
-  // Left & Right Prison Cells
-  draw('bunkBed', 70, 126, 98, 76);
-  draw('bunkBed', 180, 126, 98, 76);
-  draw('cellBars', 60, 180, 110, 74);
-  draw('cellDoorBars', 170, 180, 110, 74);
+  for (const {x, y, w, h} of CELL_BLOCKS) {
+    c.fillStyle = '#343d46';
+    c.fillRect(x, y, w, h);
+    c.fillStyle = '#77848a';
+    c.fillRect(x + w / 2 - 3, y, 6, h);
+    for (const offset of [0, w / 2]) {
+      draw('bunkBed', x + offset + 21, y + 15, 81, 65);
+      draw('cellDoorBars', x + offset, y + h - 73, w / 2, 73);
+    }
+  }
 
-  draw('bunkBed', 525, 126, 98, 76);
-  draw('bunkBed', 635, 126, 98, 76);
-  draw('cellDoorBars', 520, 180, 110, 74);
-  draw('cellBars', 630, 180, 110, 74);
-
-  // Warden desk & security console
-  draw('deskGuard', 350, 130, 100, 72);
-  draw('securityConsole', 292, 240, 216, 72);
-  draw('weaponRack', 650, 390, 88, 84);
-
-  // Canteen table & exit door
-  draw('canteenTable', 74, 376, 188, 82);
-  draw('doorExit', 362, 514, 76, 62);
+  for (const {tile, x, y, w, h} of SERVICE_FURNITURE) draw(tile, x, y, w, h);
+  c.fillStyle = '#a39265';
+  c.fillRect(343, 280, 3, 246);
+  c.fillRect(454, 280, 3, 246);
+  draw('doorExit', 362, 523, 76, 54);
 
   return true;
 }

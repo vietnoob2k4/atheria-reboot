@@ -1,12 +1,12 @@
 // Three connected map regions: West Forest (Hero's House), Village Center, East River
-import { WORLD } from './world.js';
+import { NORTH_FIELD, WEST_FOREST, WORLD } from './world.js';
 
 export const MAPS = Object.freeze([
-  { id: 'forest_west', name: 'Rừng Tây · Nhà Của Bạn', x: 0, y: 0, w: 420, h: WORLD.height },
-  { id: 'village', name: 'Ngôi Làng', x: 420, y: 0, w: 820, h: WORLD.height },
+  { id: 'forest_west', name: 'Rừng Tây · Nhà Của Bạn', x: WEST_FOREST.x, y: 0, w: WEST_FOREST.east - WEST_FOREST.x, h: WORLD.height },
+  { id: 'village', name: 'Ngôi Làng', x: WEST_FOREST.east, y: 0, w: 1240 - WEST_FOREST.east, h: WORLD.height },
   { id: 'river_east', name: 'Bờ Đông · Cối Xay Gió', x: 1240, y: 0, w: WORLD.width - 1240, h: WORLD.height },
   { id: 'japan', name: 'Thị Trấn Hoa Anh Đào', x: 1920, y: 0, w: 1200, h: WORLD.height },
-  { id: 'north_field', name: 'Cánh Đồng Phía Bắc', x: 420, y: -800, w: 1200, h: 800 },
+  { id: 'north_field', name: 'Cánh Đồng Phía Bắc', ...NORTH_FIELD },
   { id: 'city', name: 'Thành Phố Ánh Dương', x: 420, y: -1700, w: 1200, h: 900 },
   { id: 'colosseum', name: 'Đấu Trường', x: -780, y: -1700, w: 1200, h: 900 },
   { id: 'jungle', name: 'Rừng Rậm', x: -1980, y: -1700, w: 1200, h: 900 }
@@ -48,7 +48,8 @@ export function transitionPoint(from, to, p, blocked) {
 export function mapViewport(m, width, height) {
   const minFillZoom = m?.w && m?.h ? Math.max(width / m.w, height / m.h) : 1;
   const zoom = Math.max(1, minFillZoom, Math.min(1.5, width / 1280, height / 720));
-  return { zoom, w: width / zoom, h: height / zoom };
+  const cappedZoom = m?.id === 'forest_west' ? Math.min(zoom, 1.5) : zoom;
+  return { zoom: cappedZoom, w: width / cappedZoom, h: height / cappedZoom };
 }
 
 export function northPassage(p, dy = 0) {

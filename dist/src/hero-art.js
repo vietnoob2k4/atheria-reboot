@@ -131,4 +131,3 @@ export function drawKnight(c, x, y, time = 0, facing = 1, weapon = 'unarmed', co
 
 export function drawGearIcon() {}
 export function drawShield() {}
-export function drawHudPortrait() {}
