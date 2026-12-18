@@ -1,7 +1,7 @@
 // Village map world definition using assets/tilemap/map/village/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
 import { CITY_COLLIDERS } from './city-art.js';
 import { COLOSSEUM_COLLIDERS } from './colosseum-art.js';
-import { JAPAN_COLLIDERS } from './japan-art.js';
+import { JAPAN_COLLIDERS, JAPAN_BOSS_COLLIDERS } from './japan-art.js';
 import { JUNGLE_COLLIDERS } from './jungle-art.js';
 export const WORLD = Object.freeze({
   width: 1920,
@@ -198,6 +198,13 @@ export function blocked(x, y) {
       ((x - pond.x) / pond.rx) ** 2 + ((y - pond.y) / pond.ry) ** 2 <= 1 ||
       NORTH_TREES.some(t => Math.hypot(x - t.x, y - (t.y - 6)) < 18);
   }
+  if (y >= 0 && x >= 3120) {
+    if (x < 3148 || x > 4292 || y < 38 || y > WORLD.height - 28) return true;
+    for (const [cx, cy, cw, ch] of JAPAN_BOSS_COLLIDERS) {
+      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
+    }
+    return false;
+  }
   if (y >= 0 && x >= 1920) {
     if (x < 1948 || x > 3092 || y < 38 || y > WORLD.height - 28) return true;
     for (const [cx, cy, cw, ch] of JAPAN_COLLIDERS) {
@@ -293,5 +300,26 @@ export function makeEnemies() {
     dead: false,
     respawn: 0
   }));
-  return [...wolves, ...robbers];
+  const puppetBoss = {
+    id: 'boss-samurai-puppet',
+    type: 'samurai_puppet',
+    boss: true,
+    name: 'Maguu Kenki · Rối Samurai',
+    x: 3760,
+    y: 540,
+    homeX: 3760,
+    homeY: 540,
+    hp: 950,
+    maxHp: 950,
+    attack: 26,
+    goldReward: 500,
+    xpReward: 1200,
+    facing: -1,
+    phase: 0,
+    cooldown: 0,
+    hit: 0,
+    dead: false,
+    respawn: 0
+  };
+  return [...wolves, ...robbers, puppetBoss];
 }

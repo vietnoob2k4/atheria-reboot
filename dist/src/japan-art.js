@@ -155,3 +155,85 @@ export function buildJapanTerrain(w = 1200, h = 1080, onReady) {
 
   return cv;
 }
+
+export const JAPAN_BOSS_COLLIDERS = Object.freeze([
+  [3195, 100, 180, 170],
+  [3975, 100, 250, 230],
+  [3195, 800, 180, 170],
+  [4005, 800, 180, 170]
+]);
+
+export function buildJapanBossTerrain(w = 1200, h = 1080, onReady) {
+  const sheet = getJapanSheet(onReady);
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+
+  if (!sheet) {
+    c.fillStyle = '#2d243b';
+    c.fillRect(0, 0, w, h);
+    return cv;
+  }
+
+  const draw = (key, dx, dy, dw, dh) => {
+    const [sx, sy, sw, sh] = JAPAN_SPRITES[key];
+    c.drawImage(sheet, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+  };
+
+  // Grass & dark twilight tint for sacred boss grounds
+  const tile = 72;
+  for (let y = 0; y < h; y += tile) {
+    for (let x = 0; x < w; x += tile) {
+      draw(((x / tile + y / tile) % 2 === 0) ? 'grassPinkB' : 'grassPinkA', x, y, tile, tile);
+    }
+  }
+  c.fillStyle = 'rgba(26, 16, 44, 0.36)';
+  c.fillRect(0, 0, w, h);
+
+  // Stone path from west Torii entrance to central sacred boss courtyard
+  for (let x = 0; x < 640; x += 64) {
+    draw('cobble', x, 505, 64, 64);
+    draw('cobble', x, 569, 64, 64);
+  }
+  for (let y = 300; y < 780; y += 64) {
+    for (let x = 350; x < 860; x += 64) {
+      draw('cobble', x, y, 64, 64);
+    }
+  }
+
+  // Glowing arcane boss summoning circle in the center (local 600, 540)
+  c.save();
+  c.strokeStyle = 'rgba(176, 118, 255, 0.72)';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(600, 540, 175, 0, Math.PI * 2);
+  c.stroke();
+  c.strokeStyle = 'rgba(255, 160, 210, 0.55)';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(600, 540, 138, 0, Math.PI * 2);
+  c.stroke();
+  c.restore();
+
+  // Grand Torii gate at west entrance & shrine/castle backdrop
+  draw('torii', 120, 440, 150, 125);
+  draw('shrine', 460, 45, 280, 240);
+  draw('castle', 865, 65, 275, 260);
+  draw('zenGarden', 475, 815, 250, 110);
+
+  // Stone lanterns framing the boss arena
+  for (const [lx, ly] of [[360, 320], [835, 320], [360, 725], [835, 725]]) {
+    draw('lantern', lx, ly, 46, 88);
+  }
+
+  // Weeping sakura & bamboo grove border
+  draw('sakuraWeeping', 60, 95, 175, 195);
+  draw('sakuraA', 65, 795, 175, 195);
+  draw('sakuraWeeping', 955, 775, 175, 195);
+  draw('bamboo', 250, 75, 95, 175);
+  draw('pine', 875, 865, 125, 155);
+
+  return cv;
+}

@@ -25,7 +25,8 @@ import { drawChief } from './chief-art.js';
 import { drawBlacksmith } from './blacksmith-art.js';
 import { buildCityTerrain } from './city-art.js';
 import { buildColosseumTerrain } from './colosseum-art.js';
-import { buildJapanTerrain } from './japan-art.js';
+import { buildJapanTerrain, buildJapanBossTerrain } from './japan-art.js';
+import { drawSamuraiPuppet } from './samurai-puppet-art.js';
 import { drawBoudica } from './boudica-art.js';
 import { drawVillageGuard } from './guard-art.js';
 import { drawWolfEnemy } from './wolf-art.js';
@@ -111,6 +112,7 @@ export class Renderer {
     this.cityTerrain = null;
     this.colosseumTerrain = null;
     this.japanTerrain = null;
+    this.japanBossTerrain = null;
     this.jungleTerrain = null;
     this.buildTerrain();
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
@@ -954,6 +956,7 @@ export class Renderer {
     if (e.type === 'robber') return drawRobberEnemy(c, e, t, this.player);
     if (e.type === 'rebecca_spar') return drawRebecca(c, e, t, this.player);
     if (e.type === 'yamato_spar') return drawYamato(c, e, t, this.player);
+    if (e.type === 'samurai_puppet') return drawSamuraiPuppet(c, e, t);
     if (e.type === 'dragon') return this.dragon(c, e, t);
     if (e.type === 'sukuna') return this.drawSukuna(c, e, t);
     if (e.type === 'kassyBoss') {
@@ -1187,6 +1190,11 @@ export class Renderer {
         this.jungleTerrain = buildJungleTerrain(region.w, region.h, () => { this.jungleTerrain = null; });
       }
       c.drawImage(this.jungleTerrain, region.x, region.y);
+    } else if (region.id === 'japan_boss') {
+      if (!this.japanBossTerrain) {
+        this.japanBossTerrain = buildJapanBossTerrain(region.w, region.h, () => { this.japanBossTerrain = null; });
+      }
+      c.drawImage(this.japanBossTerrain, region.x, region.y);
     } else if (region.id === 'japan') {
       if (!this.japanTerrain) {
         this.japanTerrain = buildJapanTerrain(region.w, region.h, () => { this.japanTerrain = null; });
@@ -1276,6 +1284,9 @@ export class Renderer {
       edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
     } else if (region.id === 'japan') {
       edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
+      edgeLabel('Đền Rối Samurai →', region.x + region.w - 115, 540);
+    } else if (region.id === 'japan_boss') {
+      edgeLabel('← Thị Trấn Hoa Anh Đào', region.x + 125, 540);
     } else {
       if (ri > 0 && MAPS[ri - 1].id !== 'north_field') edgeLabel('← ' + MAPS[ri - 1].name, region.x + 95, 725);
       if (ri >= 0 && ri < MAPS.length - 1 && MAPS[ri + 1].id !== 'north_field') edgeLabel(MAPS[ri + 1].name + ' →', region.x + region.w - 95, 725);
@@ -1696,6 +1707,11 @@ export class Renderer {
         this.jungleTerrain = buildJungleTerrain(m.w, m.h, () => { this.jungleTerrain = null; });
       }
       c.drawImage(this.jungleTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'japan_boss') {
+      if (!this.japanBossTerrain) {
+        this.japanBossTerrain = buildJapanBossTerrain(m.w, m.h, () => { this.japanBossTerrain = null; });
+      }
+      c.drawImage(this.japanBossTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
     } else if (m.id === 'japan') {
       if (!this.japanTerrain) {
         this.japanTerrain = buildJapanTerrain(m.w, m.h, () => { this.japanTerrain = null; });

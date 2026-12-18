@@ -159,7 +159,7 @@ export function createGameServer({store, env=process.env}) {
     s.game.analog = Number.isFinite(n) && n>.1 ? {x:a.x/Math.max(1,n),y:a.y/Math.max(1,n)} : null;
     s.inputAt=Date.now();
     if(s.game.keys.size || s.game.analog) {s.game.target=null;return;}
-    if(data.target && Number.isFinite(data.target.x) && Number.isFinite(data.target.y)) s.game.target={x:Math.max(-1950,Math.min(3092,data.target.x)),y:Math.max(-1660,Math.min(WORLD.height-25,data.target.y))};
+    if(data.target && Number.isFinite(data.target.x) && Number.isFinite(data.target.y)) s.game.target={x:Math.max(-1950,Math.min(4292,data.target.x)),y:Math.max(-1660,Math.min(WORLD.height-25,data.target.y))};
     if(data.cancel) s.game.target=null;
   }
   function transact(s,action,data={}) {

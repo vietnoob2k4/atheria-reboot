@@ -25,7 +25,7 @@ export function followOwner(game, ally, dt, spacing = 56) {
   const dist = Math.hypot(dx, dy);
 
   if (dist > 420) {
-    ally.x = Math.max(-1950, Math.min(3092, targetX));
+    ally.x = Math.max(-1950, Math.min(4292, targetX));
     ally.y = Math.max(-1660, Math.min(WORLD.height - 30, targetY));
     ally.walking = false;
     ally.running = false;

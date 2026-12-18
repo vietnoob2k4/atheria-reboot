@@ -6,6 +6,7 @@ export const MAPS = Object.freeze([
   { id: 'village', name: 'Ngôi Làng', x: WEST_FOREST.east, y: 0, w: 1240 - WEST_FOREST.east, h: WORLD.height },
   { id: 'river_east', name: 'Bờ Đông · Cối Xay Gió', x: 1240, y: 0, w: WORLD.width - 1240, h: WORLD.height },
   { id: 'japan', name: 'Thị Trấn Hoa Anh Đào', x: 1920, y: 0, w: 1200, h: WORLD.height },
+  { id: 'japan_boss', name: 'Đền Rối Samurai', x: 3120, y: 0, w: 1200, h: WORLD.height },
   { id: 'north_field', name: 'Cánh Đồng Phía Bắc', ...NORTH_FIELD },
   { id: 'city', name: 'Thành Phố Ánh Dương', x: 420, y: -1700, w: 1200, h: 900 },
   { id: 'colosseum', name: 'Đấu Trường', x: -780, y: -1700, w: 1200, h: 900 },
@@ -86,8 +87,14 @@ export function eastPassage(p, dx = 0) {
   if (p.y >= 0 && p.x >= 1240 && p.x < 1920 && dx > 0 && p.x >= 1882 && p.y >= 420 && p.y <= 660) {
     return { point: { x: 1985, y: 540 }, name: 'Thị Trấn Hoa Anh Đào' };
   }
-  if (p.y >= 0 && p.x >= 1920 && dx < 0 && p.x <= 1962 && p.y >= 420 && p.y <= 660) {
+  if (p.y >= 0 && p.x >= 1920 && p.x < 3120 && dx < 0 && p.x <= 1962 && p.y >= 420 && p.y <= 660) {
     return { point: { x: 1855, y: 540 }, name: 'Bờ Đông · Cối Xay Gió' };
+  }
+  if (p.y >= 0 && p.x >= 1920 && p.x < 3120 && dx > 0 && p.x >= 3082 && p.y >= 420 && p.y <= 660) {
+    return { point: { x: 3185, y: 540 }, name: 'Đền Rối Samurai' };
+  }
+  if (p.y >= 0 && p.x >= 3120 && dx < 0 && p.x <= 3162 && p.y >= 420 && p.y <= 660) {
+    return { point: { x: 3055, y: 540 }, name: 'Thị Trấn Hoa Anh Đào' };
   }
   return null;
 }
