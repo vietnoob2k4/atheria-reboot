@@ -24,3 +24,33 @@ test('player and name remain visible on every frame while protected after damage
  }
  game.invulnerable=0;const before=heroDraws;r.render(game);assert.equal(heroDraws-before,1);
 });
+
+test('East Bank draws shared terrain on the canvas and minimap', () => {
+  const terrain = {};
+  const draws = [];
+  const labels = [];
+  const gradient = {addColorStop() {}};
+  const ctx = new Proxy({
+    drawImage: (image, ...args) => { if (image === terrain) draws.push(args); },
+    fillText: text => labels.push(text),
+    createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient
+  }, {get: (target, key) => target[key] ?? (() => {})});
+  const renderer = Object.create(Renderer.prototype);
+  Object.assign(renderer, {
+    canvas: {width: 660, height: 495, getBoundingClientRect: () => ({width: 660, height: 495})},
+    mini: {width: 120, height: 80, getContext: () => ctx},
+    ctx, cam: {x: 0, y: 0}, terrain
+  });
+  for (const method of ['tree', 'healer', 'soldier', 'guard', 'npcProp', 'drawSkillEffects', 'drawCaveAmbience', 'drawDaylight', 'person']) renderer[method] = () => {};
+  const game = new Game();
+  Object.assign(game.p, {x: 1650, y: 400});
+  game.enemies = [{type: 'slime', x: 1650, y: 450, hp: 10, maxHp: 10, phase: 0}];
+  game.guards = [];
+
+  renderer.render(game);
+
+  assert.equal(draws.length, 2);
+  assert.deepEqual(draws[1].slice(0, 2), [1240, 0]);
+  assert.ok(labels.includes('Thị Trấn Hoa Anh Đào →'));
+});

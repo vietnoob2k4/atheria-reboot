@@ -938,11 +938,6 @@ export class Renderer {
         r(-51, -119, 102, 8, '#150a10'); r(-50, -118, Math.ceil(100 * Math.max(0, e.hp) / e.maxHp), 6, '#d6422a');
         return;
       }
-    } else if (region.id === 'river_east') {
-      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
-      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
-    } else if (region.id === 'japan') {
-      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
     if(['snowWolf','iceGolem','frostKing'].includes(e.type))return drawSnowEnemy(c,e,t);
     if(e.type==='ogre') return drawOgre(c,e,t,(...args)=>this.rect(c,...args));
@@ -965,11 +960,6 @@ export class Renderer {
       r(-11, -2, 23, 2, '#2d5c46');
       r(-8, -16 + b, 2, 2, '#ffffff');
       r(7, -16 + b, 2, 2, '#ffffff');
-    } else if (region.id === 'river_east') {
-      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
-      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
-    } else if (region.id === 'japan') {
-      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
       r(-24, -27, 40, 23, '#1e1518');
       r(6, -34, 22, 24, '#1e1518');
@@ -1062,20 +1052,10 @@ export class Renderer {
     } else if (region.id === 'north_field') {
       if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
         c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, region.x, region.y, region.w, region.h);
-      } else if (region.id === 'river_east') {
-      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
-      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
-    } else if (region.id === 'japan') {
-      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
-    } else {
+      } else {
         c.fillStyle = '#5e9649';
         c.fillRect(region.x, region.y, region.w, region.h);
       }
-    } else if (region.id === 'river_east') {
-      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
-      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
-    } else if (region.id === 'japan') {
-      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
       const sx=Math.max(region.x,cx),sy=Math.max(region.y,cy),sw=Math.min(cx+w,region.x+region.w)-sx,sh=Math.min(cy+h,region.y+region.h)-sy;
       if(sw>0 && sh>0)c.drawImage(this.terrain,sx,sy,sw,sh,sx,sy,sw,sh);
@@ -1555,20 +1535,10 @@ export class Renderer {
     } else if (m.id === 'north_field') {
       if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
         c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, 0, 0, w, h);
-      } else if (region.id === 'river_east') {
-      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
-      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
-    } else if (region.id === 'japan') {
-      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
-    } else {
+      } else {
         c.fillStyle = '#5e9649';
         c.fillRect(0, 0, w, h);
       }
-    } else if (region.id === 'river_east') {
-      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
-      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
-    } else if (region.id === 'japan') {
-      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
       c.drawImage(this.terrain,m.x,m.y,m.w,m.h,0,0,w,h);
     }
