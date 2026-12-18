@@ -18,7 +18,7 @@ if [ ! -d node_modules/pg ] || [ ! -d node_modules/ws ]; then
     npm ci --ignore-scripts --no-audit --no-fund
 fi
 
-PORT_NUM="$(node --env-file-if-exists=.env -e "console.log(Number(process.env.PORT)||4173)")"
+PORT_NUM="$(node --env-file-if-exists=.env --env-file-if-exists=.env.local -e "console.log(Number(process.env.PORT)||4173)")"
 
 find_port_pids() {
     if command -v lsof >/dev/null 2>&1; then
@@ -52,4 +52,4 @@ if [ -n "$PIDS" ]; then
 fi
 
 echo "Dang khoi dong Aetheria. Nhan Ctrl+C de dung."
-exec node --env-file-if-exists=.env server.mjs
+exec node --env-file-if-exists=.env --env-file-if-exists=.env.local server.mjs

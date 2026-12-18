@@ -10,4 +10,4 @@ if [ ! -d node_modules/pg ] || [ ! -d node_modules/ws ]; then
 fi
 # Load .env first, then explicitly select LAN settings. Never print DB credentials.
 echo "Dang mo phong LAN. Cac may khac mo dia chi LAN duoc in ben duoi."
-exec node --env-file-if-exists=.env --input-type=module -e 'process.env.NODE_ENV="development"; process.env.REQUIRE_DATABASE="true"; process.env.COOKIE_SECURE="false"; process.env.PUBLIC_ORIGIN=""; process.env.DEV_CHEATS="false"; const {resolve}=await import("node:path"); process.argv[1]=resolve("server.mjs"); await import("./server.mjs");'
+exec node --env-file-if-exists=.env --env-file-if-exists=.env.local --input-type=module -e 'process.env.NODE_ENV="development"; process.env.REQUIRE_DATABASE="true"; process.env.COOKIE_SECURE="false"; process.env.PUBLIC_ORIGIN=""; process.env.DEV_CHEATS="false"; const {resolve}=await import("node:path"); process.argv[1]=resolve("server.mjs"); await import("./server.mjs");'

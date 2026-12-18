@@ -1,0 +1,21 @@
+# Supply DATABASE_URL through Render's secret environment settings.
+services:
+  - type: web
+    name: atheria-reboot
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /healthz
+    numInstances: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: REQUIRE_DATABASE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DEV_CHEATS
+        value: "false"

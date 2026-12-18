@@ -111,7 +111,20 @@ Luồng kết nối: **trình duyệt ⇄ WebSocket ⇄ máy chủ Node.js ⇄ P
 
 ### Neon đã cấu hình tại máy này
 
-Project [aetheria-rpg](https://console.neon.tech/app/projects/tiny-cherry-62311137), vùng Singapore (`aws-ap-southeast-1`), PostgreSQL 17 đã được tạo theo yêu cầu. Schema `aetheria.accounts` đã migrate; role runtime `aetheria_game` chỉ có quyền đọc/ghi schema game. URI thật nằm trong `.env` riêng, quyền file 600 và đã bỏ qua Git. Các bài smoke test trên DB thật đã xác nhận đăng ký, lưu dữ liệu, restart, khôi phục và đăng nhập/đăng xuất; tài khoản thử nghiệm đã được dọn.
+Project [atheria_reboot](https://console.neon.tech/app/projects/fragrant-math-76610293), tổ chức `org-icy-pond-27639674`, nhánh `production` (`br-dawn-violet-biebwlxt`) đã được liên kết bằng Neon CLI. `neon.ts` cấu hình dịch vụ PostgreSQL; app tiếp tục dùng đăng nhập và WebSocket hiện có. URI thật nằm trong `.env.local`, quyền file 600 và đã bỏ qua Git. Không đưa file này vào Git hoặc bản tải về.
+
+Các lệnh npm và script chạy game đọc `.env`, sau đó `.env.local`; biến từ môi trường tiến trình được ưu tiên. Runtime Node.js dùng pool `pg` hiện có với `DATABASE_URL`; migration dùng `DATABASE_URL_UNPOOLED` nếu có, theo [hướng dẫn kết nối](https://neon.com/docs/connect/choose-connection) và [connection pooling](https://neon.com/docs/connect/connection-pooling) của Neon.
+
+```sh
+npx --yes neon@latest deploy
+npm run db:migrate
+npm run build
+npm start
+# Terminal khác: kiểm thử trên DB thật, tạo rồi xóa hai tài khoản thử
+npm run db:smoke
+```
+
+Game phục vụ trực tiếp các file trong `dist/`, không có bước biên dịch frontend. `npm run build` kiểm tra cú pháp server, client và các module game qua `npm run check`. Smoke test trên Neon thật đã xác nhận đăng ký, phòng/chat WebSocket hai người, lưu nhân vật và kho vũ khí, restart, khôi phục, đổi mật khẩu, đăng nhập/đăng xuất; tài khoản thử nghiệm đã được dọn.
 
 Bản code tương thích Supabase qua PostgreSQL, nhưng chỉ Neon đã được kết nối và kiểm tra thực tế. Backend hiện mới chạy tại máy; project Neon không tự cung cấp URL chơi game. Cần triển khai Node.js lên hosting ở mục bên dưới để người ngoài mạng truy cập.
 
@@ -127,9 +140,9 @@ Không có `.env` thì script chạy chế độ khách. `.env.example` chỉ l�
 
 ### Đưa game lên Internet
 
-Có sẵn `Dockerfile` và blueprint `../render.yaml` cho **một** web service. Chưa có dịch vụ hosting nào được tạo hay xuất bản bởi code này.
+Có sẵn `Dockerfile` và blueprint `render.yaml` tại thư mục gốc cho **một** web service. Chưa có dịch vụ hosting nào được tạo hay xuất bản bởi code này.
 
-- Backend cần tiến trình Node.js dài hạn và hỗ trợ WebSocket. Với Render, triển khai Blueprint từ repository chứa `render.yaml`, hoặc tạo Web Service với root `aetheria`, build `npm ci --omit=dev --ignore-scripts`, start `npm start` và health check `/healthz`.
+- Backend cần tiến trình Node.js dài hạn và hỗ trợ WebSocket. Với Render, triển khai Blueprint từ repository chứa `render.yaml`, hoặc tạo Web Service để trống Root Directory (game nằm ngay tại gốc repository), build `npm ci --omit=dev --ignore-scripts --no-audit --no-fund`, start `npm start` và health check `/healthz`.
 - Đặt biến môi trường hosting: `DATABASE_URL`, `NODE_ENV=production`, `COOKIE_SECURE=true`, `REQUIRE_DATABASE=true`, `PUBLIC_ORIGIN=https://ten-mien-game-cua-ban`. `PUBLIC_ORIGIN` phải khớp chính xác scheme/host/port của URL đang mở, không có dấu `/` cuối.
 - Reverse proxy phải chuyển tiếp WebSocket Upgrade tới `/ws`; dùng HTTPS/WSS ở URL công khai. Không chuyển URL DB xuống frontend. Không mở trực tiếp cổng PostgreSQL cho trình duyệt.
 - **Chỉ chạy một replica/process** cho phòng hiện tại. Database không đồng bộ tick giữa nhiều máy chủ. Muốn mở rộng cần thêm phân phòng/định tuyến và cơ chế phối hợp server; không tăng replicas của bản này. Revision sẽ từ chối bản lưu xung đột nhưng không thay thế phân phòng.
@@ -175,7 +188,7 @@ Ban ngày kéo dài **10 phút thực**, ban đêm **10 phút**, tổng một ch
 
 ## Chơi thật trong Wi-Fi/LAN bằng tài khoản
 
-1. Trên **một máy chủ**, chạy `./run-lan.sh` từ thư mục gốc trên Ubuntu, hoặc mở `run-lan.bat` trên Windows. Cần `.env` có `DATABASE_URL` thật; tại máy hiện tại Neon đã được cấu hình. Script LAN bắt buộc database, tắt cheat phát triển và in link LAN, ví dụ `http://192.168.1.80:4173`. Nếu cổng bận, dừng đúng phiên game cũ hoặc đặt biến môi trường `PORT` sang cổng khác; script LAN không tự tắt ứng dụng đang chiếm cổng.
+1. Trên **một máy chủ**, chạy `./run-lan.sh` từ thư mục gốc trên Ubuntu, hoặc mở `run-lan.bat` trên Windows. Cần `.env` hoặc `.env.local` có `DATABASE_URL` thật; tại máy hiện tại Neon đã được cấu hình. Script LAN bắt buộc database, tắt cheat phát triển và in link LAN, ví dụ `http://192.168.1.80:4173`. Nếu cổng bận, dừng đúng phiên game cũ hoặc đặt biến môi trường `PORT` sang cổng khác; script LAN không tự tắt ứng dụng đang chiếm cổng.
 2. Những người chơi khác **không cần cài Node.js hay lấy file `.env`**. Chỉ kết nối cùng mạng và mở link LAN trên trình duyệt. Không dùng `localhost` trên máy bạn bè vì đó là chính máy họ.
 3. Chọn **Tạo tài khoản**, nhập tên 3–24 chữ/số/gạch dưới, mật khẩu tối thiểu 10 ký tự và nhập lại mật khẩu. Tài khoản mới có nhân vật mới. Chọn **Đăng nhập** để tải lại nhân vật đã lưu trên Neon. Có thể tiếp tục chơi khách nhưng khách không lưu lên DB.
 4. Nút **Phòng online** hiển thị link để sao chép, số người và tên/cấp các nhân vật trong phòng. Người chơi thấy nhau, đánh quái và trò chuyện qua WebSocket cùng server. Mỗi tài khoản chỉ có một phiên điều khiển; dùng tài khoản riêng cho từng người.

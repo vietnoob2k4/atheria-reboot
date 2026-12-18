@@ -22,7 +22,7 @@ call npm ci --ignore-scripts --no-audit --no-fund
 if errorlevel 1 exit /b 1
 :launch
 echo Dang mo phong LAN. Cac may khac mo dia chi LAN duoc in ben duoi.
-node --env-file-if-exists=.env --input-type=module -e "process.env.NODE_ENV='development';process.env.REQUIRE_DATABASE='true';process.env.COOKIE_SECURE='false';process.env.PUBLIC_ORIGIN='';process.env.DEV_CHEATS='false';const {resolve}=await import('node:path');process.argv[1]=resolve('server.mjs');await import('./server.mjs');"
+node --env-file-if-exists=.env --env-file-if-exists=.env.local --input-type=module -e "process.env.NODE_ENV='development';process.env.REQUIRE_DATABASE='true';process.env.COOKIE_SECURE='false';process.env.PUBLIC_ORIGIN='';process.env.DEV_CHEATS='false';const {resolve}=await import('node:path');process.argv[1]=resolve('server.mjs');await import('./server.mjs');"
 set "game_exit=%errorlevel%"
 if not "%game_exit%"=="0" pause
 exit /b %game_exit%

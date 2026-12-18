@@ -47,7 +47,7 @@ try {
   while(!messages.some(m=>m.state?.events?.some(e=>e.text.includes('cloud-room-proof'))) && Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,50));
   assert.ok(messages.some(m=>m.state?.events?.some(e=>e.text.includes('cloud-room-proof'))));
   assert.ok(messages.some(m=>m.state?.players?.some(p=>p.name===username)));
-  Object.assign(session.game.p,{gold:123,quest:1,kills:3,weapon:'ak',weapons:['sword','ak','hammerSickle'],companion:true,healer:true,pets:['wolf','sprite','drake'],pet:'drake'});
+  Object.assign(session.game.p,{gold:123,quest:1,kills:3,weapon:'ironShortsword',weapons:['unarmed','woodenSword','ironShortsword'],companion:true,healer:true,pets:[],pet:null});
   stage='save';
   await request(origin,'name',{name:'Cloud smoke knight'},registered.cookie);
   await app.close();app=null;
@@ -55,11 +55,10 @@ try {
   stage='restore after restart';
   const restored=await request(origin,'join',{name:'Must not replace DB name'},registered.cookie);
   assert.equal(restored.data.player.gold,123);
-  assert.equal(restored.data.player.weapon,'ak');
-  assert.deepEqual(restored.data.player.weapons,['sword','ak','hammerSickle']);
+  assert.equal(restored.data.player.weapon,'ironShortsword');
+  assert.deepEqual(restored.data.player.weapons,['unarmed','woodenSword','ironShortsword']);
   assert.equal(restored.data.player.kills,3);
-  assert.deepEqual(restored.data.player.pets,['wolf','sprite','drake']);assert.equal(restored.data.player.pet,'drake');
-  assert.ok(restored.data.petFollowers.some(p=>p.kind==='drake'));
+  assert.deepEqual(restored.data.player.pets,[]);assert.equal(restored.data.player.pet,null);
   assert.equal(restored.data.player.companion,true);assert.equal(restored.data.player.healer,true);
   assert.equal(restored.data.player.name,'Cloud smoke knight');
   stage='login';
@@ -75,6 +74,7 @@ try {
   await request(origin,'auth/logout',{},updated.cookie);
   console.log('Cloud smoke passed: Neon registration, two-player WebSocket room/chat, save, restart, restore, password change, login and logout.');
 } catch (error) {
+  if (error.code === 'ERR_ASSERTION') console.error(error.message);
   console.error(`Cloud smoke failed at ${stage} (${error.code || error.name}). Check database access and server configuration.`);
   process.exitCode=1;
 } finally {
