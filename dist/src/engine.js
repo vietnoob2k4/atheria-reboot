@@ -20,7 +20,21 @@ export const SHOP = Object.freeze({
   armor2: { npc: 'smith', price: 320, name: 'Giáp xích', armor: 2 },
   armor3: { npc: 'smith', price: 700, name: 'Giáp thép', armor: 3 }
 });
-export const SKILLS = Object.freeze({});
+export const SKILLS = Object.freeze({
+  ninjitsuTornado: Object.freeze({
+    id: 'ninjitsuTornado',
+    key: '3',
+    name: 'Lốc Xoáy Ninjitsu',
+    mp: 20,
+    cooldown: 4,
+    radius: 120,
+    damage: 62,
+    color: '#7ee6ff',
+    skin: 'ninja_skin',
+    selfCast: true,
+    duration: 0.55
+  })
+});
 export const SAVE_KEY = 'aetheria-save-v1';
 export function freshPlayer() {
   return {
@@ -45,7 +59,7 @@ export function freshPlayer() {
     quest: 0,
     facing: 1,
     weapon: 'unarmed',
-    gear:[],equippedGear:{armor:null,helmet:null,cape:null,boots:null,shield:null},
+    gear:[],equippedGear:{armor:null,helmet:null,cape:null,boots:null,shield:null,skin:null},
     companion: false,
     healer: false,
     samuraiAlly: false,
@@ -332,6 +346,7 @@ export class Game {
     const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;
     if (type !== 'attack' && !skill) return;
     if (skill?.weapon && weaponId(p)!==skill.weapon) return this.emit('toast', `Trang bị ${WEAPONS[skill.weapon].name} để dùng ${skill.name}.`);
+    if (skill?.skin && p.equippedGear?.skin !== skill.skin) return this.emit('toast', `Trang bị Trang Phục Ninja để dùng ${skill.name}.`);
     if (!p.demonAlly && this.cool[type] > 0) return;
     if (skill && !this.devCheats && p.mp < skill.mp) return this.emit('toast', `Cần ${skill.mp} MP để dùng ${skill.name}.`);
     let locked=null;
@@ -375,8 +390,8 @@ export class Game {
       this.cool.attack = weapon.cooldown;
       this.weaponCombo++;
     }
-    this.attackAnim = type === 'whirl' ? .45 : Math.min(.25, weapon.cooldown);
-    this.whirling = type === 'whirl';
+    this.attackAnim = (type === 'whirl' || type === 'ninjitsuTornado') ? .55 : Math.min(.25, weapon.cooldown);
+    this.whirling = type === 'whirl' || type === 'ninjitsuTornado';
     this.emit('sound', 'attack');
     let candidates=this.enemies.filter(e=>!e.dead && !(e.type==='kassyBoss' && (p.kassyDefeated || p.level<40 || p.y<KASSY_GATE_Y)) && Math.hypot(e.x-center.x,e.y-center.y)<=(skill?skill.radius:weapon.range));
     if (type==='tramKich') {
@@ -570,6 +585,16 @@ export class Game {
     this.p.samuraiAlly=true;
     this.samuraiAlly={x:npc.x,y:npc.y,facing:1,cooldown:0};
     this.emit('toast','Ayaka đã đồng hành cùng bạn! Cô ấy sẽ theo sau và chém quái.');
+    return true;
+  }
+  learnNinjitsu() {
+    if (!this.nearNpc('twintail_ninja', 'Nữ Ninja') && this.nearestNPC()?.id !== 'sakura_samurai') {
+      return false;
+    }
+    this.p.gear = Array.isArray(this.p.gear) ? this.p.gear : [];
+    if (!this.p.gear.includes('ninja_skin')) this.p.gear.push('ninja_skin');
+    this.p.equippedGear = { armor: null, helmet: null, cape: null, boots: null, shield: null, skin: null, ...(this.p.equippedGear || {}), skin: 'ninja_skin' };
+    this.emit('toast', 'Đã học Ninjitsu! Đã nhận & trang bị Trang Phục Ninja (mở khóa Lốc Xoáy Ninjitsu).');
     return true;
   }
   inviteRebecca() {

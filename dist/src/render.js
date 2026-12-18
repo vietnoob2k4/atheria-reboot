@@ -6,6 +6,7 @@ import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './prison-art.js';
 import { paintDojoFromSheet, drawDojoFighter } from './dojo-art.js';
 import { drawKnight, drawShield } from './hero-art.js';
+import { drawNinjaSkin } from './ninja-skin-art.js';
 import { GEAR } from './equipment.js';
 import { drawSawOrbits } from './saw-orbit.js';
 import { drawPet } from './pet-art.js';
@@ -724,6 +725,9 @@ export class Renderer {
 
   person(c, x, y, color, time = 0, facing = 1, hero = false, weapon = 'sword', appearance = {}) {
     if(hero) {
+      if (appearance?.equippedGear?.skin === 'ninja_skin') {
+        return drawNinjaSkin(c, x, y, time, facing, appearance);
+      }
       const state = appearance.attackAnim > 0 ? 'attack' : time ? 'walk' : 'idle';
       if (this.drawSheetChar(c, 2, 0, x, y, facing, state, time || 0, 76)) {
         const equipped = appearance.equippedGear || {};

@@ -184,6 +184,7 @@ export function createGameServer({store, env=process.env}) {
     if(action==='hire-companion') {g.hireCompanion();return;}
     if(action==='invite-riflewoman'){g.inviteRiflewoman();return;}
     if(action==='hire-samurai') {g.hireSamurai();return;}
+    if(action==='learn-ninjitsu') {g.learnNinjitsu();return;}
     if(action==='claim-chief-sword') {g.claimChiefSword();return;}
     if(action==='claim-shrine') {g.claimShrineSword();return;}
     if(action==='claim-demon-sword') {g.claimDemonSword();return;}

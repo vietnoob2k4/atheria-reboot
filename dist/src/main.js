@@ -643,9 +643,21 @@ function renderNpcPanel(id) {
     open(`<div class="eyebrow">CHIẾN BINH CÁNH ĐỒNG PHÍA BẮC</div><h2>Mino</h2><p>Nữ chiến binh cầm đại phủ đang tuần tra tại Cánh Đồng Phía Bắc. Mời Mino đi cùng để tăng sức mạnh chiến đấu.</p><button class="primary" id="hire-mino" ${p.minoAlly?'disabled':''}>${p.minoAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
     $('hire-mino').onclick=async()=>{const button=$('hire-mino');button.disabled=true;try{if(network.managed)await network.send('invite-mino');else{game.inviteMino();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
   } else if (id === 'twintail_ninja') {
-    open(`<div class="eyebrow">NỮ NINJA PHƯƠNG ĐÔNG</div><h2>Nữ Ninja</h2><p>Cô ấy luôn đồng hành sát cánh bên cạnh Nữ Kiếm Sĩ Sakura tại Thị Trấn Hoa Anh Đào.</p>`);
+    const learned = (p.gear || []).includes('ninja_skin');
+    open(`<div class="eyebrow">NỮ NINJA PHƯƠNG ĐÔNG</div><h2>Nữ Ninja</h2><p>Cô ấy luôn đồng hành sát cánh bên cạnh Nữ Kiếm Sĩ Sakura tại Thị Trấn Hoa Anh Đào. Học Ninjitsu để nhận Trang Phục Ninja và tuyệt kỹ Lốc Xoáy!</p><button class="primary" id="learn-ninjitsu">${learned ? 'Trang bị lại Trang Phục Ninja' : '🥷 Học Ninjitsu & Nhận Skin'}</button>`);
+    $('learn-ninjitsu').onclick=async()=>{
+      if(network.managed) await network.send('learn-ninjitsu');
+      else { game.learnNinjitsu(); game.save(storage); }
+      npcPanel(id); sync();
+    };
   } else if (id === 'sakura_samurai') {
-    open(`<div class="eyebrow">NHÂN VẬT HỖ TRỢ</div><h2>Nữ Kiếm Sĩ</h2><p>Cô ấy đang đứng chờ tại Thị Trấn Hoa Anh Đào. Mời cô ấy đi cùng để đồng hành và hỗ trợ bạn chiến đấu.</p><button class="primary" id="hire-samurai" ${p.samuraiAlly?'disabled':''}>${p.samuraiAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
+    const learned = (p.gear || []).includes('ninja_skin');
+    open(`<div class="eyebrow">NHÂN VẬT HỖ TRỢ</div><h2>Nữ Kiếm Sĩ</h2><p>Cô ấy đang đứng chờ tại Thị Trấn Hoa Anh Đào. Mời cô ấy đi cùng hoặc học Ninjitsu bí truyền.</p><div class="auth-actions"><button class="primary" id="hire-samurai" ${p.samuraiAlly?'disabled':''}>${p.samuraiAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button><button class="primary" id="learn-ninjitsu">${learned ? 'Trang bị lại Trang Phục Ninja' : '🥷 Học Ninjitsu'}</button></div>`);
+    $('learn-ninjitsu').onclick=async()=>{
+      if(network.managed) await network.send('learn-ninjitsu');
+      else { game.learnNinjitsu(); game.save(storage); }
+      npcPanel(id); sync();
+    };
     $('hire-samurai').onclick=async()=>{
       if(network.managed) await network.send('hire-samurai');
       else {game.hireSamurai();game.save(storage);}
@@ -1005,7 +1017,7 @@ function sync() {
     const button = el.closest('button');
     const noMana = !game.devCheats && SKILLS[k] && p.mp < SKILLS[k].mp;
     button.classList.toggle('no-mana', !!noMana);
-    const wrongWeapon=SKILLS[k]?.weapon && weaponId(p)!==SKILLS[k].weapon;
+    const wrongWeapon=(SKILLS[k]?.weapon && weaponId(p)!==SKILLS[k].weapon) || (SKILLS[k]?.skin && p.equippedGear?.skin!==SKILLS[k].skin);
     button.hidden=!!wrongWeapon;
     button.setAttribute('aria-disabled', String(!!noMana || !!wrongWeapon || game.cool[k] > .05));
   }
