@@ -1,4 +1,6 @@
-// Village map world definition using assets/tilemap/map/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
+// Village map world definition using assets/tilemap/map/village/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
+import { CITY_COLLIDERS } from './city-art.js';
+import { COLOSSEUM_COLLIDERS } from './colosseum-art.js';
 export const WORLD = Object.freeze({
   width: 1920,
   height: 1080,
@@ -9,7 +11,9 @@ export const SAMURAI_ARENA = Object.freeze({ x: 0, y: 0, radius: 0 });
 export const OGRE_CAMP = Object.freeze({ x: 0, y: 0, radius: 0, boss: { x: 0, y: 0 }, fires: [], rocks: [] });
 export const NPCS = Object.freeze([
   { id: 'chief', name: 'Trưởng làng Hyouri', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 602, color: '#e26c48' },
-  { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 935, y: 735, color: '#e5924a' }
+  { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 935, y: 735, color: '#e5924a' },
+  { id: 'blacksmith', name: 'Thợ rèn', role: 'Lò rèn · Nhấn E mua vũ khí', x: 535, y: 992, color: '#d47a44' },
+  { id: 'rebecca', name: 'Rebecca · Đấu Sĩ', role: 'Cửa Đấu Trường · Nhấn E tương tác', x: 305, y: -1170, facing: -1, color: '#d4a348' }
 ]);
 export const WAYPOINTS = Object.freeze([]);
 export const KASSY_GATE_Y = -9999;
@@ -45,6 +49,7 @@ export const VILLAGE_BUILDINGS = Object.freeze([
   { id: 'house_nc', sprite: 'house_red_wide', x: 735, y: 165, w: 200, h: 165, col: [750, 235, 170, 88] },
   { id: 'house_ne', sprite: 'house_wood', x: 1030, y: 205, w: 205, h: 148, col: [1045, 260, 175, 86] },
   { id: 'house_se', sprite: 'house_red_wide', x: 1020, y: 810, w: 195, h: 150, col: [1034, 865, 166, 86] },
+  { id: 'smithy', sprite: 'house_wood', x: 430, y: 815, w: 205, h: 155, col: [445, 880, 175, 84] },
   { id: 'watermill', sprite: 'watermill', x: 1275, y: 400, w: 170, h: 168, col: [1295, 475, 130, 82] },
   { id: 'windmill', sprite: 'windmill', x: 1620, y: 210, w: 145, h: 212, col: [1645, 330, 95, 82] }
 ]);
@@ -62,8 +67,8 @@ export const VILLAGE_PROPS = Object.freeze([
   { sprite: 'crates', x: 445, y: 655, w: 74, h: 70, solid: [452, 682, 60, 36] },
   { sprite: 'cart_logs', x: 1065, y: 660, w: 112, h: 64, solid: [1074, 682, 94, 34] },
   { sprite: 'scarecrow', x: 350, y: 900, w: 48, h: 84 },
-  { sprite: 'haystack', x: 440, y: 930, w: 76, h: 76, solid: [448, 960, 60, 38] },
-  { sprite: 'coop', x: 540, y: 920, w: 88, h: 82, solid: [548, 955, 72, 40] }
+  { sprite: 'haystack', x: 350, y: 955, w: 76, h: 76, solid: [358, 985, 60, 38] },
+  { sprite: 'coop', x: 675, y: 915, w: 88, h: 82, solid: [683, 950, 72, 40] }
 ]);
 
 // Trees & bushes sorted by Y in render.js (including dense forest around the far-west Hero's House)
@@ -116,6 +121,23 @@ export function arenaBlocked(x, y) {
 }
 
 export function blocked(x, y) {
+  if (y < -800 && x < 420) {
+    if (x < -745 || x > 392 || y < -1660 || y > -835) return true;
+    for (const [cx, cy, cw, ch] of COLOSSEUM_COLLIDERS) {
+      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
+    }
+    return false;
+  }
+  if (y < -800) {
+    if (x < 448 || x > 1592 || y < -1660 || y > -825) return true;
+    for (const [cx, cy, cw, ch] of CITY_COLLIDERS) {
+      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
+    }
+    return false;
+  }
+  if (y < 0) {
+    return x < 448 || x > 1592 || y < -762 || y > -28;
+  }
   if (x < 28 || x > WORLD.width - 28 || y < 38 || y > WORLD.height - 28) return true;
 
   // River collision (passable over the wooden bridge)
@@ -148,15 +170,22 @@ export function blocked(x, y) {
 export function makeEnemies() {
   const spots = [
     [220, 260],
-    [430, 120],
-    [940, 125],
-    [1250, 290],
-    [760, 990],
-    [1180, 995],
+    [250, 940],
+    [1560, 260],
+    [1780, 480],
     [1620, 740],
+    [1820, 720],
     [1720, 980]
   ];
-  return spots.map(([x, y], i) => ({
+  const robberSpots = [
+    [580, -220],
+    [820, -420],
+    [1060, -260],
+    [1280, -520],
+    [660, -610],
+    [1420, -280]
+  ];
+  const wolves = spots.map(([x, y], i) => ({
     id: `wolf-${i + 1}`,
     type: 'wolf',
     name: 'Sói hoang',
@@ -176,4 +205,25 @@ export function makeEnemies() {
     dead: false,
     respawn: 0
   }));
+  const robbers = robberSpots.map(([x, y], i) => ({
+    id: `robber-${i + 1}`,
+    type: 'robber',
+    name: 'Tên cướp',
+    x,
+    y,
+    homeX: x,
+    homeY: y,
+    hp: 85,
+    maxHp: 85,
+    attack: 14,
+    gold: 24,
+    xpReward: 42,
+    facing: i % 2 === 0 ? 1 : -1,
+    phase: i * 0.9,
+    cooldown: 0,
+    hit: 0,
+    dead: false,
+    respawn: 0
+  }));
+  return [...wolves, ...robbers];
 }

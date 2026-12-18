@@ -21,7 +21,7 @@ const $ = id => document.getElementById(id),
 let content = modalContent;
 let portraitKey='';
 let npcDrawer=false, renderingShop=false, activeShopId=null;
-const SHOP_NPCS={merchant:{name:"Orin",intro:"Vũ khí cho mọi phong cách chiến đấu."},smith:{name:"Gorn",intro:"Mũ, giáp, áo choàng và giày cho hành trình của bạn."},alchemist:{name:"Mira",intro:"Chuẩn bị bình máu và mana trước khi lên đường."},petkeeper:{name:"An",intro:"Tìm một người bạn nhỏ cùng khám phá thế giới."},stable:{name:"Dũng",intro:"Thuê ngựa và chuẩn bị cho những chuyến đi xa."}};
+const SHOP_NPCS={merchant:{name:"Orin",intro:"Vũ khí cho mọi phong cách chiến đấu."},blacksmith:{name:"Thợ rèn",intro:"Rèn vũ khí sắc bén cho hành trình của bạn."},smith:{name:"Gorn",intro:"Mũ, giáp, áo choàng và giày cho hành trình của bạn."},alchemist:{name:"Mira",intro:"Chuẩn bị bình máu và mana trước khi lên đường."},petkeeper:{name:"An",intro:"Tìm một người bạn nhỏ cùng khám phá thế giới."},stable:{name:"Dũng",intro:"Thuê ngựa và chuẩn bị cho những chuyến đi xa."}};
 let activeScreen = 'lobby', profileTab = 'character', embeddedProfile = false;
 function showScreen(name) {
   resetStick();
@@ -132,6 +132,9 @@ for (const [id, skill] of Object.entries(SKILLS)) {
     button.dataset.action = id;
     button.innerHTML = `<kbd>${skill.key}</kbd>${iconHtml}<small>${skill.name}</small><span class="skill-cost">${skill.mp} MP</span><i id="cool-${id}"></i>`;
     skillsBar.insertBefore(button, document.querySelector('[data-action="potion"]'));
+  } else if (id === 'blacksmith') {
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId=>wId!=='unarmed' && WEAPONS[wId].price>0).map(wId=>weaponCard(wId,true)).join('')}</div>`);
+    bindWeapons(()=>npcPanel('blacksmith'));
   } else {
     button.innerHTML = `<kbd>${skill.key}</kbd>${iconHtml}<small>${skill.name}</small><span class="skill-cost">${skill.mp} MP</span><i id="cool-${id}"></i>`;
   }
@@ -370,6 +373,9 @@ async function toggleDevCheats() {
   if(network.managed) {
     if(!network.config?.devCheats) return toast('Máy chủ này không bật chế độ phát triển.');
     await network.send('dev-cheats');
+  } else if (id === 'blacksmith') {
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId=>wId!=='unarmed' && WEAPONS[wId].price>0).map(wId=>weaponCard(wId,true)).join('')}</div>`);
+    bindWeapons(()=>npcPanel('blacksmith'));
   } else {
     const local=location.protocol==='file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
     if(!local) return toast('Phím tắt này chỉ dùng trong bản phát triển.');
@@ -479,7 +485,7 @@ function npcPanel(id) {
   try {
     if(Object.hasOwn(SHOP_NPCS,id)) {
       const npc=SHOP_NPCS[id];
-      open(`<div class="shop-greeting"><div class="npc-seal">${{merchant:'⚔',smith:'⚒',alchemist:'⚗',petkeeper:'✿',stable:'♞'}[id]}</div><div><div class="eyebrow">NGƯỜI DÂN ÁNH DƯƠNG</div><h2>${npc.name}</h2><p>${npc.intro}</p></div><button class="primary" id="open-npc-shop">Mua đồ →</button></div>`);
+      open(`<div class="shop-greeting"><div class="npc-seal">${{merchant:'⚔',blacksmith:'⚒',smith:'⚒',alchemist:'⚗',petkeeper:'✿',stable:'♞'}[id]}</div><div><div class="eyebrow">NGƯỜI DÂN ÁNH DƯƠNG</div><h2>${npc.name}</h2><p>${npc.intro}</p></div><button class="primary" id="open-npc-shop">Mua đồ →</button></div>`);
       $('open-npc-shop').onclick=()=>shopPage(id);
     } else renderNpcPanel(id);
     decorateNpcDrawer(id);
@@ -567,6 +573,21 @@ function renderNpcPanel(id) {
       else { game.claimChiefSword(); game.save(storage); }
       npcPanel(id); sync();
     };
+  } else if (id === 'rebecca') {
+    open(`<div class="eyebrow">NỮ ĐẤU SĨ ĐẤU TRƯỜNG</div><h2>Rebecca</h2><p>Cô ấy đang đứng gác tại cửa Đấu Trường. Bạn muốn thách đấu tập luyện hay mời Rebecca đồng hành cùng mình?</p><div class="auth-actions"><button class="primary" id="spar-rebecca">⚔ Đấu tập</button><button class="primary" id="invite-rebecca" ${p.rebeccaAlly?'disabled':''}>${p.rebeccaAlly?'Đang đồng hành':'✦ Đồng hành'}</button></div>`);
+    $('spar-rebecca').onclick=async()=>{
+      if(network.managed) await network.send('spar-rebecca');
+      else { game.startRebeccaSpar(); game.save(storage); }
+      close(); sync();
+    };
+    $('invite-rebecca').onclick=async()=>{
+      const btn=$('invite-rebecca'); btn.disabled=true;
+      try {
+        if(network.managed) await network.send('invite-rebecca');
+        else { game.inviteRebecca(); game.save(storage); }
+        npcPanel(id); sync();
+      } catch(error) { toast(error.message); btn.disabled=false; }
+    };
   } else if (id === 'sakura_samurai') {
     open(`<div class="eyebrow">NHÂN VẬT HỖ TRỢ</div><h2>Nữ Kiếm Sĩ</h2><p>Cô ấy đang đứng chờ tại ngôi làng. Mời cô ấy đi cùng để đồng hành và hỗ trợ bạn chiến đấu.</p><button class="primary" id="hire-samurai" ${p.samuraiAlly?'disabled':''}>${p.samuraiAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
     $('hire-samurai').onclick=async()=>{
@@ -627,6 +648,9 @@ function renderNpcPanel(id) {
       game.acceptQuest();
       close();
     };
+  } else if (id === 'blacksmith') {
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId=>wId!=='unarmed' && WEAPONS[wId].price>0).map(wId=>weaponCard(wId,true)).join('')}</div>`);
+    bindWeapons(()=>npcPanel('blacksmith'));
   } else {
     open(`<div class="eyebrow">NHÀ BUÔN · ORIN</div><h2>Kho vũ khí của Orin</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(id=>id!=='unarmed' && WEAPONS[id].price>0).map(id=>weaponCard(id,true)).join('')}</div><div class="items"><div class="item">♥ Bình máu · Hồi 80 HP<button class="primary" id="buy-potion">Mua · 15 vàng</button></div><div class="item">Nghỉ tại làng<button class="primary" id="rest">Hồi HP/MP · Miễn phí</button></div></div>`);
     bindWeapons(()=>npcPanel('merchant'));

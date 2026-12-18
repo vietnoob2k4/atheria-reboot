@@ -135,7 +135,7 @@ export function createGameServer({store, env=process.env}) {
     sessions.delete(s.token);
     if(s.accountId && accounts.get(s.accountId)===s) accounts.delete(s.accountId);
   }
-  const lightGuards = () => guards.map(({ id, name, x, y, facing, walking, attacking }) => ({ id, name, x, y, facing, walking, attacking }));
+  const lightGuards = () => guards.map(({ id, type, name, x, y, facing, walking, running, attackAnim, attacking }) => ({ id, type, name, x, y, facing, walking, running, attackAnim, attacking }));
   function snapshot(s, precomputed = null) {
     const g=s.game;
     const allActive=precomputed?.active || [...sessions.values()].filter(p=>Date.now()-p.seen<30000);
@@ -160,7 +160,7 @@ export function createGameServer({store, env=process.env}) {
     s.game.analog = Number.isFinite(n) && n>.1 ? {x:a.x/Math.max(1,n),y:a.y/Math.max(1,n)} : null;
     s.inputAt=Date.now();
     if(s.game.keys.size || s.game.analog) {s.game.target=null;return;}
-    if(data.target && Number.isFinite(data.target.x) && Number.isFinite(data.target.y)) s.game.target={x:Math.max(25,Math.min(WORLD.width-25,data.target.x)),y:Math.max(40,Math.min(WORLD.height-25,data.target.y))};
+    if(data.target && Number.isFinite(data.target.x) && Number.isFinite(data.target.y)) s.game.target={x:Math.max(-745,Math.min(WORLD.width-25,data.target.x)),y:Math.max(-1660,Math.min(WORLD.height-25,data.target.y))};
     if(data.cancel) s.game.target=null;
   }
   function transact(s,action,data={}) {
@@ -204,6 +204,8 @@ export function createGameServer({store, env=process.env}) {
       if(action==='rest') {p.hp=maxHp(p);p.mp=maxMp(p);}
       return;
     }
+    if(action==='invite-rebecca') {g.inviteRebecca();return;}
+    if(action==='spar-rebecca') {g.startRebeccaSpar();return;}
     if(action==='duel-invite') {
       if(s.mode==='solo') {g.emit('toast','Vào phòng online để thách đấu.');return;}
       if(p.scene==='home') {g.emit('toast','Ra khỏi nhà trước khi thách đấu.');return;}

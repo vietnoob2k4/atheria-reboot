@@ -6,7 +6,7 @@ import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
 import { PETS, normalizePets, updatePet } from './pets.js';
 import { WEAPONS, equippedWeapon, weaponId, ownedWeapons, normalizeEquipment, attackDamage, WORLD_UNITS_PER_METRE } from './weapons.js';
-import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly } from './companion.js';
+import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly } from './companion.js';
 import { frostPlan, frostImpact as applyFrostImpact, bossPlan, ogreImpact as applyOgreImpact, ogrePlan, samuraiPlan } from './boss-ai.js';
 import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, arenaBlocked, blocked, makeEnemies, KASSY_GATE_Y } from './world.js';
 import { makeGuards, updateGuards } from './guards.js';
@@ -48,6 +48,7 @@ export function freshPlayer() {
     companion: false,
     healer: false,
     samuraiAlly: false,
+    rebeccaAlly: false,
     rifleAlly:false,
     spearAlly: false,
     demonAlly: false,
@@ -90,6 +91,7 @@ export function readSave(storage) {
     p.companion = s.player.companion === true;
     p.healer = s.player.healer === true;
     p.samuraiAlly = s.player.samuraiAlly === true;
+    p.rebeccaAlly = s.player.rebeccaAlly === true;
     p.rifleAlly=s.player.rifleAlly===true;
     p.spearAlly = s.player.spearAlly === true;
     p.demonAlly = s.player.demonAlly === true;
@@ -156,6 +158,7 @@ export class Game {
     this.healer = player.healer ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.companion = player.companion ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.samuraiAlly = player.samuraiAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
+    this.rebeccaAlly = player.rebeccaAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.rifleAlly=player.rifleAlly?{x:player.x,y:player.y,facing:player.facing||1,cooldown:0}:null;
     this.spearAlly = player.spearAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.demonAlly = player.demonAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
@@ -393,7 +396,7 @@ export class Game {
       this.emit('toast', 'Bạn đã đánh bại Nữ Quỷ Kassy! Bây giờ bạn có thể trò chuyện với cô ấy.');
       return;
     }
-    e.dead = e.type === 'samurai' ? 240 : e.boss ? 180 : e.raider ? 45 : 12;
+    e.dead = e.spar ? 1e9 : e.type === 'samurai' ? 240 : e.boss ? 180 : e.raider ? 45 : 12;
     const gold = e.goldReward || (e.type === 'samurai' ? 1200 : e.boss ? 500 : e.type === 'oni' ? 35 : e.type === 'kitsune' ? 28 : e.type === 'slime' ? 8 : 18);
     const xp = e.xpReward || (e.type === 'samurai' ? 3000 : e.boss ? 1200 : e.type === 'oni' ? 90 : e.type === 'kitsune' ? 70 : e.type === 'slime' ? 24 : 45);
     p.gold += gold;
@@ -528,6 +531,61 @@ export class Game {
     this.emit('toast','Ayaka đã đồng hành cùng bạn! Cô ấy sẽ theo sau và chém quái.');
     return true;
   }
+  inviteRebecca() {
+    const npc=NPCS.find(n=>n.id==='rebecca');
+    if(!npc || !this.nearNpc('rebecca','Rebecca')) return false;
+    if(this.p.rebeccaAlly) {this.emit('toast','Rebecca đã là đồng đội của bạn.');return false;}
+    this.p.rebeccaAlly=true;
+    this.rebeccaAlly={x:npc.x,y:npc.y,facing:-1,cooldown:0};
+    this.emit('toast','Rebecca đã đồng hành cùng bạn!');
+    return true;
+  }
+  startRebeccaSpar() {
+    const npc=NPCS.find(n=>n.id==='rebecca');
+    if(!npc || !this.nearNpc('rebecca','Rebecca')) return false;
+    this.p.x = -260;
+    this.p.y = -1170;
+    this.p.facing = 1;
+    this.target = null;
+    let spar = this.enemies.find(e => e.id === 'rebecca-spar');
+    if (!spar) {
+      spar = {
+        id: 'rebecca-spar',
+        type: 'rebecca_spar',
+        name: 'Rebecca (Đấu tập)',
+        x: -70,
+        y: -1170,
+        homeX: -180,
+        homeY: -1170,
+        hp: 220,
+        maxHp: 220,
+        attack: 16,
+        gold: 40,
+        xpReward: 60,
+        facing: -1,
+        phase: 0,
+        cooldown: 0,
+        hit: 0,
+        dead: false,
+        respawn: 0,
+        spar: true
+      };
+      this.enemies.push(spar);
+    } else {
+      Object.assign(spar, {
+        x: -70,
+        y: -1170,
+        hp: spar.maxHp,
+        cooldown: 0,
+        hit: 0,
+        dead: false,
+        respawn: 0
+      });
+    }
+    this.combatTargetId = spar.id;
+    this.emit('toast', 'Trận đấu tập với Rebecca bắt đầu!');
+    return true;
+  }
   inviteRiflewoman() {
     if(this.p.scene!=='world' || !this.nearNpc('snow_ranger','Yuna'))return false;
     if(this.p.rifleAlly){this.emit('toast','Yuna đang đồng hành cùng bạn.');return false;}
@@ -647,7 +705,8 @@ export class Game {
   }
   buyWeapon(id) {
     if (typeof id!=='string' || !Object.hasOwn(WEAPONS,id) || WEAPONS[id].price<=0) return false;
-    if (this.nearestNPC()?.id!=='merchant') {this.emit('toast','Đến gần Orin để mua vũ khí.');return false;}
+    const npcId = this.nearestNPC()?.id;
+    if (npcId!=='merchant' && npcId!=='blacksmith') {this.emit('toast','Đến gần Thợ rèn để mua vũ khí.');return false;}
     const owned=ownedWeapons(this.p), weapon=WEAPONS[id];
     if (owned.includes(id)) {this.emit('toast','Bạn đã sở hữu vũ khí này.');return false;}
     if (!this.canSpendGold(weapon.price)) {this.emit('toast',`Cần ${weapon.price} vàng để mua ${weapon.name}.`);return false;}
@@ -810,6 +869,7 @@ export class Game {
     updateRiflewoman(this,dt);
     updateHealer(this,dt,maxHp(p));
     updateSamuraiAlly(this,dt);
+    updateRebeccaAlly(this,dt);
     updateSpearAlly(this,dt);
     updateDemonAlly(this,dt);
     updateExtraAlly(this,dt);

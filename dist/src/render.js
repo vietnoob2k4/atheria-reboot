@@ -1,6 +1,7 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
 import { HOME, VILLAGE_HOUSES, paintHome } from './home.js';
+import { paintRoomFromSheet } from './home-art.js';
 import { drawKnight, drawShield } from './hero-art.js';
 import { GEAR } from './equipment.js';
 import { drawSawOrbits } from './saw-orbit.js';
@@ -17,8 +18,14 @@ import { ALLIES } from './companion.js';
 import { buildCave, drawCaveAmbience } from './cave-art.js';
 import { drawSkillEffects } from './vfx.js';
 import { drawChief } from './chief-art.js';
+import { drawBlacksmith } from './blacksmith-art.js';
+import { buildCityTerrain } from './city-art.js';
+import { buildColosseumTerrain } from './colosseum-art.js';
 import { drawBoudica } from './boudica-art.js';
+import { drawVillageGuard } from './guard-art.js';
 import { drawWolfEnemy } from './wolf-art.js';
+import { drawRobberEnemy } from './robber-art.js';
+import { drawRebecca } from './rebecca-art.js';
 import { WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
 const NPC_SHEET_MAP = {
   alchemist: [1, 0], daily: [1, 1], elara: [1, 2], gifter: [1, 3], healer: [1, 4],
@@ -43,6 +50,7 @@ const NPC_ALLY_FLAG = {
   mercenary: 'companion',
   healer: 'healer',
   sakura_samurai: 'samuraiAlly',
+  rebecca: 'rebeccaAlly',
   pham_duc: 'spearAlly',
   demon_queen: 'demonAlly'
 };
@@ -74,11 +82,14 @@ export class Renderer {
       img.src = src;
       return img;
     };
-    this.tileset = loadImg('./assets/tilemap/map/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp', () => {
+    this.tileset = loadImg('./assets/tilemap/map/village/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp', () => {
       this.tilesetReady = true;
       this.buildTerrain();
     });
     this.horseSheet = loadImg('./assets/tilemap/VEHICLE/horse.png');
+    this.northTerrainSheet = loadImg('./assets/tilemap/map/trees/94329f321e94ec4b27ffa7a3286446e2.jpg');
+    this.cityTerrain = null;
+    this.colosseumTerrain = null;
     this.buildTerrain();
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   }
@@ -886,6 +897,8 @@ export class Renderer {
   }
   enemy(c, e, t) {
     if (e.type === 'wolf') return drawWolfEnemy(c, e, t, this.player);
+    if (e.type === 'robber') return drawRobberEnemy(c, e, t, this.player);
+    if (e.type === 'rebecca_spar') return drawRebecca(c, e, t, this.player);
     if (e.type === 'dragon') return this.dragon(c, e, t);
     if (e.type === 'sukuna') return this.drawSukuna(c, e, t);
     if (e.type === 'kassyBoss') {
@@ -999,8 +1012,27 @@ export class Renderer {
     c.save();
     c.translate(-cx, -cy);
     c.beginPath();c.rect(region.x,region.y,region.w,region.h);c.clip();
-    const sx=Math.max(region.x,cx),sy=Math.max(region.y,cy),sw=Math.min(cx+w,region.x+region.w)-sx,sh=Math.min(cy+h,region.y+region.h)-sy;
-    if(sw>0 && sh>0)c.drawImage(this.terrain,sx,sy,sw,sh,sx,sy,sw,sh);
+    if (region.id === 'colosseum') {
+      if (!this.colosseumTerrain) {
+        this.colosseumTerrain = buildColosseumTerrain(region.w, region.h, () => { this.colosseumTerrain = null; });
+      }
+      c.drawImage(this.colosseumTerrain, region.x, region.y);
+    } else if (region.id === 'city') {
+      if (!this.cityTerrain) {
+        this.cityTerrain = buildCityTerrain(region.w, region.h, () => { this.cityTerrain = null; });
+      }
+      c.drawImage(this.cityTerrain, region.x, region.y);
+    } else if (region.id === 'north_field') {
+      if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
+        c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, region.x, region.y, region.w, region.h);
+      } else {
+        c.fillStyle = '#5e9649';
+        c.fillRect(region.x, region.y, region.w, region.h);
+      }
+    } else {
+      const sx=Math.max(region.x,cx),sy=Math.max(region.y,cy),sw=Math.min(cx+w,region.x+region.w)-sx,sh=Math.min(cy+h,region.y+region.h)-sy;
+      if(sw>0 && sh>0)c.drawImage(this.terrain,sx,sy,sw,sh,sx,sy,sw,sh);
+    }
     // Animated water sparkles & river caustics.
     for (let i = 0; i < 48; i++) {
       let y = (i * 23 + game.time * 14) % 1040,
@@ -1028,8 +1060,22 @@ export class Renderer {
     c.textAlign = 'center';
     const edgeLabel = (text, x, y) => { c.strokeText(text, x, y); c.fillText(text, x, y); };
     const ri = MAPS.indexOf(region);
-    if (ri > 0) edgeLabel('← ' + MAPS[ri - 1].name, region.x + 95, 725);
-    if (ri >= 0 && ri < MAPS.length - 1) edgeLabel(MAPS[ri + 1].name + ' →', region.x + region.w - 95, 725);
+    if (region.id === 'village') {
+      edgeLabel('← ' + MAPS[0].name, region.x + 95, 725);
+      edgeLabel(MAPS[2].name + ' →', region.x + region.w - 95, 725);
+      edgeLabel('↑ Cánh Đồng Phía Bắc', 985, 58);
+    } else if (region.id === 'north_field') {
+      edgeLabel('↑ Thành Phố Ánh Dương', 1020, -768);
+      edgeLabel('↓ Ngôi Làng', 1020, -34);
+    } else if (region.id === 'city') {
+      edgeLabel('← Đấu Trường', region.x + 95, -1170);
+      edgeLabel('↓ Cánh Đồng Phía Bắc', 1020, -834);
+    } else if (region.id === 'colosseum') {
+      edgeLabel('Thành Phố Ánh Dương →', region.x + region.w - 95, -1170);
+    } else {
+      if (ri > 0 && MAPS[ri - 1].id !== 'north_field') edgeLabel('← ' + MAPS[ri - 1].name, region.x + 95, 725);
+      if (ri >= 0 && ri < MAPS.length - 1 && MAPS[ri + 1].id !== 'north_field') edgeLabel(MAPS[ri + 1].name + ' →', region.x + region.w - 95, 725);
+    }
     c.restore();
     if(region.id==='snow')drawYunaCampfire(c,game.time);
     campAmbience(c,game.time,(...args)=>this.rect(c,...args));
@@ -1080,6 +1126,8 @@ export class Renderer {
         else if(n.id==='healer') this.healer(c,n,0);
         else if(n.id==='mercenary') this.soldier(c,n,0);
         if(n.id==='chief') drawChief(c, n, game.time, !ownedWeapons(p).includes('soldierSword'));
+        else if(n.id==='blacksmith') drawBlacksmith(c, n, game.time);
+        else if(n.id==='rebecca') drawRebecca(c, n, game.time);
         else if(n.id==='sakura_samurai') drawFemaleSamurai(c,n,0,(...args)=>this.rect(c,...args));
         else if(n.id==='demon_queen') this.drawDemoness(c,n,game.time);
         else if(n.id==='sakura_shrine') {
@@ -1151,6 +1199,7 @@ export class Renderer {
     });
     for (const g of game.guards || []) entities.push({y:g.y,draw:()=>{
       if (g.type === 'boudica') drawBoudica(c, g, game.time);
+      else if (g.type === 'village_guard') drawVillageGuard(c, g, game.time);
       else this.guard(c,g,g.walking?game.time:0);
       c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#ffd59e';
       c.fillText(g.name,g.x,g.y-66);
@@ -1165,6 +1214,7 @@ export class Renderer {
       else if(ally.kind==='riflewoman')drawRiflewoman(c,ally,ally.walking?game.time:0);
       else if(ally.kind==='healer') this.healer(c,ally,ally.walking?game.time:0);
       else if(ally.kind==='samurai') drawFemaleSamurai(c,ally,ally.walking?game.time:0,(...args)=>this.rect(c,...args));
+      else if(ally.kind==='rebecca') drawRebecca(c, ally, game.time);
       else if(ally.kind==='spear') { this.person(c,ally.x,ally.y,'#3a6896',ally.walking?game.time:0,ally.facing,false); drawWeapon(c,'spear',ally.x,ally.y-12,1,ally.facing||1); }
       else this.soldier(c,ally,ally.walking?game.time:0);
       c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#b6ed9e';
@@ -1383,8 +1433,8 @@ export class Renderer {
       this.homeTerrain.width=HOME.width;this.homeTerrain.height=HOME.height;
       const hc=this.homeTerrain.getContext('2d');
       paintHome(hc,game.p.homeId);
-      if(game.p.homeId!=='yuna' && this.homeSheet?.complete && this.homeSheet.naturalWidth>0) {
-        hc.drawImage(this.homeSheet, 46, 115, 708, 360);
+      if(game.p.homeId!=='yuna') {
+        paintRoomFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
       }
     }
     const p=game.p;
@@ -1402,7 +1452,26 @@ export class Renderer {
       h = this.mini.height;
     const m=mapAt(game.p);
     c.imageSmoothingEnabled=false;c.clearRect(0,0,w,h);
-    c.drawImage(this.terrain,m.x,m.y,m.w,m.h,0,0,w,h);
+    if (m.id === 'colosseum') {
+      if (!this.colosseumTerrain) {
+        this.colosseumTerrain = buildColosseumTerrain(m.w, m.h, () => { this.colosseumTerrain = null; });
+      }
+      c.drawImage(this.colosseumTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'city') {
+      if (!this.cityTerrain) {
+        this.cityTerrain = buildCityTerrain(m.w, m.h, () => { this.cityTerrain = null; });
+      }
+      c.drawImage(this.cityTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'north_field') {
+      if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
+        c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, 0, 0, w, h);
+      } else {
+        c.fillStyle = '#5e9649';
+        c.fillRect(0, 0, w, h);
+      }
+    } else {
+      c.drawImage(this.terrain,m.x,m.y,m.w,m.h,0,0,w,h);
+    }
     const dot=(p,color,size=3)=>{if(mapAt(p).id!==m.id)return;c.fillStyle=color;c.fillRect((p.x-m.x)/m.w*w-size/2,(p.y-m.y)/m.h*h-size/2,size,size);};
     for(const n of NPCS) if(!game.p[NPC_ALLY_FLAG[n.id]]) dot(npcPosition(n,game.time),'#f4d58c');
     for(const g of game.guards || [])dot(g,'#7fb0ff');

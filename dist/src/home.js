@@ -8,11 +8,15 @@ export const HOME = Object.freeze({
   door: { x: 228, y: 682 },
   building: { x: 115, y: 500, width: 225, height: 185 },
   furniture: [
-    { x: 95, y: 120, w: 128, h: 155 },  // Bed
-    { x: 590, y: 120, w: 120, h: 85 },  // Bookshelf / cabinet
-    { x: 330, y: 240, w: 140, h: 82 },  // Dining table
-    { x: 95, y: 360, w: 90, h: 65 },    // Chest
-    { x: 605, y: 350, w: 100, h: 88 }   // Desk
+    { x: 68, y: 128, w: 122, h: 154 },  // Bed
+    { x: 204, y: 136, w: 62, h: 104 },  // Nightstand
+    { x: 576, y: 168, w: 38, h: 98 },   // Coat rack
+    { x: 626, y: 128, w: 114, h: 154 }, // Wardrobe
+    { x: 72, y: 300, w: 92, h: 48 },    // Boxes
+    { x: 68, y: 382, w: 166, h: 124 },  // Study desk & chair
+    { x: 616, y: 332, w: 124, h: 102 }, // Bookshelf
+    { x: 538, y: 348, w: 64, h: 52 },   // Beanbag
+    { x: 454, y: 432, w: 152, h: 102 }  // TV console
   ]
 });
 

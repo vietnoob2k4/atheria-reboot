@@ -4,7 +4,10 @@ import { WORLD } from './world.js';
 export const MAPS = Object.freeze([
   { id: 'forest_west', name: 'Rừng Tây · Nhà Của Bạn', x: 0, y: 0, w: 420, h: WORLD.height },
   { id: 'village', name: 'Ngôi Làng', x: 420, y: 0, w: 820, h: WORLD.height },
-  { id: 'river_east', name: 'Bờ Đông · Cối Xay Gió', x: 1240, y: 0, w: WORLD.width - 1240, h: WORLD.height }
+  { id: 'river_east', name: 'Bờ Đông · Cối Xay Gió', x: 1240, y: 0, w: WORLD.width - 1240, h: WORLD.height },
+  { id: 'north_field', name: 'Cánh Đồng Phía Bắc', x: 420, y: -800, w: 1200, h: 800 },
+  { id: 'city', name: 'Thành Phố Ánh Dương', x: 420, y: -1700, w: 1200, h: 900 },
+  { id: 'colosseum', name: 'Đấu Trường', x: -780, y: -1700, w: 1200, h: 900 }
 ]);
 
 export function mapAt(p) {
@@ -41,14 +44,35 @@ export function transitionPoint(from, to, p, blocked) {
 }
 
 export function mapViewport(m, width, height) {
-  const zoom = Math.max(1, Math.min(1.5, width / 1280, height / 720));
+  const minFillZoom = m?.w && m?.h ? Math.max(width / m.w, height / m.h) : 1;
+  const zoom = Math.max(1, minFillZoom, Math.min(1.5, width / 1280, height / 720));
   return { zoom, w: width / zoom, h: height / zoom };
 }
 
-export function northPassage() {
+export function northPassage(p, dy = 0) {
+  if (!p) return null;
+  if (p.y >= 0 && dy < 0 && p.y <= 46 && p.x >= 930 && p.x <= 1040) {
+    return { point: { x: 1020, y: -64 }, name: 'Cánh Đồng Phía Bắc' };
+  }
+  if (p.y < 0 && p.y >= -800 && dy > 0 && p.y >= -38 && p.x >= 930 && p.x <= 1110) {
+    return { point: { x: 985, y: 68 }, name: 'Ngôi Làng' };
+  }
+  if (p.y < 0 && p.y >= -800 && dy < 0 && p.y <= -750 && p.x >= 950 && p.x <= 1090) {
+    return { point: { x: 1020, y: -865 }, name: 'Thành Phố Ánh Dương' };
+  }
+  if (p.y < -800 && dy > 0 && p.y >= -845 && p.x >= 950 && p.x <= 1090) {
+    return { point: { x: 1020, y: -735 }, name: 'Cánh Đồng Phía Bắc' };
+  }
   return null;
 }
 
-export function eastPassage() {
+export function eastPassage(p, dx = 0) {
+  if (!p) return null;
+  if (p.y < -800 && p.x >= 420 && dx < 0 && p.x <= 462 && p.y >= -1265 && p.y <= -1075) {
+    return { point: { x: 345, y: -1170 }, name: 'Đấu Trường' };
+  }
+  if (p.y < -800 && p.x < 420 && dx > 0 && p.x >= 378 && p.y >= -1265 && p.y <= -1075) {
+    return { point: { x: 485, y: -1170 }, name: 'Thành Phố Ánh Dương' };
+  }
   return null;
 }

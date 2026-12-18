@@ -1,36 +1,107 @@
-// Boudica roaming monster-hunter AI (uses guards hook in engine.js & server.mjs)
+// Guards AI: Boudica roaming monster-hunter + 5 main village guards
+// (2 stationed in front of Chief's house, 3 patrolling around the village)
 import { blocked, WORLD } from './world.js';
 
 export const GUARD_ZONE = Object.freeze({ x1: 0, x2: WORLD.width, y1: 0, y2: WORLD.height });
 export const GUARD_SIGHT = 420;
+const VILLAGE_GUARD_SIGHT = 280;
+const CHIEF_POST_LEASH = 320;
 
-const PATROL_ROUTE = [
-  [430, 145],
-  [960, 150],
-  [1260, 310],
-  [1640, 680],
-  [1700, 960],
-  [1180, 995],
-  [760, 990],
-  [220, 860],
-  [180, 290]
+const BOUDICA_ROUTE = [
+  [1560, 220],
+  [1820, 240],
+  [1820, 520],
+  [1680, 720],
+  [1820, 920],
+  [1560, 940],
+  [1535, 650]
 ];
 
+const VILLAGE_PATROL_ROUTE = [
+  [400, 415],
+  [560, 435],
+  [690, 370],
+  [1035, 370],
+  [1250, 420],
+  [1260, 690],
+  [1240, 835],
+  [980, 780],
+  [690, 780],
+  [410, 755]
+];
+
+const CHIEF_GUARD_POSTS = [
+  { id: 'village-guard-chief-1', name: 'Lính gác 1', x: 795, y: 604, facing: 1 },
+  { id: 'village-guard-chief-2', name: 'Lính gác 2', x: 935, y: 604, facing: -1 },
+  { id: 'city-gate-guard-1', name: 'Lính gác cổng thành 1', x: 955, y: -740, facing: 1 },
+  { id: 'city-gate-guard-2', name: 'Lính gác cổng thành 2', x: 1085, y: -740, facing: -1 }
+];
+
+function makeVillageGuard({ id, name, x, y, facing = 1, stationary = false, route = null, routeIdx = 0 }) {
+  return {
+    id,
+    type: 'village_guard',
+    name,
+    x,
+    y,
+    homeX: x,
+    homeY: y,
+    homeFacing: facing,
+    facing,
+    stationary,
+    route,
+    walking: false,
+    running: false,
+    attackAnim: 0,
+    cooldown: 0,
+    routeIdx
+  };
+}
+
 export function makeGuards() {
+  const chiefGuards = CHIEF_GUARD_POSTS.map((post, i) =>
+    makeVillageGuard({
+      id: post.id,
+      name: post.name || `Lính gác ${i + 1}`,
+      x: post.x,
+      y: post.y,
+      facing: post.facing,
+      stationary: true
+    })
+  );
+
+  const patrolStartIndices = [0, 3, 6];
+  const patrolGuards = patrolStartIndices.map((idx, i) => {
+    const [x, y] = VILLAGE_PATROL_ROUTE[idx];
+    return makeVillageGuard({
+      id: `village-guard-patrol-${i + 1}`,
+      name: `Lính tuần tra ${i + 1}`,
+      x,
+      y,
+      facing: 1,
+      stationary: false,
+      route: VILLAGE_PATROL_ROUTE,
+      routeIdx: (idx + 1) % VILLAGE_PATROL_ROUTE.length
+    });
+  });
+
   return [
     {
       id: 'boudica',
       type: 'boudica',
       name: 'Boudica · Thợ săn quái',
-      x: 430,
-      y: 145,
+      x: 1580,
+      y: 460,
       facing: 1,
       walking: false,
       running: false,
       attackAnim: 0,
       cooldown: 0,
-      routeIdx: 1
-    }
+      route: BOUDICA_ROUTE,
+      routeIdx: 0
+    },
+    ...chiefGuards,
+    ...patrolGuards
   ];
 }
 
@@ -44,7 +115,8 @@ function stepToward(b, tx, ty, speed, dt) {
   const step = Math.min(dist, speed * dt);
   const nx = b.x + (dx / dist) * step;
   const ny = b.y + (dy / dist) * step;
-  if (!blocked(nx, b.y)) b.x = nx;
+  const minX = b.type === 'boudica' ? 1485 : -Infinity;
+  if (nx >= minX && !blocked(nx, b.y)) b.x = nx;
   if (!blocked(b.x, ny)) b.y = ny;
   if (Math.abs(dx) > 2) b.facing = dx >= 0 ? 1 : -1;
   return true;
@@ -55,11 +127,16 @@ export function updateGuards(guards, enemies, dt) {
     if (b.attackAnim > 0) b.attackAnim = Math.max(0, b.attackAnim - dt);
     if (b.cooldown > 0) b.cooldown = Math.max(0, b.cooldown - dt);
 
-    // Find nearest living enemy within sight
+    const sight = b.type === 'village_guard' ? VILLAGE_GUARD_SIGHT : GUARD_SIGHT;
+    const damage = b.type === 'village_guard' ? 14 : 20;
+
+    // Find nearest living enemy within sight (and within leash for stationary post guards)
     let target = null;
-    let bestDist = GUARD_SIGHT;
+    let bestDist = sight;
     for (const e of enemies || []) {
       if (e.dead || e.hp <= 0) continue;
+      if (b.type === 'boudica' && e.x < 1485) continue;
+      if (b.stationary && Math.hypot(e.x - b.homeX, e.y - b.homeY) > CHIEF_POST_LEASH) continue;
       const d = Math.hypot(e.x - b.x, e.y - b.y);
       if (d < bestDist) {
         bestDist = d;
@@ -70,7 +147,7 @@ export function updateGuards(guards, enemies, dt) {
     if (target) {
       b.facing = target.x >= b.x ? 1 : -1;
       if (bestDist > 54) {
-        b.walking = stepToward(b, target.x, target.y, 165, dt);
+        b.walking = stepToward(b, target.x, target.y, b.type === 'village_guard' ? 145 : 165, dt);
         b.running = true;
       } else {
         b.walking = false;
@@ -78,7 +155,7 @@ export function updateGuards(guards, enemies, dt) {
         if (b.cooldown <= 0) {
           b.cooldown = 0.65;
           b.attackAnim = 0.38;
-          target.hp = Math.max(0, target.hp - 20);
+          target.hp = Math.max(0, target.hp - damage);
           target.hit = 0.2;
           if (target.hp <= 0) {
             target.dead = 12;
@@ -88,13 +165,27 @@ export function updateGuards(guards, enemies, dt) {
       continue;
     }
 
-    // Patrol around the map route looking for monsters
     b.running = false;
-    const [wx, wy] = PATROL_ROUTE[b.routeIdx % PATROL_ROUTE.length];
-    if (Math.hypot(wx - b.x, wy - b.y) < 18) {
-      b.routeIdx = (b.routeIdx + 1) % PATROL_ROUTE.length;
+
+    if (b.stationary) {
+      const distHome = Math.hypot(b.homeX - b.x, b.homeY - b.y);
+      if (distHome > 3) {
+        b.walking = stepToward(b, b.homeX, b.homeY, 76, dt);
+      } else {
+        b.walking = false;
+        b.facing = b.homeFacing ?? 1;
+      }
+      continue;
     }
-    const [nx, ny] = PATROL_ROUTE[b.routeIdx % PATROL_ROUTE.length];
-    b.walking = stepToward(b, nx, ny, 92, dt);
+
+    // Patrol around the route
+    const route = b.route || BOUDICA_ROUTE;
+    const [wx, wy] = route[b.routeIdx % route.length];
+    if (Math.hypot(wx - b.x, wy - b.y) < 18) {
+      b.routeIdx = (b.routeIdx + 1) % route.length;
+    }
+    const [nx, ny] = route[b.routeIdx % route.length];
+    const patrolSpeed = b.type === 'village_guard' ? 76 : 92;
+    b.walking = stepToward(b, nx, ny, patrolSpeed, dt);
   }
 }
