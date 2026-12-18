@@ -475,9 +475,9 @@ function waypointPanel() {
   });
 }
 function npcPanel(id) {
-  if(id==='home-entry' || id==='home-exit' || id==='yuna-home-entry' || id==='bar-entry') {
+  if(id==='home-entry' || id==='home-exit' || id==='yuna-home-entry' || id==='bar-entry' || id==='prison-entry') {
     game.keys.clear();game.target=null;game.analog=null;
-    if(network.managed) network.send(id==='bar-entry'?'enter-bar':id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='bar-entry'?'bar':id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
+    if(network.managed) network.send(id==='bar-entry'?'enter-bar':id==='prison-entry'?'enter-prison':id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='bar-entry'?'bar':id==='prison-entry'?'prison':id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
     sync();return;
   }
   if(activeScreen==='shop' && activeShopId===id) {shopPage(id);return;}
@@ -944,7 +944,8 @@ function sync() {
   $('save-status').textContent = network.persistence?.error ? 'Chưa lưu được lên DB · đang thử lại' : network.account ? 'Nhân vật được lưu trên DB online' : network.managed ? 'Chơi khách · chưa lưu lên DB' : 'Lưu trên trình duyệt';
   const p = game.p;
   const currentMap=mapAt(p);
-  $('map-tabs').hidden=p.scene==='home' || p.scene==='arena';
+  $('map-tabs').hidden=p.scene==='home' || p.scene==='arena' || !!p.duel;
+  {let lb=$('duel-leave');if(!lb){lb=document.createElement('button');lb.id='duel-leave';lb.textContent='🏳 Rời trận đấu';lb.style.cssText='position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:20;padding:8px 14px;border-radius:6px;border:1px solid #c2b078;background:#3a1a1f;color:#ffe4a3;font-weight:700;cursor:pointer';lb.hidden=true;lb.onclick=()=>network.send('duel-leave');($('viewport')||document.body).appendChild(lb);}lb.hidden=!p.duel;}
   for(const tab of $('map-tabs').children) {const active=tab.dataset.map===currentMap.id;tab.classList.toggle('active',active);if(active)tab.setAttribute('aria-current','location');else tab.removeAttribute('aria-current');}
   $('utility-mount').hidden=!p.horse;
   const weapon=equippedWeapon(p);
@@ -954,7 +955,7 @@ function sync() {
   attackButton.title=`${weapon.name} · ${weapon.strength}`;
   const appearanceKey=JSON.stringify([p.armor,p.equippedGear]);
   if(appearanceKey!==portraitKey) {drawHudPortrait($('hero-portrait'),p);portraitKey=appearanceKey;}
-  document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':p.homeId==='bar'?'QUÁN BAR':'NHÀ CỦA BẠN'):p.scene==='arena'?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
+  document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':p.homeId==='bar'?'QUÁN BAR':p.homeId==='prison'?'NHÀ TÙ':'NHÀ CỦA BẠN'):p.scene==='arena'||p.duel?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden=p.scene==='home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;

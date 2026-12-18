@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { createGameServer } from '../server.mjs';
-import { ARENA, arenaBlocked } from '../dist/src/world.js';
+import { ARENA, arenaBlocked, COLOSSEUM_DUEL, blocked, duelBlocked } from '../dist/src/world.js';
+import { mapAt } from '../dist/src/maps.js';
 import { Game, freshPlayer } from '../dist/src/engine.js';
 
 test('arena bounds and pvpStrike work in arena scene only', () => {
@@ -27,7 +28,7 @@ test('online duel invite, acceptance, arena combat and return to world', async (
     });
     const cookie = res.headers.get('set-cookie').split(';')[0];
     const data = await res.json();
-    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { Cookie: cookie } });
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { Cookie: cookie, Origin: `http://127.0.0.1:${port}` } });
     const msgs = [];
     ws.on('message', raw => msgs.push(JSON.parse(raw.toString())));
     await new Promise(r => ws.once('open', r));
@@ -52,19 +53,46 @@ test('online duel invite, acceptance, arena combat and return to world', async (
     assert.equal(inv.fromName, 'Alice');
 
     b.send('duel-respond', { fromId: inv.fromId, accept: true });
-    const inArena = await a.waitFor(m => m.type === 'state' && m.state.player.scene === 'arena');
-    assert.equal(inArena.state.player.x, ARENA.spawnA.x);
+    const inArena = await a.waitFor(m => m.type === 'state' && m.state.player.duel === true);
+    assert.equal(inArena.state.player.scene, 'world');
+    assert.equal(inArena.state.player.x, COLOSSEUM_DUEL.spawnA.x);
+    assert.equal(mapAt(inArena.state.player).id, 'colosseum');
+    const inArenaB = await b.waitFor(m => m.type === 'state' && m.state.player.duel === true);
+    assert.equal(inArenaB.state.player.x, COLOSSEUM_DUEL.spawnB.x);
 
     // Move close and finish duel
     const sessA = [...app.sessions.values()].find(s => s.game.p.name === 'Alice');
     const sessB = [...app.sessions.values()].find(s => s.game.p.name === 'Bob');
-    sessA.game.p.x = 300; sessB.game.p.x = 320; sessB.game.p.hp = 5;
+    sessA.game.p.x = -200; sessB.game.p.x = -180; sessB.game.p.y = sessA.game.p.y; sessB.game.p.hp = 5;
     a.send('attack');
     const won = await a.waitFor(m => m.type === 'state' && m.state.player.scene === 'world' && m.state.player.gold >= 1100);
     assert.equal(won.state.player.scene, 'world');
     assert.equal(sessB.game.p.scene, 'world');
+    assert.equal(sessA.game.p.duel, false);
+    assert.equal(sessB.game.p.duel, false);
+    assert.notEqual(mapAt(sessA.game.p).id, 'colosseum');
     a.ws.close(); b.ws.close();
   } finally {
     await app.close();
   }
+});
+
+test('colosseum duel spawns are walkable, bounded, and pvpStrike works between duelists', () => {
+  for (const spot of [COLOSSEUM_DUEL.spawnA, COLOSSEUM_DUEL.spawnB]) {
+    assert.equal(blocked(spot.x, spot.y), false);
+    assert.equal(duelBlocked(spot.x, spot.y), false);
+    assert.equal(mapAt(spot).id, 'colosseum');
+  }
+  const a = new Game(freshPlayer()), b = new Game(freshPlayer());
+  assert.equal(a.pvpStrike('attack', b), false);
+  a.enterColosseumDuel('A'); b.enterColosseumDuel('B');
+  assert.equal(a.isBlocked(-900, -1170), true, 'duelists cannot leave through the west gate');
+  assert.equal(a.isBlocked(400, -1170), true, 'duelists cannot leave through the east gate');
+  b.p.x = a.p.x + 40; b.p.y = a.p.y;
+  const hp0 = b.p.hp;
+  assert.equal(a.pvpStrike('attack', b), true);
+  assert.ok(b.p.hp < hp0);
+  a.exitColosseumDuel({ x: 865, y: 715 });
+  assert.equal(a.p.duel, false);
+  assert.equal(a.pvpStrike('attack', b), false);
 });

@@ -127,6 +127,18 @@ export function arenaBlocked(x, y) {
   return x < 24 || x > ARENA.width - 24 || y < 24 || y > ARENA.height - 24;
 }
 
+// Player-vs-player duels are fought on the colosseum sand (see Game.enterColosseumDuel).
+export const COLOSSEUM_DUEL = Object.freeze({
+  spawnA: { x: -430, y: -1170, facing: 1 },
+  spawnB: { x: -10, y: -1170, facing: -1 },
+  bounds: { x1: -670, x2: 320, y1: -1465, y2: -905 }
+});
+
+export function duelBlocked(x, y) {
+  const b = COLOSSEUM_DUEL.bounds;
+  return x < b.x1 || x > b.x2 || y < b.y1 || y > b.y2;
+}
+
 export function blocked(x, y) {
   if (y < -800 && x < -780) {
     if (x < -1950 || x > -770 || y < -1660 || y > -835) return true;

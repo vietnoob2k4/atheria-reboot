@@ -1,6 +1,6 @@
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
-import { HOME, homeBlocked, homePortal, BAR_PORTAL } from './home.js';
+import { HOME, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL } from './home.js';
 import { GEAR, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
@@ -8,7 +8,7 @@ import { PETS, normalizePets, updatePet } from './pets.js';
 import { WEAPONS, equippedWeapon, weaponId, ownedWeapons, normalizeEquipment, attackDamage, WORLD_UNITS_PER_METRE } from './weapons.js';
 import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly, updateMinoAlly, updateSaintressAlly, updateYamatoAlly, updateMargueriteAlly } from './companion.js';
 import { frostPlan, frostImpact as applyFrostImpact, bossPlan, ogreImpact as applyOgreImpact, ogrePlan, samuraiPlan } from './boss-ai.js';
-import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, arenaBlocked, blocked, makeEnemies, KASSY_GATE_Y } from './world.js';
+import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, arenaBlocked, blocked, makeEnemies, KASSY_GATE_Y, COLOSSEUM_DUEL, duelBlocked } from './world.js';
 import { makeGuards, updateGuards } from './guards.js';
 export const dayKey = (now = Date.now()) => Math.floor((now + 7 * 3600000) / 86400000);
 export const SHOP = Object.freeze({
@@ -845,14 +845,36 @@ export class Game {
     if(this.petFollower)Object.assign(this.petFollower,point,{path:[]});
     this.emit('toast',`Đã đến ${name}`);
   }
+  // Teleport this player onto the colosseum sand for a PvP duel (slot: 'A' | 'B').
+  enterColosseumDuel(slot = 'A') {
+    const spot = slot === 'B' ? COLOSSEUM_DUEL.spawnB : COLOSSEUM_DUEL.spawnA;
+    if (this.p.mounted) this.toggleMount();
+    Object.assign(this.p, { scene: 'world', homeId: null, duel: true, x: spot.x, y: spot.y, facing: spot.facing, hp: maxHp(this.p), mp: maxMp(this.p) });
+    this.keys.clear(); this.analog = null; this.target = null; this.combatTargetId = null;
+    this.orbitSaws = null; this.vfx = []; this.effects = []; this.attackAnim = 0;
+    for (const [, key] of ALLIES) if (this[key]) Object.assign(this[key], { x: spot.x, y: spot.y, path: [] });
+    if (this.petFollower) Object.assign(this.petFollower, { x: spot.x, y: spot.y, path: [] });
+    return true;
+  }
+  exitColosseumDuel(ret) {
+    const back = ret && Number.isFinite(ret.x) && Number.isFinite(ret.y) ? ret : { x: WORLD.spawn.x, y: WORLD.spawn.y };
+    Object.assign(this.p, { scene: 'world', homeId: null, duel: false, x: back.x, y: back.y, hp: maxHp(this.p), mp: maxMp(this.p) });
+    this.keys.clear(); this.analog = null; this.target = null; this.combatTargetId = null; this.vfx = []; this.effects = [];
+    for (const [, key] of ALLIES) if (this[key]) Object.assign(this[key], { x: back.x, y: back.y, path: [] });
+    if (this.petFollower) Object.assign(this.petFollower, { x: back.x, y: back.y, path: [] });
+    return true;
+  }
   frostImpact(e) {if(this.p.scene==='world' && sameMap(this.p,e))applyFrostImpact(this,e);}
   isBlocked(x,y) {
     if (this.p.scene !== 'home' && this.p.scene !== 'arena' && y >= KASSY_GATE_Y && this.p.y < KASSY_GATE_Y && this.p.level < 40) return true;
     if((this.p.scene||'world')==='world' && !sameMap(this.p,{x,y})) return true;
+    if(this.p.duel && duelBlocked(x,y)) return true;
     return this.p.scene==='arena'?arenaBlocked(x,y):this.p.scene==='home'?homeBlocked(x,y,this.p.homeId):blocked(x,y);
   }
   pvpStrike(type, opponentGame) {
-    if (this.p.scene !== 'arena' || opponentGame?.p.scene !== 'arena') return false;
+    const legacyArena = this.p.scene === 'arena' && opponentGame?.p.scene === 'arena';
+    const colosseumDuel = !!this.p.duel && !!opponentGame?.p.duel && (this.p.scene||'world') === 'world' && (opponentGame.p.scene||'world') === 'world';
+    if (!legacyArena && !colosseumDuel) return false;
     const p = this.p, op = opponentGame.p;
     const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;
     if (type !== 'attack' && !skill) return false;
@@ -871,15 +893,15 @@ export class Game {
   }
   changeHome(enter,homeId='player') {
     if(enter && (this.p.scene||'world')!=='world') return false;
-    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='yuna' ? 'yuna-home-entry' : 'home-entry') : 'home-exit';
+    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='prison' ? 'prison-entry' : homeId==='yuna' ? 'yuna-home-entry' : 'home-entry') : 'home-exit';
     if((this.p.scene==='home')===enter || homePortal(this.p)?.id!==expectedPortal) return false;
     if(enter && this.p.mounted) this.toggleMount();
-    const destination=this.p.homeId==='bar'?BAR_PORTAL.outside:this.p.homeId==='yuna'?YUNA_CABIN.outside:HOME.outside;
+    const destination=this.p.homeId==='bar'?BAR_PORTAL.outside:this.p.homeId==='prison'?PRISON_PORTAL.outside:this.p.homeId==='yuna'?YUNA_CABIN.outside:HOME.outside;
     this.p.scene=enter?'home':'world';this.p.homeId=enter?homeId:null;Object.assign(this.p,enter?HOME.spawn:destination);
     this.keys.clear();this.analog=null;this.target=null;this.combatTargetId=null;
     this.orbitSaws=null;this.vfx=[];this.effects=[];this.attackAnim=0;
     for(const ally of [this.companion,this.healer,this.samuraiAlly,this.rebeccaAlly,this.minoAlly,this.saintressAlly,this.yamatoAlly,this.margueriteAlly,this.spearAlly,this.demonAlly,this.rifleAlly,this.petFollower]) if(ally) {ally.x=this.p.x;ally.y=this.p.y;ally.path=[];}
-    this.emit('toast',enter?(homeId==='bar'?'Bạn đã vào Quán Bar.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
+    this.emit('toast',enter?(homeId==='bar'?'Bạn đã vào Quán Bar.':homeId==='prison'?'Bạn đã vào Nhà Tù.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
   }
   nearestNPC() {
     const portal=homePortal(this.p);if(portal) return portal;
@@ -944,7 +966,7 @@ export class Game {
       if (dx) p.facing = dx > 0 ? 1 : -1;
       const x = p.x + dx / n * step,
         y = p.y + dy / n * step;
-      const passage=(p.scene||'world')==='world'?(northPassage(p,dy) || eastPassage(p,dx)):null;
+      const passage=(p.scene||'world')==='world' && !p.duel?(northPassage(p,dy) || eastPassage(p,dx)):null;
       if(passage) {this.arriveAtMap(passage.point,passage.name);return;}
       if((p.scene||'world')==='world' && mapAt(p).id!=='snow' && mapAt({x,y}).id!=='snow' && x>=0 && x<WORLD.width && y>=0 && y<WORLD.height && !sameMap(p,{x,y})) {
         const from=mapAt(p),to=mapAt({x,y}),arrival=transitionPoint(from,to,{x,y},blocked);

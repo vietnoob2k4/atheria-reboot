@@ -3,6 +3,7 @@ import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
 import { HOME, VILLAGE_HOUSES, paintHome } from './home.js';
 import { paintRoomFromSheet } from './home-art.js';
 import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
+import { paintPrisonFromSheet, drawWardenSadi } from './prison-art.js';
 import { drawKnight, drawShield } from './hero-art.js';
 import { GEAR } from './equipment.js';
 import { drawSawOrbits } from './saw-orbit.js';
@@ -1254,6 +1255,13 @@ export class Renderer {
         c.textAlign = 'center';
         c.fillStyle = '#f2dfad';
         c.fillText(other.name, other.x, other.y - (other.mounted?82:58));
+        if (other.duel) {
+          const max = 100 + (other.level || 1) * 20;
+          c.fillStyle = '#150c14';
+          c.fillRect(other.x - 24, other.y - (other.mounted?74:50), 48, 5);
+          c.fillStyle = '#e05858';
+          c.fillRect(other.x - 24, other.y - (other.mounted?74:50), Math.max(0, 48 * Math.min(1, other.hp / max)), 5);
+        }
       }
     });
     for (const g of game.guards || []) entities.push({y:g.y,draw:()=>{
@@ -1501,6 +1509,8 @@ export class Renderer {
       paintHome(hc,game.p.homeId);
       if(game.p.homeId==='bar') {
         paintBarFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
+      } else if(game.p.homeId==='prison') {
+        paintPrisonFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
       } else if(game.p.homeId!=='yuna') {
         paintRoomFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
       }
@@ -1510,6 +1520,7 @@ export class Renderer {
     this.cam.y=HOME.height>h?Math.max(0,Math.min(HOME.height-h,p.y-h/2)):(HOME.height-h)/2;
     c.fillStyle='#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
     if (p.homeId === 'bar') drawBarCharacters(c, game.time);
+    if (p.homeId === 'prison') drawWardenSadi(c, game.time);
     this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),p);
     c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-85);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,p.y-85);c.restore();
     const mini=this.mini.getContext('2d'),mw=this.mini.width,mh=this.mini.height;

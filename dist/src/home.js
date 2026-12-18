@@ -1,8 +1,14 @@
 import { BAR_FURNITURE } from './bar-art.js';
+import { PRISON_FURNITURE } from './prison-art.js';
 
 export const BAR_PORTAL = Object.freeze({
   door: { x: 1498, y: -1195 },
   outside: { x: 1498, y: -1180 }
+});
+
+export const PRISON_PORTAL = Object.freeze({
+  door: { x: 555, y: -1205 },
+  outside: { x: 555, y: -1185 }
 });
 
 // Hero's house interior & portal logic (far-west forest home)
@@ -31,7 +37,7 @@ export const VILLAGE_HOUSES = Object.freeze([]);
 
 export function homeBlocked(x, y, homeId = 'player') {
   if (x < 56 || x > HOME.width - 56 || y < 115 || y > HOME.height - 42) return true;
-  const items = homeId === 'bar' ? BAR_FURNITURE : HOME.furniture;
+  const items = homeId === 'bar' ? BAR_FURNITURE : homeId === 'prison' ? PRISON_FURNITURE : HOME.furniture;
   for (const f of items) {
     if (x >= f.x - 14 && x <= f.x + f.w + 14 && y >= f.y - 10 && y <= f.y + f.h + 12) return true;
   }
@@ -44,8 +50,8 @@ export function homePortal(p) {
     if (Math.hypot(p.x - HOME.exit.x, p.y - HOME.exit.y) <= 72) {
       return {
         id: 'home-exit',
-        name: p.homeId === 'bar' ? 'Ra khỏi quán bar' : 'Ra khỏi nhà',
-        role: p.homeId === 'bar' ? 'Nhấn E để ra Thành Phố' : 'Nhấn E để ra khu rừng',
+        name: p.homeId === 'bar' ? 'Ra khỏi quán bar' : p.homeId === 'prison' ? 'Ra khỏi nhà tù' : 'Ra khỏi nhà',
+        role: p.homeId === 'bar' || p.homeId === 'prison' ? 'Nhấn E để ra Thành Phố' : 'Nhấn E để ra khu rừng',
         portal: true,
         x: HOME.exit.x,
         y: HOME.exit.y
@@ -55,6 +61,9 @@ export function homePortal(p) {
   }
   if (Math.hypot(p.x - BAR_PORTAL.door.x, p.y - BAR_PORTAL.door.y) <= 76) {
     return { id: 'bar-entry', name: 'Quán Bar', role: 'Nhấn E để vào quán bar', portal: true, x: BAR_PORTAL.door.x, y: BAR_PORTAL.door.y };
+  }
+  if (Math.hypot(p.x - PRISON_PORTAL.door.x, p.y - PRISON_PORTAL.door.y) <= 76) {
+    return { id: 'prison-entry', name: 'Nhà Tù Thành Phố', role: 'Nhấn E để vào nhà tù', portal: true, x: PRISON_PORTAL.door.x, y: PRISON_PORTAL.door.y };
   }
   if (Math.hypot(p.x - HOME.door.x, p.y - HOME.door.y) <= 76) {
     return { id: 'home-entry', name: 'Nhà của bạn', role: 'Nhấn E để vào nhà', portal: true, x: HOME.door.x, y: HOME.door.y };

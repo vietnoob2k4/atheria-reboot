@@ -116,8 +116,7 @@ export function createGameServer({store, env=process.env}) {
       side.duel = null;
       const ret = side.duelReturn || { x: WORLD.spawn.x, y: WORLD.spawn.y, scene: 'world' };
       side.duelReturn = null;
-      Object.assign(side.game.p, { scene: ret.scene === 'home' ? 'home' : 'world', x: ret.x, y: ret.y, hp: maxHp(side.game.p), mp: maxMp(side.game.p) });
-      side.game.target = null;
+      side.game.exitColosseumDuel(ret);
     }
     if (winner && !reason) {
       winner.game.p.gold += 100;
@@ -166,7 +165,7 @@ export function createGameServer({store, env=process.env}) {
   function transact(s,action,data={}) {
     if(typeof action!=='string') throw new PublicError(400,'Kỹ năng không hợp lệ.');
     const g=s.game,p=g.p;
-    if(['enter-home','enter-yuna-home','enter-bar','exit-home'].includes(action)) {if(!s.duel)g.changeHome(action!=='exit-home',action==='enter-bar'?'bar':action==='enter-yuna-home'?'yuna':'player');return;}
+    if(['enter-home','enter-yuna-home','enter-bar','enter-prison','exit-home'].includes(action)) {if(!s.duel)g.changeHome(action!=='exit-home',action==='enter-bar'?'bar':action==='enter-prison'?'prison':action==='enter-yuna-home'?'yuna':'player');return;}
     if(action==='dev-cheats') {
       if(!devCheatsAllowed) throw new PublicError(403,'Chế độ phát triển đã bị tắt trên máy chủ này.');
       g.setDevCheats(!g.devCheats);return;
@@ -236,9 +235,8 @@ export function createGameServer({store, env=process.env}) {
       if(s.mode!=='online' || from.mode!=='online' || s.duel || from.duel || p.scene==='home' || from.game.p.scene==='home') return;
       from.duelReturn={x:from.game.p.x, y:from.game.p.y, scene:from.game.p.scene||'world'};
       s.duelReturn={x:p.x, y:p.y, scene:p.scene||'world'};
-      Object.assign(from.game.p, {scene:'arena', x:ARENA.spawnA.x, y:ARENA.spawnA.y, facing:1, hp:maxHp(from.game.p), mp:maxMp(from.game.p)});
-      Object.assign(p, {scene:'arena', x:ARENA.spawnB.x, y:ARENA.spawnB.y, facing:-1, hp:maxHp(p), mp:maxMp(p)});
-      from.game.target=null; g.target=null;
+      from.game.enterColosseumDuel('A');
+      g.enterColosseumDuel('B');
       from.duel={vs:s}; s.duel={vs:from};
       if(from.events.length<100) from.events.push({type:'toast',text:`⚔ Trận đấu với ${p.name} bắt đầu!`});
       g.emit('toast',`⚔ Trận đấu với ${from.game.p.name} bắt đầu!`);
