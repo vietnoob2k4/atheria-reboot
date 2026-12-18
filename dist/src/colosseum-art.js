@@ -37,7 +37,9 @@ export const COLOSSEUM_COLLIDERS = Object.freeze([
   // South arena wall
   [-780, -900, 1200, 100],
   // West arena wall
-  [-780, -1700, 90, 900],
+  // (west gate to the jungle stays open at y: -1265..-1075)
+  [-780, -1700, 90, 435],
+  [-780, -1075, 90, 275],
   // East arena wall flanks (leaving east gate open at y: -1265..-1075)
   [335, -1700, 85, 435],
   [335, -1075, 85, 275],
@@ -133,7 +135,8 @@ export function buildColosseumTerrain(w = 1200, h = 900, onReady) {
     draw('stoneTileA', x, h - tile, tile, tile);
   }
   for (let y = 210; y < h - tile; y += tile) {
-    draw('stoneTileB', 0, y, tile, tile);
+    if (y >= 435 && y < 625) draw('stoneTileA', 0, y, tile, tile);
+    else draw('stoneTileB', 0, y, tile, tile);
     draw('stoneTileB', w - tile, y, tile, tile);
   }
   for (let x = w - 225; x < w; x += tile) {

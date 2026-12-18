@@ -475,9 +475,9 @@ function waypointPanel() {
   });
 }
 function npcPanel(id) {
-  if(id==='home-entry' || id==='home-exit' || id==='yuna-home-entry') {
+  if(id==='home-entry' || id==='home-exit' || id==='yuna-home-entry' || id==='bar-entry') {
     game.keys.clear();game.target=null;game.analog=null;
-    if(network.managed) network.send(id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
+    if(network.managed) network.send(id==='bar-entry'?'enter-bar':id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='bar-entry'?'bar':id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
     sync();return;
   }
   if(activeScreen==='shop' && activeShopId===id) {shopPage(id);return;}
@@ -588,8 +588,46 @@ function renderNpcPanel(id) {
         npcPanel(id); sync();
       } catch(error) { toast(error.message); btn.disabled=false; }
     };
+  } else if (id === 'marguerite') {
+    open(`<div class="eyebrow">CUNG THỦ RỪNG RẬM</div><h2>Marguerite</h2><p>Nữ cung thủ sống trong Rừng Rậm, bắn tên chính xác từ xa. Mời cô ấy đi cùng để được hỗ trợ tầm xa khi chiến đấu.</p><button class="primary" id="hire-marguerite" ${p.margueriteAlly?'disabled':''}>${p.margueriteAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
+    $('hire-marguerite').onclick=async()=>{const button=$('hire-marguerite');button.disabled=true;try{if(network.managed)await network.send('invite-marguerite');else{game.inviteMarguerite();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+  } else if (id === 'yamato') {
+    open(`<div class="eyebrow">CHIẾN BINH PHƯƠNG ĐÔNG</div><h2>Yamato</h2><p>Yamato đang đứng chờ ở đầu Thị Trấn Hoa Anh Đào. Bạn muốn thách đấu phân tài cao thấp hay mời Yamato đồng hành?</p><div class="auth-actions"><button class="primary" id="spar-yamato">⚔ Thách đấu</button><button class="primary" id="invite-yamato" ${p.yamatoAlly?'disabled':''}>${p.yamatoAlly?'Đang đồng hành':'✦ Đồng hành'}</button></div>`);
+    $('spar-yamato').onclick=async()=>{
+      if(network.managed) await network.send('spar-yamato');
+      else { game.startYamatoSpar(); game.save(storage); }
+      close(); sync();
+    };
+    $('invite-yamato').onclick=async()=>{
+      const button=$('invite-yamato'); button.disabled=true;
+      try {
+        if(network.managed) await network.send('invite-yamato');
+        else { game.inviteYamato(); game.save(storage); }
+        npcPanel(id); sync();
+      } catch(error) { toast(error.message); button.disabled=false; }
+    };
+  } else if (id === 'saintress') {
+    open(`<div class="eyebrow">THÁNH NỮ THÀNH PHỐ ÁNH DƯƠNG</div><h2>Thánh Nữ</h2><p>Cô ấy ban phước lành cho các lữ khách tại quảng trường thành phố. Bạn có thể xin bình máu hoặc mời Thánh Nữ đi cùng để chiến đấu và trị thương theo thời gian.</p><div class="auth-actions"><button class="primary" id="claim-saintress-potion">♥ Nhận +2 bình máu</button><button class="primary" id="hire-saintress" ${p.saintressAlly?'disabled':''}>${p.saintressAlly?'Đang đồng hành':'✦ Đồng hành & Trị thương'}</button></div>`);
+    $('claim-saintress-potion').onclick=async()=>{
+      if(network.managed) await network.send('claim-saintress-potion');
+      else { game.claimSaintressPotion(); game.save(storage); }
+      npcPanel(id); sync();
+    };
+    $('hire-saintress').onclick=async()=>{
+      const button=$('hire-saintress'); button.disabled=true;
+      try {
+        if(network.managed) await network.send('invite-saintress');
+        else { game.inviteSaintress(); game.save(storage); }
+        npcPanel(id); sync();
+      } catch(error) { toast(error.message); button.disabled=false; }
+    };
+  } else if (id === 'mino') {
+    open(`<div class="eyebrow">CHIẾN BINH CÁNH ĐỒNG PHÍA BẮC</div><h2>Mino</h2><p>Nữ chiến binh cầm đại phủ đang tuần tra tại Cánh Đồng Phía Bắc. Mời Mino đi cùng để tăng sức mạnh chiến đấu.</p><button class="primary" id="hire-mino" ${p.minoAlly?'disabled':''}>${p.minoAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
+    $('hire-mino').onclick=async()=>{const button=$('hire-mino');button.disabled=true;try{if(network.managed)await network.send('invite-mino');else{game.inviteMino();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+  } else if (id === 'twintail_ninja') {
+    open(`<div class="eyebrow">NỮ NINJA PHƯƠNG ĐÔNG</div><h2>Nữ Ninja</h2><p>Cô ấy luôn đồng hành sát cánh bên cạnh Nữ Kiếm Sĩ Sakura tại Thị Trấn Hoa Anh Đào.</p>`);
   } else if (id === 'sakura_samurai') {
-    open(`<div class="eyebrow">NHÂN VẬT HỖ TRỢ</div><h2>Nữ Kiếm Sĩ</h2><p>Cô ấy đang đứng chờ tại ngôi làng. Mời cô ấy đi cùng để đồng hành và hỗ trợ bạn chiến đấu.</p><button class="primary" id="hire-samurai" ${p.samuraiAlly?'disabled':''}>${p.samuraiAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
+    open(`<div class="eyebrow">NHÂN VẬT HỖ TRỢ</div><h2>Nữ Kiếm Sĩ</h2><p>Cô ấy đang đứng chờ tại Thị Trấn Hoa Anh Đào. Mời cô ấy đi cùng để đồng hành và hỗ trợ bạn chiến đấu.</p><button class="primary" id="hire-samurai" ${p.samuraiAlly?'disabled':''}>${p.samuraiAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
     $('hire-samurai').onclick=async()=>{
       if(network.managed) await network.send('hire-samurai');
       else {game.hireSamurai();game.save(storage);}
@@ -916,7 +954,7 @@ function sync() {
   attackButton.title=`${weapon.name} · ${weapon.strength}`;
   const appearanceKey=JSON.stringify([p.armor,p.equippedGear]);
   if(appearanceKey!==portraitKey) {drawHudPortrait($('hero-portrait'),p);portraitKey=appearanceKey;}
-  document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':'NHÀ CỦA BẠN'):p.scene==='arena'?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
+  document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':p.homeId==='bar'?'QUÁN BAR':'NHÀ CỦA BẠN'):p.scene==='arena'?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden=p.scene==='home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;

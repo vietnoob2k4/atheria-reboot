@@ -160,13 +160,13 @@ export function createGameServer({store, env=process.env}) {
     s.game.analog = Number.isFinite(n) && n>.1 ? {x:a.x/Math.max(1,n),y:a.y/Math.max(1,n)} : null;
     s.inputAt=Date.now();
     if(s.game.keys.size || s.game.analog) {s.game.target=null;return;}
-    if(data.target && Number.isFinite(data.target.x) && Number.isFinite(data.target.y)) s.game.target={x:Math.max(-745,Math.min(WORLD.width-25,data.target.x)),y:Math.max(-1660,Math.min(WORLD.height-25,data.target.y))};
+    if(data.target && Number.isFinite(data.target.x) && Number.isFinite(data.target.y)) s.game.target={x:Math.max(-1950,Math.min(3092,data.target.x)),y:Math.max(-1660,Math.min(WORLD.height-25,data.target.y))};
     if(data.cancel) s.game.target=null;
   }
   function transact(s,action,data={}) {
     if(typeof action!=='string') throw new PublicError(400,'Kỹ năng không hợp lệ.');
     const g=s.game,p=g.p;
-    if(['enter-home','enter-yuna-home','exit-home'].includes(action)) {if(!s.duel)g.changeHome(action!=='exit-home',action==='enter-yuna-home'?'yuna':'player');return;}
+    if(['enter-home','enter-yuna-home','enter-bar','exit-home'].includes(action)) {if(!s.duel)g.changeHome(action!=='exit-home',action==='enter-bar'?'bar':action==='enter-yuna-home'?'yuna':'player');return;}
     if(action==='dev-cheats') {
       if(!devCheatsAllowed) throw new PublicError(403,'Chế độ phát triển đã bị tắt trên máy chủ này.');
       g.setDevCheats(!g.devCheats);return;
@@ -205,6 +205,12 @@ export function createGameServer({store, env=process.env}) {
       return;
     }
     if(action==='invite-rebecca') {g.inviteRebecca();return;}
+    if(action==='invite-mino') {g.inviteMino();return;}
+    if(action==='invite-saintress') {g.inviteSaintress();return;}
+    if(action==='claim-saintress-potion') {g.claimSaintressPotion();return;}
+    if(action==='invite-yamato') {g.inviteYamato();return;}
+    if(action==='invite-marguerite') {g.inviteMarguerite();return;}
+    if(action==='spar-yamato') {g.startYamatoSpar();return;}
     if(action==='spar-rebecca') {g.startRebeccaSpar();return;}
     if(action==='duel-invite') {
       if(s.mode==='solo') {g.emit('toast','Vào phòng online để thách đấu.');return;}

@@ -164,6 +164,7 @@ export function buildCityTerrain(w = 1200, h = 900, onReady) {
   draw('shopRed', 50, 340, 170, 155);
   draw('shopBlue', 50, 530, 170, 155);
   draw('houseBlue', 990, 340, 170, 155);
+  draw('lamps', 1005, 455, 64, 50);
   draw('houseRed', 990, 530, 170, 155);
 
   // Market stalls & plaza fountain

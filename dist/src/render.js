@@ -2,6 +2,7 @@ import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN}
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
 import { HOME, VILLAGE_HOUSES, paintHome } from './home.js';
 import { paintRoomFromSheet } from './home-art.js';
+import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
 import { drawKnight, drawShield } from './hero-art.js';
 import { GEAR } from './equipment.js';
 import { drawSawOrbits } from './saw-orbit.js';
@@ -21,11 +22,18 @@ import { drawChief } from './chief-art.js';
 import { drawBlacksmith } from './blacksmith-art.js';
 import { buildCityTerrain } from './city-art.js';
 import { buildColosseumTerrain } from './colosseum-art.js';
+import { buildJapanTerrain } from './japan-art.js';
 import { drawBoudica } from './boudica-art.js';
 import { drawVillageGuard } from './guard-art.js';
 import { drawWolfEnemy } from './wolf-art.js';
 import { drawRobberEnemy } from './robber-art.js';
 import { drawRebecca } from './rebecca-art.js';
+import { drawMino } from './mino-art.js';
+import { drawSaintress } from './saintress-art.js';
+import { drawYamato } from './yamato-art.js';
+import { drawMarguerite } from './marguerite-art.js';
+import { buildJungleTerrain } from './jungle-art.js';
+import { drawTwintailNinja } from './ninja-art.js';
 import { WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
 const NPC_SHEET_MAP = {
   alchemist: [1, 0], daily: [1, 1], elara: [1, 2], gifter: [1, 3], healer: [1, 4],
@@ -50,7 +58,12 @@ const NPC_ALLY_FLAG = {
   mercenary: 'companion',
   healer: 'healer',
   sakura_samurai: 'samuraiAlly',
+  twintail_ninja: 'samuraiAlly',
   rebecca: 'rebeccaAlly',
+  mino: 'minoAlly',
+  saintress: 'saintressAlly',
+  yamato: 'yamatoAlly',
+  marguerite: 'margueriteAlly',
   pham_duc: 'spearAlly',
   demon_queen: 'demonAlly'
 };
@@ -90,6 +103,8 @@ export class Renderer {
     this.northTerrainSheet = loadImg('./assets/tilemap/map/trees/94329f321e94ec4b27ffa7a3286446e2.jpg');
     this.cityTerrain = null;
     this.colosseumTerrain = null;
+    this.japanTerrain = null;
+    this.jungleTerrain = null;
     this.buildTerrain();
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   }
@@ -899,6 +914,7 @@ export class Renderer {
     if (e.type === 'wolf') return drawWolfEnemy(c, e, t, this.player);
     if (e.type === 'robber') return drawRobberEnemy(c, e, t, this.player);
     if (e.type === 'rebecca_spar') return drawRebecca(c, e, t, this.player);
+    if (e.type === 'yamato_spar') return drawYamato(c, e, t, this.player);
     if (e.type === 'dragon') return this.dragon(c, e, t);
     if (e.type === 'sukuna') return this.drawSukuna(c, e, t);
     if (e.type === 'kassyBoss') {
@@ -921,6 +937,11 @@ export class Renderer {
         r(-51, -119, 102, 8, '#150a10'); r(-50, -118, Math.ceil(100 * Math.max(0, e.hp) / e.maxHp), 6, '#d6422a');
         return;
       }
+    } else if (region.id === 'river_east') {
+      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
+      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
+    } else if (region.id === 'japan') {
+      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
     if(['snowWolf','iceGolem','frostKing'].includes(e.type))return drawSnowEnemy(c,e,t);
     if(e.type==='ogre') return drawOgre(c,e,t,(...args)=>this.rect(c,...args));
@@ -943,6 +964,11 @@ export class Renderer {
       r(-11, -2, 23, 2, '#2d5c46');
       r(-8, -16 + b, 2, 2, '#ffffff');
       r(7, -16 + b, 2, 2, '#ffffff');
+    } else if (region.id === 'river_east') {
+      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
+      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
+    } else if (region.id === 'japan') {
+      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
       r(-24, -27, 40, 23, '#1e1518');
       r(6, -34, 22, 24, '#1e1518');
@@ -1012,7 +1038,17 @@ export class Renderer {
     c.save();
     c.translate(-cx, -cy);
     c.beginPath();c.rect(region.x,region.y,region.w,region.h);c.clip();
-    if (region.id === 'colosseum') {
+    if (region.id === 'jungle') {
+      if (!this.jungleTerrain) {
+        this.jungleTerrain = buildJungleTerrain(region.w, region.h, () => { this.jungleTerrain = null; });
+      }
+      c.drawImage(this.jungleTerrain, region.x, region.y);
+    } else if (region.id === 'japan') {
+      if (!this.japanTerrain) {
+        this.japanTerrain = buildJapanTerrain(region.w, region.h, () => { this.japanTerrain = null; });
+      }
+      c.drawImage(this.japanTerrain, region.x, region.y);
+    } else if (region.id === 'colosseum') {
       if (!this.colosseumTerrain) {
         this.colosseumTerrain = buildColosseumTerrain(region.w, region.h, () => { this.colosseumTerrain = null; });
       }
@@ -1025,10 +1061,20 @@ export class Renderer {
     } else if (region.id === 'north_field') {
       if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
         c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, region.x, region.y, region.w, region.h);
-      } else {
+      } else if (region.id === 'river_east') {
+      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
+      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
+    } else if (region.id === 'japan') {
+      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
+    } else {
         c.fillStyle = '#5e9649';
         c.fillRect(region.x, region.y, region.w, region.h);
       }
+    } else if (region.id === 'river_east') {
+      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
+      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
+    } else if (region.id === 'japan') {
+      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
       const sx=Math.max(region.x,cx),sy=Math.max(region.y,cy),sw=Math.min(cx+w,region.x+region.w)-sx,sh=Math.min(cy+h,region.y+region.h)-sy;
       if(sw>0 && sh>0)c.drawImage(this.terrain,sx,sy,sw,sh,sx,sy,sw,sh);
@@ -1072,6 +1118,14 @@ export class Renderer {
       edgeLabel('↓ Cánh Đồng Phía Bắc', 1020, -834);
     } else if (region.id === 'colosseum') {
       edgeLabel('Thành Phố Ánh Dương →', region.x + region.w - 95, -1170);
+      edgeLabel('← Rừng Rậm', region.x + 95, -1170);
+    } else if (region.id === 'jungle') {
+      edgeLabel('Đấu Trường →', region.x + region.w - 95, -1170);
+    } else if (region.id === 'river_east') {
+      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
+      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
+    } else if (region.id === 'japan') {
+      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
       if (ri > 0 && MAPS[ri - 1].id !== 'north_field') edgeLabel('← ' + MAPS[ri - 1].name, region.x + 95, 725);
       if (ri >= 0 && ri < MAPS.length - 1 && MAPS[ri + 1].id !== 'north_field') edgeLabel(MAPS[ri + 1].name + ' →', region.x + region.w - 95, 725);
@@ -1128,6 +1182,11 @@ export class Renderer {
         if(n.id==='chief') drawChief(c, n, game.time, !ownedWeapons(p).includes('soldierSword'));
         else if(n.id==='blacksmith') drawBlacksmith(c, n, game.time);
         else if(n.id==='rebecca') drawRebecca(c, n, game.time);
+        else if(n.id==='mino') drawMino(c, n, game.time);
+        else if(n.id==='saintress') drawSaintress(c, n, game.time);
+        else if(n.id==='yamato') drawYamato(c, n, game.time);
+        else if(n.id==='marguerite') drawMarguerite(c, n, game.time);
+        else if(n.id==='twintail_ninja') drawTwintailNinja(c, n, game.time);
         else if(n.id==='sakura_samurai') drawFemaleSamurai(c,n,0,(...args)=>this.rect(c,...args));
         else if(n.id==='demon_queen') this.drawDemoness(c,n,game.time);
         else if(n.id==='sakura_shrine') {
@@ -1213,8 +1272,15 @@ export class Renderer {
       }
       else if(ally.kind==='riflewoman')drawRiflewoman(c,ally,ally.walking?game.time:0);
       else if(ally.kind==='healer') this.healer(c,ally,ally.walking?game.time:0);
-      else if(ally.kind==='samurai') drawFemaleSamurai(c,ally,ally.walking?game.time:0,(...args)=>this.rect(c,...args));
+      else if(ally.kind==='samurai') {
+        drawFemaleSamurai(c,ally,ally.walking?game.time:0,(...args)=>this.rect(c,...args));
+        drawTwintailNinja(c, { x: ally.x + 34, y: ally.y + 4, facing: ally.facing, walking: ally.walking, running: ally.running }, game.time);
+      }
       else if(ally.kind==='rebecca') drawRebecca(c, ally, game.time);
+      else if(ally.kind==='mino') drawMino(c, ally, game.time);
+      else if(ally.kind==='saintress') drawSaintress(c, ally, game.time);
+      else if(ally.kind==='yamato') drawYamato(c, ally, game.time);
+      else if(ally.kind==='marguerite') drawMarguerite(c, ally, game.time);
       else if(ally.kind==='spear') { this.person(c,ally.x,ally.y,'#3a6896',ally.walking?game.time:0,ally.facing,false); drawWeapon(c,'spear',ally.x,ally.y-12,1,ally.facing||1); }
       else this.soldier(c,ally,ally.walking?game.time:0);
       c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#b6ed9e';
@@ -1433,7 +1499,9 @@ export class Renderer {
       this.homeTerrain.width=HOME.width;this.homeTerrain.height=HOME.height;
       const hc=this.homeTerrain.getContext('2d');
       paintHome(hc,game.p.homeId);
-      if(game.p.homeId!=='yuna') {
+      if(game.p.homeId==='bar') {
+        paintBarFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
+      } else if(game.p.homeId!=='yuna') {
         paintRoomFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
       }
     }
@@ -1441,6 +1509,7 @@ export class Renderer {
     this.cam.x=HOME.width>w?Math.max(0,Math.min(HOME.width-w,p.x-w/2)):(HOME.width-w)/2;
     this.cam.y=HOME.height>h?Math.max(0,Math.min(HOME.height-h,p.y-h/2)):(HOME.height-h)/2;
     c.fillStyle='#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
+    if (p.homeId === 'bar') drawBarCharacters(c, game.time);
     this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),p);
     c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-85);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,p.y-85);c.restore();
     const mini=this.mini.getContext('2d'),mw=this.mini.width,mh=this.mini.height;
@@ -1452,7 +1521,17 @@ export class Renderer {
       h = this.mini.height;
     const m=mapAt(game.p);
     c.imageSmoothingEnabled=false;c.clearRect(0,0,w,h);
-    if (m.id === 'colosseum') {
+    if (m.id === 'jungle') {
+      if (!this.jungleTerrain) {
+        this.jungleTerrain = buildJungleTerrain(m.w, m.h, () => { this.jungleTerrain = null; });
+      }
+      c.drawImage(this.jungleTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'japan') {
+      if (!this.japanTerrain) {
+        this.japanTerrain = buildJapanTerrain(m.w, m.h, () => { this.japanTerrain = null; });
+      }
+      c.drawImage(this.japanTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'colosseum') {
       if (!this.colosseumTerrain) {
         this.colosseumTerrain = buildColosseumTerrain(m.w, m.h, () => { this.colosseumTerrain = null; });
       }
@@ -1465,10 +1544,20 @@ export class Renderer {
     } else if (m.id === 'north_field') {
       if (this.northTerrainSheet?.complete && this.northTerrainSheet.naturalWidth > 0) {
         c.drawImage(this.northTerrainSheet, 0, 3200, 1200, 800, 0, 0, w, h);
-      } else {
+      } else if (region.id === 'river_east') {
+      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
+      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
+    } else if (region.id === 'japan') {
+      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
+    } else {
         c.fillStyle = '#5e9649';
         c.fillRect(0, 0, w, h);
       }
+    } else if (region.id === 'river_east') {
+      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
+      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
+    } else if (region.id === 'japan') {
+      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
     } else {
       c.drawImage(this.terrain,m.x,m.y,m.w,m.h,0,0,w,h);
     }

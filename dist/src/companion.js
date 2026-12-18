@@ -2,7 +2,12 @@
 import { blocked, WORLD } from './world.js';
 
 export const ALLIES = Object.freeze([
-  ['samurai', 'samuraiAlly', 'Nữ Kiếm Sĩ']
+  ['samurai', 'samuraiAlly', 'Nữ Kiếm Sĩ'],
+  ['rebecca', 'rebeccaAlly', 'Rebecca · Đấu Sĩ'],
+  ['mino', 'minoAlly', 'Mino · Chiến Binh Búa'],
+  ['saintress', 'saintressAlly', 'Thánh Nữ'],
+  ['yamato', 'yamatoAlly', 'Yamato'],
+  ['marguerite', 'margueriteAlly', 'Marguerite · Cung Thủ']
 ]);
 
 export function companionPath() {
@@ -18,7 +23,7 @@ export function followOwner(game, ally, dt, spacing = 56) {
   const dist = Math.hypot(dx, dy);
 
   if (dist > 420) {
-    ally.x = Math.max(-745, Math.min(WORLD.width - 30, targetX));
+    ally.x = Math.max(-1950, Math.min(3092, targetX));
     ally.y = Math.max(-1660, Math.min(WORLD.height - 30, targetY));
     ally.walking = false;
     ally.running = false;
@@ -157,7 +162,233 @@ export function updateRebeccaAlly(game, dt) {
   followOwner(game, ally, dt, 62);
 }
 
+export function updateMinoAlly(game, dt) {
+  const ally = game?.minoAlly;
+  if (!ally) return;
+  if (ally.attackAnim > 0) ally.attackAnim = Math.max(0, ally.attackAnim - dt);
+  if (ally.cooldown > 0) ally.cooldown = Math.max(0, ally.cooldown - dt);
+
+  const enemies = game.enemies || [];
+  let nearest = null;
+  let bestDist = 290;
+  for (const e of enemies) {
+    if (e.dead || e.hp <= 0) continue;
+    const d = Math.hypot(e.x - ally.x, e.y - ally.y);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = e;
+    }
+  }
+
+  if (nearest) {
+    const dx = nearest.x - ally.x;
+    const dy = nearest.y - ally.y;
+    const dist = Math.hypot(dx, dy);
+    ally.facing = dx >= 0 ? 1 : -1;
+    if (dist > 60) {
+      const isFar = dist > 150;
+      const step = Math.min(dist - 50, (isFar ? 195 : 140) * dt);
+      const nx = ally.x + (dx / dist) * step;
+      const ny = ally.y + (dy / dist) * step;
+      if (!blocked(nx, ally.y)) ally.x = nx;
+      if (!blocked(ally.x, ny)) ally.y = ny;
+      ally.walking = true;
+      ally.running = isFar;
+    } else {
+      ally.walking = false;
+      ally.running = false;
+      if (ally.cooldown <= 0) {
+        ally.cooldown = 0.85;
+        ally.attackAnim = 0.42;
+        const dmg = Math.max(14, Math.round(18 + (game.p?.level || 1) * 4));
+        nearest.hp = Math.max(0, nearest.hp - dmg);
+        nearest.hit = 0.2;
+        game.effects?.push({ x: nearest.x, y: nearest.y - 30, text: `${dmg}`, color: '#ff9f6e', life: 0.8 });
+        game.vfx?.push({ type: 'slash', x: nearest.x, y: nearest.y - 20, facing: ally.facing, life: 0.25, maxLife: 0.25 });
+        if (nearest.hp <= 0) {
+          if (typeof game.rewardKill === 'function') game.rewardKill(nearest);
+          else nearest.dead = 12;
+        }
+      }
+    }
+    return;
+  }
+
+  followOwner(game, ally, dt, 64);
+}
+
+export function updateSaintressAlly(game, dt, maxHpVal = 120) {
+  const ally = game?.saintressAlly;
+  if (!ally) return;
+  if (ally.attackAnim > 0) ally.attackAnim = Math.max(0, ally.attackAnim - dt);
+  if (ally.cooldown > 0) ally.cooldown = Math.max(0, ally.cooldown - dt);
+
+  // Periodic healing aura for the player
+  ally.healTimer = (ally.healTimer || 0) + dt;
+  if (ally.healTimer >= 3.5 && game.p && game.p.hp > 0 && game.p.hp < maxHpVal) {
+    ally.healTimer = 0;
+    const heal = 22;
+    game.p.hp = Math.min(maxHpVal, game.p.hp + heal);
+    game.effects?.push({ x: game.p.x, y: game.p.y - 36, text: `+${heal} HP`, color: '#7ee69a', life: 0.9 });
+  }
+
+  const enemies = game.enemies || [];
+  let nearest = null;
+  let bestDist = 260;
+  for (const e of enemies) {
+    if (e.dead || e.hp <= 0) continue;
+    const d = Math.hypot(e.x - ally.x, e.y - ally.y);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = e;
+    }
+  }
+
+  if (nearest) {
+    const dx = nearest.x - ally.x;
+    const dy = nearest.y - ally.y;
+    const dist = Math.hypot(dx, dy);
+    ally.facing = dx >= 0 ? 1 : -1;
+    if (dist > 56) {
+      const isFar = dist > 150;
+      const step = Math.min(dist - 48, (isFar ? 195 : 138) * dt);
+      const nx = ally.x + (dx / dist) * step;
+      const ny = ally.y + (dy / dist) * step;
+      if (!blocked(nx, ally.y)) ally.x = nx;
+      if (!blocked(ally.x, ny)) ally.y = ny;
+      ally.walking = true;
+      ally.running = isFar;
+    } else {
+      ally.walking = false;
+      ally.running = false;
+      if (ally.cooldown <= 0) {
+        ally.cooldown = 0.8;
+        ally.attackAnim = 0.38;
+        const dmg = Math.max(10, Math.round(12 + (game.p?.level || 1) * 3));
+        nearest.hp = Math.max(0, nearest.hp - dmg);
+        nearest.hit = 0.2;
+        game.effects?.push({ x: nearest.x, y: nearest.y - 30, text: `${dmg}`, color: '#f3d98b', life: 0.8 });
+        game.vfx?.push({ type: 'slash', x: nearest.x, y: nearest.y - 20, facing: ally.facing, life: 0.25, maxLife: 0.25 });
+        if (nearest.hp <= 0) {
+          if (typeof game.rewardKill === 'function') game.rewardKill(nearest);
+          else nearest.dead = 12;
+        }
+      }
+    }
+    return;
+  }
+
+  followOwner(game, ally, dt, 58);
+}
+
+export function updateYamatoAlly(game, dt) {
+  const ally = game?.yamatoAlly;
+  if (!ally) return;
+  if (ally.attackAnim > 0) ally.attackAnim = Math.max(0, ally.attackAnim - dt);
+  if (ally.cooldown > 0) ally.cooldown = Math.max(0, ally.cooldown - dt);
+
+  const enemies = game.enemies || [];
+  let nearest = null;
+  let bestDist = 290;
+  for (const e of enemies) {
+    if (e.dead || e.hp <= 0) continue;
+    const d = Math.hypot(e.x - ally.x, e.y - ally.y);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = e;
+    }
+  }
+
+  if (nearest) {
+    const dx = nearest.x - ally.x;
+    const dy = nearest.y - ally.y;
+    const dist = Math.hypot(dx, dy);
+    ally.facing = dx >= 0 ? 1 : -1;
+    if (dist > 60) {
+      const isFar = dist > 150;
+      const step = Math.min(dist - 50, (isFar ? 205 : 145) * dt);
+      const nx = ally.x + (dx / dist) * step;
+      const ny = ally.y + (dy / dist) * step;
+      if (!blocked(nx, ally.y)) ally.x = nx;
+      if (!blocked(ally.x, ny)) ally.y = ny;
+      ally.walking = true;
+      ally.running = isFar;
+    } else {
+      ally.walking = false;
+      ally.running = false;
+      if (ally.cooldown <= 0) {
+        ally.cooldown = 0.8;
+        ally.attackAnim = 0.4;
+        const dmg = Math.max(16, Math.round(20 + (game.p?.level || 1) * 4));
+        nearest.hp = Math.max(0, nearest.hp - dmg);
+        nearest.hit = 0.2;
+        game.effects?.push({ x: nearest.x, y: nearest.y - 30, text: `${dmg}`, color: '#8ae8ff', life: 0.8 });
+        game.vfx?.push({ type: 'slash', x: nearest.x, y: nearest.y - 20, facing: ally.facing, life: 0.25, maxLife: 0.25 });
+        if (nearest.hp <= 0) {
+          if (typeof game.rewardKill === 'function') game.rewardKill(nearest);
+          else nearest.dead = 12;
+        }
+      }
+    }
+    return;
+  }
+
+  followOwner(game, ally, dt, 64);
+}
+
 export function updateSpearAlly() {}
 export function updateDemonAlly() {}
 export function updateRiflewoman() {}
 export function updateExtraAlly() {}
+
+// Marguerite: ranged archer ally that keeps her distance and shoots arrows.
+export function updateMargueriteAlly(game, dt) {
+  const ally = game?.margueriteAlly;
+  if (!ally) return;
+  if (ally.attackAnim > 0) ally.attackAnim = Math.max(0, ally.attackAnim - dt);
+  if (ally.cooldown > 0) ally.cooldown = Math.max(0, ally.cooldown - dt);
+
+  let nearest = null;
+  let bestDist = 320;
+  for (const e of game.enemies || []) {
+    if (e.dead || e.hp <= 0) continue;
+    const d = Math.hypot(e.x - ally.x, e.y - ally.y);
+    if (d < bestDist) { bestDist = d; nearest = e; }
+  }
+
+  if (nearest) {
+    const dx = nearest.x - ally.x;
+    const dy = nearest.y - ally.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    ally.facing = dx >= 0 ? 1 : -1;
+    let dir = 0;
+    if (dist > 240) dir = 1;
+    else if (dist < 110) dir = -1;
+    if (dir) {
+      const step = 150 * dt * dir;
+      const nx = ally.x + (dx / dist) * step;
+      const ny = ally.y + (dy / dist) * step;
+      if (!blocked(nx, ally.y)) ally.x = nx;
+      if (!blocked(ally.x, ny)) ally.y = ny;
+      ally.walking = true;
+      ally.running = dir > 0;
+    } else {
+      ally.walking = false;
+      ally.running = false;
+    }
+    if (dist <= 270 && ally.cooldown <= 0) {
+      ally.cooldown = 1.0;
+      ally.attackAnim = 0.4;
+      const dmg = Math.max(18, Math.round(22 + (game.p?.level || 1) * 4));
+      nearest.hp = Math.max(0, nearest.hp - dmg);
+      nearest.hit = 0.2;
+      game.effects?.push({ x: nearest.x, y: nearest.y - 30, text: `${dmg}`, color: '#ffd77a', life: 0.8 });
+      if (nearest.hp <= 0) {
+        if (typeof game.rewardKill === 'function') game.rewardKill(nearest);
+        else nearest.dead = 12;
+      }
+    }
+    return;
+  }
+  followOwner(game, ally, dt, 60);
+}

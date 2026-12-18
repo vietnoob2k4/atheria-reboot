@@ -1,6 +1,8 @@
 // Village map world definition using assets/tilemap/map/village/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
 import { CITY_COLLIDERS } from './city-art.js';
 import { COLOSSEUM_COLLIDERS } from './colosseum-art.js';
+import { JAPAN_COLLIDERS } from './japan-art.js';
+import { JUNGLE_COLLIDERS } from './jungle-art.js';
 export const WORLD = Object.freeze({
   width: 1920,
   height: 1080,
@@ -11,9 +13,14 @@ export const SAMURAI_ARENA = Object.freeze({ x: 0, y: 0, radius: 0 });
 export const OGRE_CAMP = Object.freeze({ x: 0, y: 0, radius: 0, boss: { x: 0, y: 0 }, fires: [], rocks: [] });
 export const NPCS = Object.freeze([
   { id: 'chief', name: 'Trưởng làng Hyouri', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 602, color: '#e26c48' },
-  { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 935, y: 735, color: '#e5924a' },
+  { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 2520, y: 470, color: '#e5924a' },
+  { id: 'twintail_ninja', name: 'Nữ Ninja', role: 'Đi bên cạnh Nữ Kiếm Sĩ', x: 2575, y: 474, facing: -1, color: '#c965b3' },
   { id: 'blacksmith', name: 'Thợ rèn', role: 'Lò rèn · Nhấn E mua vũ khí', x: 535, y: 992, color: '#d47a44' },
-  { id: 'rebecca', name: 'Rebecca · Đấu Sĩ', role: 'Cửa Đấu Trường · Nhấn E tương tác', x: 305, y: -1170, facing: -1, color: '#d4a348' }
+  { id: 'rebecca', name: 'Rebecca · Đấu Sĩ', role: 'Cửa Đấu Trường · Nhấn E tương tác', x: 305, y: -1170, facing: -1, color: '#d4a348' },
+  { id: 'mino', name: 'Mino · Chiến Binh Búa', role: 'Cánh Đồng Phía Bắc · Nhấn E mời đi cùng', x: 760, y: -320, color: '#c47b4a' },
+  { id: 'marguerite', name: 'Marguerite · Cung Thủ', role: 'Rừng Rậm · Nhấn E mời đi cùng', x: -1500, y: -1170, facing: 1, color: '#e2b95a' },
+  { id: 'saintress', name: 'Thánh Nữ', role: 'Thành Phố Ánh Dương · Nhấn E tương tác', x: 1320, y: -1450, color: '#f3d98b' },
+  { id: 'yamato', name: 'Yamato', role: 'Đầu Thị Trấn Hoa Anh Đào · Nhấn E tương tác', x: 2050, y: 540, facing: -1, color: '#6fc3d0' }
 ]);
 export const WAYPOINTS = Object.freeze([]);
 export const KASSY_GATE_Y = -9999;
@@ -121,6 +128,13 @@ export function arenaBlocked(x, y) {
 }
 
 export function blocked(x, y) {
+  if (y < -800 && x < -780) {
+    if (x < -1950 || x > -770 || y < -1660 || y > -835) return true;
+    for (const [cx, cy, cw, ch] of JUNGLE_COLLIDERS) {
+      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
+    }
+    return false;
+  }
   if (y < -800 && x < 420) {
     if (x < -745 || x > 392 || y < -1660 || y > -835) return true;
     for (const [cx, cy, cw, ch] of COLOSSEUM_COLLIDERS) {
@@ -137,6 +151,13 @@ export function blocked(x, y) {
   }
   if (y < 0) {
     return x < 448 || x > 1592 || y < -762 || y > -28;
+  }
+  if (y >= 0 && x >= 1920) {
+    if (x < 1948 || x > 3092 || y < 38 || y > WORLD.height - 28) return true;
+    for (const [cx, cy, cw, ch] of JAPAN_COLLIDERS) {
+      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
+    }
+    return false;
   }
   if (x < 28 || x > WORLD.width - 28 || y < 38 || y > WORLD.height - 28) return true;
 

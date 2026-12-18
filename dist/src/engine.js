@@ -1,12 +1,12 @@
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
-import { HOME, homeBlocked, homePortal } from './home.js';
+import { HOME, homeBlocked, homePortal, BAR_PORTAL } from './home.js';
 import { GEAR, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
 import { PETS, normalizePets, updatePet } from './pets.js';
 import { WEAPONS, equippedWeapon, weaponId, ownedWeapons, normalizeEquipment, attackDamage, WORLD_UNITS_PER_METRE } from './weapons.js';
-import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly } from './companion.js';
+import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly, updateMinoAlly, updateSaintressAlly, updateYamatoAlly, updateMargueriteAlly } from './companion.js';
 import { frostPlan, frostImpact as applyFrostImpact, bossPlan, ogreImpact as applyOgreImpact, ogrePlan, samuraiPlan } from './boss-ai.js';
 import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, arenaBlocked, blocked, makeEnemies, KASSY_GATE_Y } from './world.js';
 import { makeGuards, updateGuards } from './guards.js';
@@ -49,6 +49,10 @@ export function freshPlayer() {
     healer: false,
     samuraiAlly: false,
     rebeccaAlly: false,
+    minoAlly: false,
+    saintressAlly: false,
+    yamatoAlly: false,
+    margueriteAlly: false,
     rifleAlly:false,
     spearAlly: false,
     demonAlly: false,
@@ -92,6 +96,10 @@ export function readSave(storage) {
     p.healer = s.player.healer === true;
     p.samuraiAlly = s.player.samuraiAlly === true;
     p.rebeccaAlly = s.player.rebeccaAlly === true;
+    p.minoAlly = s.player.minoAlly === true;
+    p.saintressAlly = s.player.saintressAlly === true;
+    p.yamatoAlly = s.player.yamatoAlly === true;
+    p.margueriteAlly = s.player.margueriteAlly === true;
     p.rifleAlly=s.player.rifleAlly===true;
     p.spearAlly = s.player.spearAlly === true;
     p.demonAlly = s.player.demonAlly === true;
@@ -159,6 +167,10 @@ export class Game {
     this.companion = player.companion ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.samuraiAlly = player.samuraiAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.rebeccaAlly = player.rebeccaAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
+    this.minoAlly = player.minoAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
+    this.saintressAlly = player.saintressAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0, healTimer:0} : null;
+    this.yamatoAlly = player.yamatoAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
+    this.margueriteAlly = player.margueriteAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.rifleAlly=player.rifleAlly?{x:player.x,y:player.y,facing:player.facing||1,cooldown:0}:null;
     this.spearAlly = player.spearAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.demonAlly = player.demonAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
@@ -537,7 +549,101 @@ export class Game {
     if(this.p.rebeccaAlly) {this.emit('toast','Rebecca đã là đồng đội của bạn.');return false;}
     this.p.rebeccaAlly=true;
     this.rebeccaAlly={x:npc.x,y:npc.y,facing:-1,cooldown:0};
-    this.emit('toast','Rebecca đã đồng hành cùng bạn!');
+    this.emit('toast','Rebecca đã tham gia đồng hành cùng bạn!');
+    return true;
+  }
+  inviteMino() {
+    const npc=NPCS.find(n=>n.id==='mino');
+    if(!npc || !this.nearNpc('mino','Mino')) return false;
+    if(this.p.minoAlly) {this.emit('toast','Mino đã là đồng đội của bạn.');return false;}
+    this.p.minoAlly=true;
+    this.minoAlly={x:npc.x,y:npc.y,facing:1,cooldown:0};
+    this.emit('toast','Mino đã tham gia đồng hành cùng bạn!');
+    return true;
+  }
+  claimSaintressPotion() {
+    const npc=NPCS.find(n=>n.id==='saintress');
+    if(!npc || !this.nearNpc('saintress','Thánh Nữ')) return false;
+    if (this.saintressPotionCd > 0) {
+      this.emit('toast', `Hãy chờ ${Math.ceil(this.saintressPotionCd)}s để nhận thêm bình máu.`);
+      return false;
+    }
+    this.p.potions = (this.p.potions || 0) + 2;
+    this.saintressPotionCd = 30;
+    this.emit('toast', 'Thánh Nữ đã tặng bạn +2 bình máu!');
+    return true;
+  }
+  inviteSaintress() {
+    const npc=NPCS.find(n=>n.id==='saintress');
+    if(!npc || !this.nearNpc('saintress','Thánh Nữ')) return false;
+    if(this.p.saintressAlly) {this.emit('toast','Thánh Nữ đã là đồng đội của bạn.');return false;}
+    this.p.saintressAlly=true;
+    this.saintressAlly={x:npc.x,y:npc.y,facing:1,cooldown:0,healTimer:0};
+    this.emit('toast','Thánh Nữ đã đồng hành! Cô ấy sẽ chiến đấu và trị thương cho bạn.');
+    return true;
+  }
+  inviteMarguerite() {
+    const npc=NPCS.find(n=>n.id==='marguerite');
+    if(!npc || !this.nearNpc('marguerite','Marguerite')) return false;
+    if(this.p.margueriteAlly) {this.emit('toast','Marguerite đã là đồng đội của bạn.');return false;}
+    this.p.margueriteAlly=true;
+    this.margueriteAlly={x:npc.x,y:npc.y,facing:1,cooldown:0};
+    this.emit('toast','Marguerite đã đồng hành! Cô ấy sẽ bắn cung hỗ trợ từ xa.');
+    return true;
+  }
+  inviteYamato() {
+    const npc=NPCS.find(n=>n.id==='yamato');
+    if(!npc || !this.nearNpc('yamato','Yamato')) return false;
+    if(this.p.yamatoAlly) {this.emit('toast','Yamato đã là đồng đội của bạn.');return false;}
+    this.p.yamatoAlly=true;
+    this.yamatoAlly={x:npc.x,y:npc.y,facing:-1,cooldown:0};
+    this.emit('toast','Yamato đã tham gia đồng hành cùng bạn!');
+    return true;
+  }
+  startYamatoSpar() {
+    const npc=NPCS.find(n=>n.id==='yamato');
+    if(!npc || !this.nearNpc('yamato','Yamato')) return false;
+    this.p.x = 2180;
+    this.p.y = 540;
+    this.p.facing = 1;
+    this.target = null;
+    let spar = this.enemies.find(e => e.id === 'yamato-spar');
+    if (!spar) {
+      spar = {
+        id: 'yamato-spar',
+        type: 'yamato_spar',
+        name: 'Yamato (Thách đấu)',
+        x: 2380,
+        y: 540,
+        homeX: 2280,
+        homeY: 540,
+        hp: 260,
+        maxHp: 260,
+        attack: 18,
+        gold: 60,
+        xpReward: 90,
+        facing: -1,
+        phase: 0,
+        cooldown: 0,
+        hit: 0,
+        dead: false,
+        respawn: 0,
+        spar: true
+      };
+      this.enemies.push(spar);
+    } else {
+      Object.assign(spar, {
+        x: 2380,
+        y: 540,
+        hp: spar.maxHp,
+        cooldown: 0,
+        hit: 0,
+        dead: false,
+        respawn: 0
+      });
+    }
+    this.combatTargetId = spar.id;
+    this.emit('toast', 'Trận thách đấu với Yamato bắt đầu!');
     return true;
   }
   startRebeccaSpar() {
@@ -743,7 +849,7 @@ export class Game {
   isBlocked(x,y) {
     if (this.p.scene !== 'home' && this.p.scene !== 'arena' && y >= KASSY_GATE_Y && this.p.y < KASSY_GATE_Y && this.p.level < 40) return true;
     if((this.p.scene||'world')==='world' && !sameMap(this.p,{x,y})) return true;
-    return this.p.scene==='arena'?arenaBlocked(x,y):this.p.scene==='home'?homeBlocked(x,y):blocked(x,y);
+    return this.p.scene==='arena'?arenaBlocked(x,y):this.p.scene==='home'?homeBlocked(x,y,this.p.homeId):blocked(x,y);
   }
   pvpStrike(type, opponentGame) {
     if (this.p.scene !== 'arena' || opponentGame?.p.scene !== 'arena') return false;
@@ -765,14 +871,15 @@ export class Game {
   }
   changeHome(enter,homeId='player') {
     if(enter && (this.p.scene||'world')!=='world') return false;
-    if((this.p.scene==='home')===enter || homePortal(this.p)?.id!==(enter?(homeId==='yuna'?'yuna-home-entry':'home-entry'):'home-exit')) return false;
+    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='yuna' ? 'yuna-home-entry' : 'home-entry') : 'home-exit';
+    if((this.p.scene==='home')===enter || homePortal(this.p)?.id!==expectedPortal) return false;
     if(enter && this.p.mounted) this.toggleMount();
-    const destination=this.p.homeId==='yuna'?YUNA_CABIN.outside:HOME.outside;
+    const destination=this.p.homeId==='bar'?BAR_PORTAL.outside:this.p.homeId==='yuna'?YUNA_CABIN.outside:HOME.outside;
     this.p.scene=enter?'home':'world';this.p.homeId=enter?homeId:null;Object.assign(this.p,enter?HOME.spawn:destination);
     this.keys.clear();this.analog=null;this.target=null;this.combatTargetId=null;
     this.orbitSaws=null;this.vfx=[];this.effects=[];this.attackAnim=0;
-    for(const ally of [this.companion,this.healer,this.samuraiAlly,this.spearAlly,this.demonAlly,this.rifleAlly,this.petFollower]) if(ally) {ally.x=this.p.x;ally.y=this.p.y;ally.path=[];}
-    this.emit('toast',enter?(homeId==='yuna'?'Bạn đã vào nhà của Yuna.':'Chào mừng về nhà!'):'Bạn đã ra khỏi nhà.');return true;
+    for(const ally of [this.companion,this.healer,this.samuraiAlly,this.rebeccaAlly,this.minoAlly,this.saintressAlly,this.yamatoAlly,this.margueriteAlly,this.spearAlly,this.demonAlly,this.rifleAlly,this.petFollower]) if(ally) {ally.x=this.p.x;ally.y=this.p.y;ally.path=[];}
+    this.emit('toast',enter?(homeId==='bar'?'Bạn đã vào Quán Bar.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
   }
   nearestNPC() {
     const portal=homePortal(this.p);if(portal) return portal;
@@ -870,6 +977,11 @@ export class Game {
     updateHealer(this,dt,maxHp(p));
     updateSamuraiAlly(this,dt);
     updateRebeccaAlly(this,dt);
+    if (this.saintressPotionCd > 0) this.saintressPotionCd = Math.max(0, this.saintressPotionCd - dt);
+    updateMinoAlly(this,dt);
+    updateSaintressAlly(this,dt,maxHp(p));
+    updateYamatoAlly(this,dt);
+    updateMargueriteAlly(this,dt);
     updateSpearAlly(this,dt);
     updateDemonAlly(this,dt);
     updateExtraAlly(this,dt);

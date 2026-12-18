@@ -5,9 +5,11 @@ export const MAPS = Object.freeze([
   { id: 'forest_west', name: 'Rừng Tây · Nhà Của Bạn', x: 0, y: 0, w: 420, h: WORLD.height },
   { id: 'village', name: 'Ngôi Làng', x: 420, y: 0, w: 820, h: WORLD.height },
   { id: 'river_east', name: 'Bờ Đông · Cối Xay Gió', x: 1240, y: 0, w: WORLD.width - 1240, h: WORLD.height },
+  { id: 'japan', name: 'Thị Trấn Hoa Anh Đào', x: 1920, y: 0, w: 1200, h: WORLD.height },
   { id: 'north_field', name: 'Cánh Đồng Phía Bắc', x: 420, y: -800, w: 1200, h: 800 },
   { id: 'city', name: 'Thành Phố Ánh Dương', x: 420, y: -1700, w: 1200, h: 900 },
-  { id: 'colosseum', name: 'Đấu Trường', x: -780, y: -1700, w: 1200, h: 900 }
+  { id: 'colosseum', name: 'Đấu Trường', x: -780, y: -1700, w: 1200, h: 900 },
+  { id: 'jungle', name: 'Rừng Rậm', x: -1980, y: -1700, w: 1200, h: 900 }
 ]);
 
 export function mapAt(p) {
@@ -68,11 +70,23 @@ export function northPassage(p, dy = 0) {
 
 export function eastPassage(p, dx = 0) {
   if (!p) return null;
+  if (p.y < -800 && p.x >= -780 && p.x < 420 && dx < 0 && p.x <= -712 && p.y >= -1265 && p.y <= -1075) {
+    return { point: { x: -815, y: -1170 }, name: 'Rừng Rậm' };
+  }
+  if (p.y < -800 && p.x < -780 && dx > 0 && p.x >= -815 && p.y >= -1265 && p.y <= -1075) {
+    return { point: { x: -705, y: -1170 }, name: 'Đấu Trường' };
+  }
   if (p.y < -800 && p.x >= 420 && dx < 0 && p.x <= 462 && p.y >= -1265 && p.y <= -1075) {
     return { point: { x: 345, y: -1170 }, name: 'Đấu Trường' };
   }
   if (p.y < -800 && p.x < 420 && dx > 0 && p.x >= 378 && p.y >= -1265 && p.y <= -1075) {
     return { point: { x: 485, y: -1170 }, name: 'Thành Phố Ánh Dương' };
+  }
+  if (p.y >= 0 && p.x >= 1240 && p.x < 1920 && dx > 0 && p.x >= 1882 && p.y >= 420 && p.y <= 660) {
+    return { point: { x: 1985, y: 540 }, name: 'Thị Trấn Hoa Anh Đào' };
+  }
+  if (p.y >= 0 && p.x >= 1920 && dx < 0 && p.x <= 1962 && p.y >= 420 && p.y <= 660) {
+    return { point: { x: 1855, y: 540 }, name: 'Bờ Đông · Cối Xay Gió' };
   }
   return null;
 }

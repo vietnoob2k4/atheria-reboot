@@ -1,3 +1,10 @@
+import { BAR_FURNITURE } from './bar-art.js';
+
+export const BAR_PORTAL = Object.freeze({
+  door: { x: 1498, y: -1195 },
+  outside: { x: 1498, y: -1180 }
+});
+
 // Hero's house interior & portal logic (far-west forest home)
 export const HOME = Object.freeze({
   width: 800,
@@ -22,9 +29,10 @@ export const HOME = Object.freeze({
 
 export const VILLAGE_HOUSES = Object.freeze([]);
 
-export function homeBlocked(x, y) {
+export function homeBlocked(x, y, homeId = 'player') {
   if (x < 56 || x > HOME.width - 56 || y < 115 || y > HOME.height - 42) return true;
-  for (const f of HOME.furniture) {
+  const items = homeId === 'bar' ? BAR_FURNITURE : HOME.furniture;
+  for (const f of items) {
     if (x >= f.x - 14 && x <= f.x + f.w + 14 && y >= f.y - 10 && y <= f.y + f.h + 12) return true;
   }
   return false;
@@ -34,9 +42,19 @@ export function homePortal(p) {
   if (!p) return null;
   if (p.scene === 'home') {
     if (Math.hypot(p.x - HOME.exit.x, p.y - HOME.exit.y) <= 72) {
-      return { id: 'home-exit', name: 'Ra khỏi nhà', role: 'Nhấn E để ra khu rừng', portal: true, x: HOME.exit.x, y: HOME.exit.y };
+      return {
+        id: 'home-exit',
+        name: p.homeId === 'bar' ? 'Ra khỏi quán bar' : 'Ra khỏi nhà',
+        role: p.homeId === 'bar' ? 'Nhấn E để ra Thành Phố' : 'Nhấn E để ra khu rừng',
+        portal: true,
+        x: HOME.exit.x,
+        y: HOME.exit.y
+      };
     }
     return null;
+  }
+  if (Math.hypot(p.x - BAR_PORTAL.door.x, p.y - BAR_PORTAL.door.y) <= 76) {
+    return { id: 'bar-entry', name: 'Quán Bar', role: 'Nhấn E để vào quán bar', portal: true, x: BAR_PORTAL.door.x, y: BAR_PORTAL.door.y };
   }
   if (Math.hypot(p.x - HOME.door.x, p.y - HOME.door.y) <= 76) {
     return { id: 'home-entry', name: 'Nhà của bạn', role: 'Nhấn E để vào nhà', portal: true, x: HOME.door.x, y: HOME.door.y };
