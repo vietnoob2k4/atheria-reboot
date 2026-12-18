@@ -196,7 +196,7 @@ const localAction = game.action.bind(game),
   localSave = game.save.bind(game);
 let nextAutoAttack=0, heldAttack=false;
 game.action = type => {
-  if(type==='attack' && !game.paused && game.nearestNPC() && !game.combatTarget()) return game.interact();
+  if(type==='attack' && !game.paused && (game.nearestNPC() || game.nearestWaypoint()) && !game.combatTarget()) return game.interact();
   if(game.paused || (type==='attack' && performance.now()<nextAutoAttack)) return;
   const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;
   let target=game.combatTarget();
@@ -465,9 +465,13 @@ function decorateNpcDrawer(id) {
 }
 function waypointPanel() {
   const unlocked = game.p.waypoints || ['village'];
-  open(`<div class="eyebrow">ĐIỂM DỊCH CHUYỂN</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>Chạm vào các Trụ Dịch Chuyển trên bản đồ để mở khóa, sau đó dịch chuyển nhanh giữa các vùng đất.</p><div class="items">${WAYPOINTS.map(w => {
+  const canTravel = (game.p.scene || 'world') === 'world' && !game.p.duel;
+  const hint = canTravel
+    ? 'Đến gần trụ dịch chuyển để mở khóa điểm đến.'
+    : 'Chỉ có thể dịch chuyển khi ở ngoài trời và không trong trận đấu.';
+  open(`<div class="eyebrow">ĐIỂM DỊCH CHUYỂN</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>${hint}</p><div class="items">${WAYPOINTS.map(w => {
     const ok = unlocked.includes(w.id);
-    return `<div class="item"><b>${w.name}</b><button class="primary" data-wp="${w.id}" ${ok ? '' : 'disabled'}>${ok ? 'Dịch chuyển' : 'Chưa mở khóa'}</button></div>`;
+    return `<div class="item"><b>${w.name}</b><button class="primary" data-wp="${w.id}" ${ok && canTravel ? '' : 'disabled'}>${ok ? 'Dịch chuyển' : 'Chưa mở khóa'}</button></div>`;
   }).join('')}</div>`);
   content.querySelectorAll('[data-wp]').forEach(b => b.onclick = async () => {
     if (network.managed) await network.send('teleport', { id: b.dataset.wp });
@@ -1022,12 +1026,14 @@ function sync() {
     button.setAttribute('aria-disabled', String(!!noMana || !!wrongWeapon || game.cool[k] > .05));
   }
   const npc = game.nearestNPC();
-  const interacting=!!npc && !game.combatTarget();
+  const waypoint = npc ? null : game.nearestWaypoint();
+  const interaction = npc ? (npc.portal ? npc.name : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
+  const interacting=!!interaction && !game.combatTarget();
   primaryAttack.querySelector('.action-icon').textContent=interacting?'?':'⚔';
   primaryAttack.querySelector('small').textContent=interacting?'Tương tác':equippedWeapon(p).auto?'Giữ để đánh':'Tấn công';
-  primaryAttack.setAttribute('aria-label',interacting?(npc.portal?npc.name:`Nói chuyện với ${npc.name}`):'Tấn công');
-  $('interact-hint').style.display = npc ? 'block' : 'none';
-  $('interact-hint').textContent = npc ? `[E] ${npc.portal?npc.name:`Nói chuyện với ${npc.name}`}` : '';
+  primaryAttack.setAttribute('aria-label',interacting?interaction:'Tấn công');
+  $('interact-hint').style.display = interaction ? 'block' : 'none';
+  $('interact-hint').textContent = interaction ? `[E] ${interaction}` : '';
 }
 $('go-home').onclick=()=>{const point=game.p.scene==='home'?HOME.exit:HOME.outside;navigate(point.x,point.y,game.p.scene==='home'?'Đến cửa và nhấn E để ra ngoài.':'Đang về nhà. Đến cửa và nhấn E để vào.');};
 function navigate(x, y, message) {
@@ -1157,7 +1163,7 @@ for(const button of [document.querySelector('[data-action="attack"]'),$('touch-a
 }
 $('touch-attack').onclick = () => {
   const npc = game.nearestNPC();
-  if (npc) game.interact();else game.action('attack');
+  if (npc || game.nearestWaypoint()) game.interact();else game.action('attack');
 };
 $('chat-form').onsubmit = e => {
   e.preventDefault();

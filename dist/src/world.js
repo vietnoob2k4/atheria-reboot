@@ -27,7 +27,17 @@ export const NPCS = Object.freeze([
   { id: 'perona', name: 'Perona', role: 'Góc phố phía đông · Nhấn E trò chuyện', x: 1378, y: -1115, facing: -1, color: '#db86ba' },
   { id: 'yamato', name: 'Yamato', role: 'Đầu Thị Trấn Hoa Anh Đào · Nhấn E tương tác', x: 2050, y: 540, facing: -1, color: '#6fc3d0' }
 ]);
-export const WAYPOINTS = Object.freeze([]);
+export const WAYPOINTS = Object.freeze([
+  { id: 'village', name: 'Ngôi Làng', ...WORLD.spawn },
+  { id: 'forest_west', name: 'Rừng Tây', x: -350, y: 715 },
+  { id: 'river_east', name: 'Bờ Đông', x: 1730, y: 540 },
+  { id: 'japan', name: 'Thị Trấn Hoa Anh Đào', x: 1985, y: 540 },
+  { id: 'japan_boss', name: 'Đền Rối Samurai', x: 3185, y: 540 },
+  { id: 'north_field', name: 'Cánh Đồng Phía Bắc', x: 1020, y: -420 },
+  { id: 'city', name: 'Thành Phố Ánh Dương', x: 1020, y: -865 },
+  { id: 'colosseum', name: 'Đấu Trường', x: 345, y: -1170 },
+  { id: 'jungle', name: 'Rừng Rậm', x: -815, y: -1170 }
+]);
 export const KASSY_GATE_Y = -9999;
 export function npcPosition(n) {
   return n || null;

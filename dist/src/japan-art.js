@@ -171,51 +171,51 @@ export function buildJapanBossTerrain(w = 1200, h = 1080, onReady) {
   const c = cv.getContext('2d');
   c.imageSmoothingEnabled = false;
 
-  if (!sheet) {
-    c.fillStyle = '#2d243b';
-    c.fillRect(0, 0, w, h);
-    return cv;
-  }
-
-  const draw = (key, dx, dy, dw, dh) => {
-    const [sx, sy, sw, sh] = JAPAN_SPRITES[key];
-    c.drawImage(sheet, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
-  };
-
-  // Grass & dark twilight tint for sacred boss grounds
-  const tile = 72;
-  for (let y = 0; y < h; y += tile) {
-    for (let x = 0; x < w; x += tile) {
-      draw(((x / tile + y / tile) % 2 === 0) ? 'grassPinkB' : 'grassPinkA', x, y, tile, tile);
+  // Twilight sacred-grove ground
+  c.fillStyle = '#3f364f';
+  c.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 12) {
+    for (let x = 0; x < w; x += 13) {
+      const pattern = (x * 37 + y * 73 + x * y) % 101;
+      if (pattern > 34) continue;
+      c.fillStyle = pattern < 10 ? '#6e567d' : pattern < 22 ? '#544668' : '#352d44';
+      c.fillRect(x + pattern % 7, y + pattern % 5, 2 + pattern % 4, 2);
     }
   }
-  c.fillStyle = 'rgba(26, 16, 44, 0.36)';
-  c.fillRect(0, 0, w, h);
 
   // Stone path from west Torii entrance to central sacred boss courtyard
-  for (let x = 0; x < 640; x += 64) {
-    draw('cobble', x, 505, 64, 64);
-    draw('cobble', x, 569, 64, 64);
-  }
-  for (let y = 300; y < 780; y += 64) {
-    for (let x = 350; x < 860; x += 64) {
-      draw('cobble', x, y, 64, 64);
+  const paving = [[0, 500, 640, 136], [350, 300, 510, 480]];
+  for (const [x, y, width, height] of paving) {
+    c.fillStyle = '#4e465c';
+    c.fillRect(x, y, width, height);
+    for (let row = 0; row < height; row += 19) {
+      for (let col = 0; col < width; col += 31) {
+        c.fillStyle = ['#685e78', '#736885', '#5b526a'][(row / 19 + col / 31) % 3];
+        c.fillRect(x + col, y + row, Math.min(30, width - col), Math.min(18, height - row));
+      }
     }
   }
 
   // Glowing arcane boss summoning circle in the center (local 600, 540)
   c.save();
-  c.strokeStyle = 'rgba(176, 118, 255, 0.72)';
+  c.strokeStyle = 'rgba(176, 118, 255, 0.78)';
   c.lineWidth = 4;
   c.beginPath();
   c.arc(600, 540, 175, 0, Math.PI * 2);
   c.stroke();
-  c.strokeStyle = 'rgba(255, 160, 210, 0.55)';
+  c.strokeStyle = 'rgba(255, 160, 210, 0.6)';
   c.lineWidth = 2;
   c.beginPath();
   c.arc(600, 540, 138, 0, Math.PI * 2);
   c.stroke();
   c.restore();
+
+  if (!sheet) return cv;
+
+  const draw = (key, dx, dy, dw, dh) => {
+    const [sx, sy, sw, sh] = JAPAN_SPRITES[key];
+    c.drawImage(sheet, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+  };
 
   // Grand Torii gate at west entrance & shrine/castle backdrop
   draw('torii', 120, 440, 150, 125);

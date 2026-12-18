@@ -24,6 +24,7 @@ export const SKILLS = Object.freeze({
   ninjitsuTornado: Object.freeze({
     id: 'ninjitsuTornado',
     key: '3',
+    icon: '🌪',
     name: 'Lốc Xoáy Ninjitsu',
     mp: 20,
     cooldown: 4,
@@ -497,10 +498,14 @@ export class Game {
     return true;
   }
   nearestWaypoint() {
-    if (this.p.scene !== 'world' && this.p.scene !== undefined) return null;
+    if ((this.p.scene || 'world') !== 'world' || this.p.duel) return null;
     return WAYPOINTS.find(w => Math.hypot(w.x - this.p.x, w.y - this.p.y) < 85) || null;
   }
   teleportTo(id) {
+    if ((this.p.scene || 'world') !== 'world' || this.p.duel) {
+      this.emit('toast', 'Chỉ có thể dịch chuyển khi ở ngoài trời và không trong trận đấu.');
+      return false;
+    }
     const wp = WAYPOINTS.find(w => w.id === id);
     if (!wp) return false;
     if (!(this.p.waypoints || ['village']).includes(id)) {
@@ -509,7 +514,6 @@ export class Game {
     }
     this.p.scene = 'world';
     this.arriveAtMap({ x: wp.x, y: wp.y + 18 }, wp.name);
-    this.emit('toast', `Đã dịch chuyển tới ${wp.name}!`);
     return true;
   }
   recruitExtraAlly(id) {
@@ -1082,14 +1086,13 @@ export class Game {
       }
       if (!this.isBlocked(x, p.y)) p.x = x;
       if (!this.isBlocked(p.x, y)) p.y = y;
-      if ((p.scene || 'world') === 'world') {
-        p.waypoints ??= ['village'];
-        for (const wp of WAYPOINTS) {
-          if (!p.waypoints.includes(wp.id) && Math.hypot(wp.x - p.x, wp.y - p.y) < 90) {
-            p.waypoints.push(wp.id);
-            this.emit('toast', `Đã mở khóa Điểm Dịch Chuyển: ${wp.name}!`);
-          }
-        }
+    }
+    const waypoint = this.nearestWaypoint();
+    if (waypoint) {
+      p.waypoints ??= ['village'];
+      if (!p.waypoints.includes(waypoint.id)) {
+        p.waypoints.push(waypoint.id);
+        this.emit('toast', `Đã mở khóa Điểm Dịch Chuyển: ${waypoint.name}!`);
       }
     }
     if(p.scene==='home') {
@@ -1214,7 +1217,7 @@ export class Game {
         tx = p.x;
         ty = p.y;
       }
-      if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath'].includes(e.type)?(distance<380?{tx:p.x,ty:p.y}:{tx:e.homeX,ty:e.homeY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='ogre'?ogrePlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
+      if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath','samurai_puppet'].includes(e.type)?(distance<420?{tx:p.x,ty:p.y}:{tx:e.homeX,ty:e.homeY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='ogre'?ogrePlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
       if (['kassyBoss','kraken','mahoraga','sukuna','goliath','dragon','ogre','samurai','frostKing'].includes(e.type)) e.facing = p.x >= e.x ? 1 : -1;
       const d = Math.hypot(tx - e.x, ty - e.y);
       if (d > 20) {
