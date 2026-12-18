@@ -165,7 +165,7 @@ export function createGameServer({store, env=process.env}) {
   function transact(s,action,data={}) {
     if(typeof action!=='string') throw new PublicError(400,'Kỹ năng không hợp lệ.');
     const g=s.game,p=g.p;
-    if(['enter-home','enter-yuna-home','enter-bar','enter-prison','exit-home'].includes(action)) {if(!s.duel)g.changeHome(action!=='exit-home',action==='enter-bar'?'bar':action==='enter-prison'?'prison':action==='enter-yuna-home'?'yuna':'player');return;}
+    if(['enter-home','enter-yuna-home','enter-bar','enter-prison','enter-dojo','exit-home'].includes(action)) {if(!s.duel)g.changeHome(action!=='exit-home',action==='enter-bar'?'bar':action==='enter-prison'?'prison':action==='enter-dojo'?'dojo':action==='enter-yuna-home'?'yuna':'player');return;}
     if(action==='dev-cheats') {
       if(!devCheatsAllowed) throw new PublicError(403,'Chế độ phát triển đã bị tắt trên máy chủ này.');
       g.setDevCheats(!g.devCheats);return;
@@ -209,7 +209,10 @@ export function createGameServer({store, env=process.env}) {
     if(action==='claim-saintress-potion') {g.claimSaintressPotion();return;}
     if(action==='invite-yamato') {g.inviteYamato();return;}
     if(action==='invite-marguerite') {g.inviteMarguerite();return;}
+    if(action==='invite-a2') {g.inviteA2();return;}
+    if(action==='invite-2b') {g.invite2B();return;}
     if(action==='spar-yamato') {g.startYamatoSpar();return;}
+    if(action==='dojo-spar') {g.startDojoSpar(data.fighter);return;}
     if(action==='spar-rebecca') {g.startRebeccaSpar();return;}
     if(action==='duel-invite') {
       if(s.mode==='solo') {g.emit('toast','Vào phòng online để thách đấu.');return;}

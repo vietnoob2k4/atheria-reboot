@@ -1,12 +1,13 @@
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
-import { HOME, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL } from './home.js';
+import { HOME, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { DOJO_FIGHTERS } from './dojo-art.js';
 import { GEAR, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
 import { PETS, normalizePets, updatePet } from './pets.js';
 import { WEAPONS, equippedWeapon, weaponId, ownedWeapons, normalizeEquipment, attackDamage, WORLD_UNITS_PER_METRE } from './weapons.js';
-import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly, updateMinoAlly, updateSaintressAlly, updateYamatoAlly, updateMargueriteAlly } from './companion.js';
+import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly, updateMinoAlly, updateSaintressAlly, updateYamatoAlly, updateMargueriteAlly, updateA2Ally, update2BAlly } from './companion.js';
 import { frostPlan, frostImpact as applyFrostImpact, bossPlan, ogreImpact as applyOgreImpact, ogrePlan, samuraiPlan } from './boss-ai.js';
 import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, arenaBlocked, blocked, makeEnemies, KASSY_GATE_Y, COLOSSEUM_DUEL, duelBlocked } from './world.js';
 import { makeGuards, updateGuards } from './guards.js';
@@ -53,6 +54,8 @@ export function freshPlayer() {
     saintressAlly: false,
     yamatoAlly: false,
     margueriteAlly: false,
+    a2Ally: false,
+    b2Ally: false,
     rifleAlly:false,
     spearAlly: false,
     demonAlly: false,
@@ -100,6 +103,8 @@ export function readSave(storage) {
     p.saintressAlly = s.player.saintressAlly === true;
     p.yamatoAlly = s.player.yamatoAlly === true || s.player.extraAlly === 'yamato';
     p.margueriteAlly = s.player.margueriteAlly === true;
+    p.a2Ally = s.player.a2Ally === true;
+    p.b2Ally = s.player.b2Ally === true;
     p.rifleAlly=s.player.rifleAlly===true;
     p.spearAlly = s.player.spearAlly === true;
     p.demonAlly = s.player.demonAlly === true;
@@ -171,6 +176,8 @@ export class Game {
     this.saintressAlly = player.saintressAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0, healTimer:0} : null;
     this.yamatoAlly = player.yamatoAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.margueriteAlly = player.margueriteAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
+    this.a2Ally = player.a2Ally ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
+    this.b2Ally = player.b2Ally ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.rifleAlly=player.rifleAlly?{x:player.x,y:player.y,facing:player.facing||1,cooldown:0}:null;
     this.spearAlly = player.spearAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.demonAlly = player.demonAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
@@ -231,7 +238,7 @@ export class Game {
     }
   }
   combatTarget() {
-    if(this.p.scene==='home') return null;
+    if(this.p.scene==='home') return this.p.homeId==='dojo' && this.dojoFighter && !this.dojoFighter.dead ? this.dojoFighter : null;
     return this.enemies.find(e=>sameMap(this.p,e) && e.id===this.combatTargetId && !e.dead && e.hp>0 && Math.hypot(e.x-this.p.x,e.y-this.p.y)<=600) || null;
   }
   selectTarget(id) {
@@ -252,7 +259,28 @@ export class Game {
   action(type, options={}) {
     if (this.paused) return;
     const p = this.p;
-    if(p.scene==='home' && !['potion','mana'].includes(type)) return;
+    if(p.scene==='home' && p.homeId!=='dojo' && !['potion','mana'].includes(type)) return;
+    if(p.scene==='home' && p.homeId==='dojo' && type==='attack' && this.dojoFighter && !this.dojoFighter.dead) {
+      if (this.cool.attack > 0) return;
+      const w = equippedWeapon(p);
+      this.cool.attack = w.cooldown;
+      this.attackAnim = 0.25;
+      if (Math.hypot(this.dojoFighter.x - p.x, this.dojoFighter.y - p.y) <= w.range + 22) {
+        const dmg = attackDamage(p);
+        this.dojoFighter.hp = Math.max(0, this.dojoFighter.hp - dmg);
+        this.dojoFighter.hit = 0.2;
+        this.effects.push({ x: this.dojoFighter.x, y: this.dojoFighter.y - 34, text: `−${dmg}`, color: '#ffe4a3', life: 0.7 });
+        if (this.dojoFighter.hp <= 0) {
+          this.dojoFighter.dead = true;
+          const spec = DOJO_FIGHTERS[this.dojoFighter.fighterId];
+          p.gold += spec.gold;
+          this.gainXp(spec.xp);
+          this.emit('toast', `🏆 Bạn đã thắng ${spec.name}! +${spec.gold} vàng · +${spec.xp} EXP`);
+          this.dojoFighter = null;
+        }
+      }
+      return;
+    }
     if (type === 'potion') {
       if (this.cool.potion > 0) return;
       if (p.potions <= 0) return this.emit('toast', 'Hết bình máu. Hãy ghé nhà buôn Orin.');
@@ -592,6 +620,24 @@ export class Game {
     this.emit('toast','Marguerite đã đồng hành! Cô ấy sẽ bắn cung hỗ trợ từ xa.');
     return true;
   }
+  inviteA2() {
+    const npc=NPCS.find(n=>n.id==='a2');
+    if(!npc || !this.nearNpc('a2','A2')) return false;
+    if(this.p.a2Ally) {this.emit('toast','A2 đã là đồng đội của bạn.');return false;}
+    this.p.a2Ally=true;
+    this.a2Ally={x:npc.x,y:npc.y,facing:1,cooldown:0};
+    this.emit('toast','A2 đã tham gia đồng hành cùng bạn!');
+    return true;
+  }
+  invite2B() {
+    const npc=NPCS.find(n=>n.id==='b2');
+    if(!npc || !this.nearNpc('b2','2B')) return false;
+    if(this.p.b2Ally) {this.emit('toast','2B đã là đồng đội của bạn.');return false;}
+    this.p.b2Ally=true;
+    this.b2Ally={x:npc.x,y:npc.y,facing:-1,cooldown:0};
+    this.emit('toast','2B đã tham gia đồng hành cùng bạn!');
+    return true;
+  }
   inviteYamato() {
     const npc=NPCS.find(n=>n.id==='yamato');
     if(!npc || !this.nearNpc('yamato','Yamato')) return false;
@@ -894,15 +940,43 @@ export class Game {
   }
   changeHome(enter,homeId='player') {
     if(enter && (this.p.scene||'world')!=='world') return false;
-    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='prison' ? 'prison-entry' : homeId==='yuna' ? 'yuna-home-entry' : 'home-entry') : 'home-exit';
+    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='prison' ? 'prison-entry' : homeId==='dojo' ? 'dojo-entry' : homeId==='yuna' ? 'yuna-home-entry' : 'home-entry') : 'home-exit';
     if((this.p.scene==='home')===enter || homePortal(this.p)?.id!==expectedPortal) return false;
     if(enter && this.p.mounted) this.toggleMount();
-    const destination=this.p.homeId==='bar'?BAR_PORTAL.outside:this.p.homeId==='prison'?PRISON_PORTAL.outside:this.p.homeId==='yuna'?YUNA_CABIN.outside:HOME.outside;
+    const destination=this.p.homeId==='bar'?BAR_PORTAL.outside:this.p.homeId==='prison'?PRISON_PORTAL.outside:this.p.homeId==='dojo'?DOJO_PORTAL.outside:this.p.homeId==='yuna'?YUNA_CABIN.outside:HOME.outside;
     this.p.scene=enter?'home':'world';this.p.homeId=enter?homeId:null;Object.assign(this.p,enter?HOME.spawn:destination);
+    this.dojoFighter = null;
     this.keys.clear();this.analog=null;this.target=null;this.combatTargetId=null;
     this.orbitSaws=null;this.vfx=[];this.effects=[];this.attackAnim=0;
     for(const ally of [this.companion,this.healer,this.samuraiAlly,this.rebeccaAlly,this.minoAlly,this.saintressAlly,this.yamatoAlly,this.margueriteAlly,this.spearAlly,this.demonAlly,this.rifleAlly,this.petFollower]) if(ally) {ally.x=this.p.x;ally.y=this.p.y;ally.path=[];}
-    this.emit('toast',enter?(homeId==='bar'?'Bạn đã vào Quán Bar.':homeId==='prison'?'Bạn đã vào Nhà Tù.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
+    this.emit('toast',enter?(homeId==='bar'?'Bạn đã vào Quán Bar.':homeId==='prison'?'Bạn đã vào Nhà Tù.':homeId==='dojo'?'Bạn đã vào Võ Đường.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
+  }
+  startDojoSpar(fighterId) {
+    if (this.p.scene !== 'home' || this.p.homeId !== 'dojo') return false;
+    const spec = DOJO_FIGHTERS[fighterId];
+    if (!spec) return false;
+    this.p.x = 270;
+    this.p.y = 340;
+    this.p.facing = 1;
+    this.target = null;
+    this.dojoFighter = {
+      id: `dojo-${spec.id}`,
+      fighterId: spec.id,
+      type: spec.id,
+      name: spec.name,
+      x: 530,
+      y: 340,
+      hp: spec.hp,
+      maxHp: spec.hp,
+      attack: spec.attack,
+      facing: -1,
+      cooldown: 0.6,
+      hit: 0,
+      walking: false,
+      dead: false
+    };
+    this.emit('toast', `⚔ Thách đấu ${spec.name} bắt đầu!`);
+    return true;
   }
   nearestNPC() {
     const portal=homePortal(this.p);if(portal) return portal;
@@ -993,7 +1067,41 @@ export class Game {
         }
       }
     }
-    if(p.scene==='home') {this.effects=[];return;}
+    if(p.scene==='home') {
+      if (p.homeId === 'dojo' && this.dojoFighter && !this.dojoFighter.dead) {
+        const f = this.dojoFighter;
+        f.hit = Math.max(0, f.hit - dt);
+        f.cooldown = Math.max(0, f.cooldown - dt);
+        const dx = p.x - f.x;
+        const dy = p.y - f.y;
+        const dist = Math.hypot(dx, dy);
+        f.facing = dx >= 0 ? 1 : -1;
+        if (dist > 58) {
+          const step = Math.min(dist - 48, 130 * dt);
+          f.x += (dx / dist) * step;
+          f.y += (dy / dist) * step;
+          f.walking = true;
+        } else {
+          f.walking = false;
+          if (f.cooldown <= 0) {
+            f.cooldown = 1.1;
+            const dmg = Math.max(3, f.attack - gearDefense(p) - attributeBonus(p, 'defense'));
+            p.hp = Math.max(0, p.hp - dmg);
+            this.effects.push({ x: p.x, y: p.y - 32, text: `−${dmg}`, color: '#ff8a7a', life: 0.7 });
+            if (p.hp <= 0) {
+              this.dojoFighter = null;
+              p.hp = maxHp(p);
+              this.emit('toast', `Bạn đã thất bại trước ${f.name} trong Võ Đường!`);
+            }
+          }
+        }
+        for (const ef of this.effects) { ef.life -= dt; ef.y -= dt * 23; }
+        this.effects = this.effects.filter(ef => ef.life > 0);
+      } else {
+        this.effects=[];
+      }
+      return;
+    }
     updateSawOrbit(this,dt);
     updateCompanion(this,dt);
     updateRiflewoman(this,dt);
@@ -1005,6 +1113,8 @@ export class Game {
     updateSaintressAlly(this,dt,maxHp(p));
     updateYamatoAlly(this,dt);
     updateMargueriteAlly(this,dt);
+    updateA2Ally(this,dt);
+    update2BAlly(this,dt);
     updateSpearAlly(this,dt);
     updateDemonAlly(this,dt);
     updateExtraAlly(this,dt);

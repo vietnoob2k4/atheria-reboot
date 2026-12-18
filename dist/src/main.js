@@ -15,6 +15,7 @@ import { Game, readSave, maxHp, maxMp, nextXp, SKILLS, SHOP, dayKey } from './en
 import { daylight, worldSeconds } from './daylight.js';
 import { Renderer } from './render.js';
 import { npcPortraitHtml } from './npc-portraits.js';
+import { DOJO_FIGHTERS } from './dojo-art.js';
 const $ = id => document.getElementById(id),
   modal = $('modal'),
   modalContent = $('modal-content');
@@ -475,9 +476,9 @@ function waypointPanel() {
   });
 }
 function npcPanel(id) {
-  if(id==='home-entry' || id==='home-exit' || id==='yuna-home-entry' || id==='bar-entry' || id==='prison-entry') {
+  if(id==='home-entry' || id==='home-exit' || id==='yuna-home-entry' || id==='bar-entry' || id==='prison-entry' || id==='dojo-entry') {
     game.keys.clear();game.target=null;game.analog=null;
-    if(network.managed) network.send(id==='bar-entry'?'enter-bar':id==='prison-entry'?'enter-prison':id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='bar-entry'?'bar':id==='prison-entry'?'prison':id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
+    if(network.managed) network.send(id==='bar-entry'?'enter-bar':id==='prison-entry'?'enter-prison':id==='dojo-entry'?'enter-dojo':id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='bar-entry'?'bar':id==='prison-entry'?'prison':id==='dojo-entry'?'dojo':id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
     sync();return;
   }
   if(activeScreen==='shop' && activeShopId===id) {shopPage(id);return;}
@@ -590,9 +591,24 @@ function renderNpcPanel(id) {
         npcPanel(id); sync();
       } catch(error) { toast(error.message); btn.disabled=false; }
     };
+  } else if (id === 'a2') {
+    open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>A2</h2><p>Nữ chiến binh sở hữu thanh đại đao sắc bén tại quảng trường Thành Phố Ánh Dương. Mời A2 đồng hành để cùng chiến đấu.</p><button class="primary" id="hire-a2" ${p.a2Ally?'disabled':''}>${p.a2Ally?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
+    $('hire-a2').onclick=async()=>{const button=$('hire-a2');button.disabled=true;try{if(network.managed)await network.send('invite-a2');else{game.inviteA2();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+  } else if (id === 'b2') {
+    open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>2B</h2><p>Nữ chiến binh YoRHa tại quảng trường Thành Phố Ánh Dương. Mời 2B đồng hành để hỗ trợ chiến đấu cận chiến.</p><button class="primary" id="hire-b2" ${p.b2Ally?'disabled':''}>${p.b2Ally?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
+    $('hire-b2').onclick=async()=>{const button=$('hire-b2');button.disabled=true;try{if(network.managed)await network.send('invite-2b');else{game.invite2B();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
   } else if (id === 'marguerite') {
     open(`<div class="eyebrow">CUNG THỦ RỪNG RẬM</div><h2>Marguerite</h2><p>Nữ cung thủ sống trong Rừng Rậm, bắn tên chính xác từ xa. Mời cô ấy đi cùng để được hỗ trợ tầm xa khi chiến đấu.</p><button class="primary" id="hire-marguerite" ${p.margueriteAlly?'disabled':''}>${p.margueriteAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
     $('hire-marguerite').onclick=async()=>{const button=$('hire-marguerite');button.disabled=true;try{if(network.managed)await network.send('invite-marguerite');else{game.inviteMarguerite();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+  } else if (id === 'dojo-board') {
+    open(`<div class="eyebrow">VÕ ĐƯỜNG THÀNH PHỐ</div><h2>Bảng Thông Báo Thách Đấu</h2><p>Chọn võ sĩ bạn muốn giao đấu trên thảm võ đường:</p><div class="items">${Object.values(DOJO_FIGHTERS).map(f => `<div class="item"><div><strong>${f.name}</strong><br><small>${f.title} · ${f.hp} HP · Thưởng ${f.gold} vàng</small></div><button class="primary" data-dojo-fight="${f.id}">⚔ Thách đấu</button></div>`).join('')}</div>`);
+    content.querySelectorAll('[data-dojo-fight]').forEach(btn => {
+      btn.onclick = async () => {
+        if (network.managed) await network.send('dojo-spar', { fighter: btn.dataset.dojoFight });
+        else { game.startDojoSpar(btn.dataset.dojoFight); game.save(storage); }
+        close(); sync();
+      };
+    });
   } else if (id === 'yamato') {
     open(`<div class="eyebrow">CHIẾN BINH PHƯƠNG ĐÔNG</div><h2>Yamato</h2><p>Yamato đang đứng chờ ở đầu Thị Trấn Hoa Anh Đào. Bạn muốn thách đấu phân tài cao thấp hay mời Yamato đồng hành?</p><div class="auth-actions"><button class="primary" id="spar-yamato">⚔ Thách đấu</button><button class="primary" id="invite-yamato" ${p.yamatoAlly?'disabled':''}>${p.yamatoAlly?'Đang đồng hành':'✦ Đồng hành'}</button></div>`);
     $('spar-yamato').onclick=async()=>{
@@ -961,7 +977,7 @@ function sync() {
     renderer.drawHudPortrait($('hero-portrait'), p);
     portraitKey = appearanceKey;
   }
-  document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':p.homeId==='bar'?'QUÁN BAR':p.homeId==='prison'?'NHÀ TÙ':'NHÀ CỦA BẠN'):p.scene==='arena'||p.duel?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
+  document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':p.homeId==='bar'?'QUÁN BAR':p.homeId==='prison'?'NHÀ TÙ':p.homeId==='dojo'?'VÕ ĐƯỜNG':'NHÀ CỦA BẠN'):p.scene==='arena'||p.duel?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden=p.scene==='home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;

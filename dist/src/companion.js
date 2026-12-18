@@ -7,7 +7,9 @@ export const ALLIES = Object.freeze([
   ['mino', 'minoAlly', 'Mino · Chiến Binh Búa'],
   ['saintress', 'saintressAlly', 'Thánh Nữ'],
   ['yamato', 'yamatoAlly', 'Yamato'],
-  ['marguerite', 'margueriteAlly', 'Marguerite · Cung Thủ']
+  ['marguerite', 'margueriteAlly', 'Marguerite · Cung Thủ'],
+  ['a2', 'a2Ally', 'A2'],
+  ['b2', 'b2Ally', '2B']
 ]);
 
 export function companionPath() {
@@ -392,3 +394,56 @@ export function updateMargueriteAlly(game, dt) {
   }
   followOwner(game, ally, dt, 60);
 }
+
+function updateBladeAlly(game, ally, dt, dmgBonus, color) {
+  if (!ally) return;
+  if (ally.attackAnim > 0) ally.attackAnim = Math.max(0, ally.attackAnim - dt);
+  if (ally.cooldown > 0) ally.cooldown = Math.max(0, ally.cooldown - dt);
+
+  let nearest = null;
+  let bestDist = 300;
+  for (const e of game.enemies || []) {
+    if (e.dead || e.hp <= 0) continue;
+    const d = Math.hypot(e.x - ally.x, e.y - ally.y);
+    if (d < bestDist) { bestDist = d; nearest = e; }
+  }
+
+  if (nearest) {
+    const dx = nearest.x - ally.x;
+    const dy = nearest.y - ally.y;
+    const dist = Math.hypot(dx, dy);
+    ally.facing = dx >= 0 ? 1 : -1;
+    if (dist > 58) {
+      const isFar = dist > 150;
+      const step = Math.min(dist - 48, (isFar ? 210 : 150) * dt);
+      const nx = ally.x + (dx / dist) * step;
+      const ny = ally.y + (dy / dist) * step;
+      if (!blocked(nx, ally.y)) ally.x = nx;
+      if (!blocked(ally.x, ny)) ally.y = ny;
+      ally.walking = true;
+      ally.running = isFar;
+    } else {
+      ally.walking = false;
+      ally.running = false;
+      if (ally.cooldown <= 0) {
+        ally.cooldown = 0.72;
+        ally.attackAnim = 0.38;
+        const dmg = Math.max(16, Math.round(dmgBonus + (game.p?.level || 1) * 4));
+        nearest.hp = Math.max(0, nearest.hp - dmg);
+        nearest.hit = 0.2;
+        game.effects?.push({ x: nearest.x, y: nearest.y - 30, text: `${dmg}`, color, life: 0.8 });
+        game.vfx?.push({ type: 'slash', x: nearest.x, y: nearest.y - 20, facing: ally.facing, life: 0.25, maxLife: 0.25 });
+        if (nearest.hp <= 0) {
+          if (typeof game.rewardKill === 'function') game.rewardKill(nearest);
+          else nearest.dead = 12;
+        }
+      }
+    }
+    return;
+  }
+
+  followOwner(game, ally, dt, 62);
+}
+
+export const updateA2Ally = (game, dt) => updateBladeAlly(game, game?.a2Ally, dt, 22, '#ff8e9e');
+export const update2BAlly = (game, dt) => updateBladeAlly(game, game?.b2Ally, dt, 20, '#bce8ff');

@@ -1,9 +1,10 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
-import { HOME, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL } from './home.js';
+import { HOME, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { paintRoomFromSheet } from './home-art.js';
 import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './prison-art.js';
+import { paintDojoFromSheet, drawDojoFighter } from './dojo-art.js';
 import { drawKnight, drawShield } from './hero-art.js';
 import { GEAR } from './equipment.js';
 import { drawSawOrbits } from './saw-orbit.js';
@@ -33,6 +34,7 @@ import { drawMino } from './mino-art.js';
 import { drawSaintress } from './saintress-art.js';
 import { drawYamato } from './yamato-art.js';
 import { drawMarguerite } from './marguerite-art.js';
+import { drawA2, draw2B } from './nier-art.js';
 import { buildJungleTerrain } from './jungle-art.js';
 import { drawTwintailNinja } from './ninja-art.js';
 import { NORTH_POND, WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
@@ -65,6 +67,8 @@ const NPC_ALLY_FLAG = {
   saintress: 'saintressAlly',
   yamato: 'yamatoAlly',
   marguerite: 'margueriteAlly',
+  a2: 'a2Ally',
+  b2: 'b2Ally',
   pham_duc: 'spearAlly',
   demon_queen: 'demonAlly'
 };
@@ -1242,7 +1246,8 @@ export class Renderer {
       // Visible signs & glowing doorway markers for Prison (west) and Bar (east)
       for (const [label, pt, col] of [
         ['⛓ NHÀ TÙ · Nhấn E', PRISON_PORTAL.door, '#9fd0ff'],
-        ['🍸 QUÁN BAR · Nhấn E', BAR_PORTAL.door, '#ff9ad6']
+        ['🍸 QUÁN BAR · Nhấn E', BAR_PORTAL.door, '#ff9ad6'],
+        ['🥋 VÕ ĐƯỜNG · Nhấn E', DOJO_PORTAL.door, '#ffd17a']
       ]) {
         c.save();
         c.strokeStyle = col;
@@ -1274,7 +1279,7 @@ export class Renderer {
     c.restore();
     if(region.id==='snow')drawYunaCampfire(c,game.time);
     campAmbience(c,game.time,(...args)=>this.rect(c,...args));
-    if (isTetSeason() && cx < 850 && cy < 950) {
+    if (isTetSeason() && region.id === 'village') {
       drawTetDecorations(c, (...args) => this.rect(c, ...args), game.time);
     }
     // Level 40 Gate before Kassy's Inferno Chamber
@@ -1328,6 +1333,8 @@ export class Renderer {
         else if(n.id==='perona') this.drawPerona(c, n, game.time);
         else if(n.id==='yamato') drawYamato(c, n, game.time);
         else if(n.id==='marguerite') drawMarguerite(c, n, game.time);
+        else if(n.id==='a2') drawA2(c, n, game.time);
+        else if(n.id==='b2') draw2B(c, n, game.time);
         else if(n.id==='twintail_ninja') drawTwintailNinja(c, n, game.time);
         else if(n.id==='sakura_samurai') drawFemaleSamurai(c,n,0,(...args)=>this.rect(c,...args));
         else if(n.id==='demon_queen') this.drawDemoness(c,n,game.time);
@@ -1430,6 +1437,8 @@ export class Renderer {
       else if(ally.kind==='saintress') drawSaintress(c, ally, game.time);
       else if(ally.kind==='yamato') drawYamato(c, ally, game.time);
       else if(ally.kind==='marguerite') drawMarguerite(c, ally, game.time);
+      else if(ally.kind==='a2') drawA2(c, ally, game.time);
+      else if(ally.kind==='b2') draw2B(c, ally, game.time);
       else if(ally.kind==='spear') { this.person(c,ally.x,ally.y,'#3a6896',ally.walking?game.time:0,ally.facing,false); drawWeapon(c,'spear',ally.x,ally.y-12,1,ally.facing||1); }
       else this.soldier(c,ally,ally.walking?game.time:0);
       c.textAlign='center';c.font='8px sans-serif';c.fillStyle='#b6ed9e';
@@ -1652,6 +1661,8 @@ export class Renderer {
         paintBarFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
       } else if(game.p.homeId==='prison') {
         paintPrisonFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
+      } else if(game.p.homeId==='dojo') {
+        paintDojoFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
       } else if(game.p.homeId!=='yuna') {
         paintRoomFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
       }
@@ -1662,6 +1673,9 @@ export class Renderer {
     c.fillStyle='#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
     if (p.homeId === 'bar') drawBarCharacters(c, game.time);
     if (p.homeId === 'prison') drawWardenSadi(c, game.time);
+    if (p.homeId === 'dojo' && game.dojoFighter && !game.dojoFighter.dead) {
+      drawDojoFighter(c, game.dojoFighter, game.time);
+    }
     this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),p);
     c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-85);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,p.y-85);c.restore();
     const mini=this.mini.getContext('2d'),mw=this.mini.width,mh=this.mini.height;
@@ -1704,6 +1718,7 @@ export class Renderer {
     for(const n of NPCS) if(!game.p[NPC_ALLY_FLAG[n.id]]) dot(npcPosition(n,game.time),'#f4d58c');
     dot(PRISON_PORTAL.door, '#9fd0ff', 4);
     dot(BAR_PORTAL.door, '#ff9ad6', 4);
+    dot(DOJO_PORTAL.door, '#ffd17a', 4);
     for(const g of game.guards || [])dot(g,'#7fb0ff');
     for(const e of game.enemies.filter(e=>e.boss && !e.dead))dot(e,'#ff7666',5);
     dot(game.p,'#fff4bf',5);
