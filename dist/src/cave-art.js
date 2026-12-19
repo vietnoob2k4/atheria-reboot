@@ -8,8 +8,8 @@ export const CAVE_MAP = Object.freeze({
   y: 0,
   w: 1200,
   h: 900,
-  entry: { x: 6600, y: 760 },
-  returnJungle: { x: -1430, y: -1350 }
+  entry: { x: 6600, y: 680 },
+  returnJungle: { x: -1430, y: -1040 }
 });
 
 // Cave entrance location in Rừng Rậm (north of Marguerite at x: -1500, y: -1170)

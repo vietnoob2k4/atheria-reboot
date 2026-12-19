@@ -4,8 +4,8 @@ export const HALLOWEEN = Object.freeze({
   y: 0,
   w: 1280,
   h: 1080,
-  entry: { x: 4860, y: 580 },
-  returnCity: { x: 1330, y: -1115 }
+  entry: { x: 4860, y: 760 },
+  returnCity: { x: 1330, y: -1040 }
 });
 
 export const HALLOWEEN_SHEET_SRC = './assets/tilemap/map/halloween/Gemini_Generated_Image (4).png';

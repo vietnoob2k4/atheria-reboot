@@ -10,7 +10,7 @@ import { HERO_POND } from './terrain-art.js';
 export const WORLD = Object.freeze({
   width: 1920,
   height: 1080,
-  spawn: { x: 865, y: 715 }
+  spawn: { x: 865, y: 760 }
 });
 
 export const WEST_FOREST = Object.freeze({ x: -1200, east: 420 });
@@ -23,64 +23,64 @@ export const OGRE_CAMP = Object.freeze({
   approach: { x: -1285, y: HELL_GATE_POS.y }
 });
 export const NPCS = Object.freeze([
-  { id: 'chief', name: 'Trưởng làng Elara', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 602, color: '#9c78d8' },
-  { id: 'hyori', name: 'Hyori · Nông Sản', role: 'Góc làng · Nhấn E mua nông sản', x: 1275, y: 905, facing: -1, color: '#e26c48' },
-  { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 2520, y: 470, color: '#e5924a' },
-  { id: 'twintail_ninja', name: 'Nữ Ninja', role: 'Đi bên cạnh Nữ Kiếm Sĩ', x: 2575, y: 474, facing: -1, color: '#c965b3' },
-  { id: 'merchant', name: 'Orin · Thương nhân', role: 'Nhấn E mua bình máu', x: 597, y: 657, color: '#c49560' },
-  { id: 'blacksmith', name: 'Thợ rèn', role: 'Lò rèn · Nhấn E mua vũ khí', x: 535, y: 992, color: '#d47a44' },
-  { id: 'rebecca', name: 'Rebecca · Đấu Sĩ', role: 'Cửa Đấu Trường · Nhấn E tương tác', x: 305, y: -1170, facing: -1, color: '#d4a348' },
-  { id: 'marl', name: 'Marl · Võ Sĩ Đấu Trường', role: 'Đấu Trường · Nhấn E trò chuyện', x: -480, y: -1360, facing: 1, color: '#d14b5a', speed: 75, patrol: [[-480, -1360], [140, -1360], [140, -1000], [-480, -1000]] },
-  { id: 'mino', name: 'Mino · Chiến Binh Búa', role: 'Cánh Đồng Phía Bắc · Nhấn E mời đi cùng', x: 760, y: -320, color: '#c47b4a' },
-  { id: 'marguerite', name: 'Marguerite · Cung Thủ', role: 'Rừng Rậm · Nhấn E mời đi cùng', x: -1500, y: -1170, facing: 1, color: '#e2b95a' },
-  { id: 'weapondealer', name: 'Người buôn vũ khí', role: 'Nhấn E mở cửa hàng', x: 850, y: -1280, color: '#b0ad7c' },
-  { id: 'saintress', name: 'Thánh Nữ', role: 'Thành Phố Ánh Dương · Nhấn E tương tác', x: 1320, y: -1450, color: '#f3d98b' },
-  { id: 'a2', name: 'A2', role: 'Thành Phố Ánh Dương · Nhấn E mời đi cùng', x: 860, y: -1120, facing: 1, color: '#d46b78' },
-  { id: 'b2', name: '2B', role: 'Thành Phố Ánh Dương · Nhấn E mời đi cùng', x: 1180, y: -1120, facing: -1, color: '#c7ccd4' },
-  { id: 'perona', name: 'Perona', role: 'Công chúa Ma · Nhấn E vào Halloween', x: 1378, y: -1115, facing: -1, color: '#db86ba' },
-  { id: 'perona_return', name: 'Perona', role: 'Trở về Thành Phố · Nhấn E', x: 4780, y: 560, color: '#db86ba' },
-  { id: 'vampirella', name: 'Vampirella', role: 'Nữ Ma Cà Rồng · Nhấn E mời đồng hành', x: 4960, y: 540, facing: -1, color: '#c83a54' },
-  { id: 'yamato', name: 'Yamato', role: 'Đầu Thị Trấn Hoa Anh Đào · Nhấn E tương tác', x: 2050, y: 540, facing: -1, color: '#6fc3d0' },
+  { id: 'chief', name: 'Trưởng làng Elara', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 760, color: '#9c78d8' },
+  { id: 'hyori', name: 'Hyori · Nông Sản', role: 'Góc làng · Nhấn E mua nông sản', x: 1150, y: 760, facing: -1, color: '#e26c48' },
+  { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 2480, y: 760, color: '#e5924a' },
+  { id: 'twintail_ninja', name: 'Nữ Ninja', role: 'Đi bên cạnh Nữ Kiếm Sĩ', x: 2545, y: 760, facing: -1, color: '#c965b3' },
+  { id: 'merchant', name: 'Orin · Thương nhân', role: 'Nhấn E mua bình máu', x: 600, y: 760, color: '#c49560' },
+  { id: 'blacksmith', name: 'Thợ rèn', role: 'Lò rèn · Nhấn E mua vũ khí', x: 495, y: 760, color: '#d47a44' },
+  { id: 'rebecca', name: 'Rebecca · Đấu Sĩ', role: 'Cửa Đấu Trường · Nhấn E tương tác', x: 305, y: -1040, facing: -1, color: '#d4a348' },
+  { id: 'marl', name: 'Marl · Võ Sĩ Đấu Trường', role: 'Đấu Trường · Nhấn E trò chuyện', x: -480, y: -1040, facing: 1, color: '#d14b5a', speed: 75, patrol: [[-480, -1040], [140, -1040]] },
+  { id: 'mino', name: 'Mino · Chiến Binh Búa', role: 'Cánh Đồng Phía Bắc · Nhấn E mời đi cùng', x: 760, y: -180, color: '#c47b4a' },
+  { id: 'marguerite', name: 'Marguerite · Cung Thủ', role: 'Rừng Rậm · Nhấn E mời đi cùng', x: -1500, y: -1040, facing: 1, color: '#e2b95a' },
+  { id: 'weapondealer', name: 'Người buôn vũ khí', role: 'Nhấn E mở cửa hàng', x: 740, y: -1040, color: '#b0ad7c' },
+  { id: 'saintress', name: 'Thánh Nữ', role: 'Thành Phố Ánh Dương · Nhấn E tương tác', x: 1320, y: -1040, color: '#f3d98b' },
+  { id: 'a2', name: 'A2', role: 'Thành Phố Ánh Dương · Nhấn E mời đi cùng', x: 860, y: -1040, facing: 1, color: '#d46b78' },
+  { id: 'b2', name: '2B', role: 'Thành Phố Ánh Dương · Nhấn E mời đi cùng', x: 1180, y: -1040, facing: -1, color: '#c7ccd4' },
+  { id: 'perona', name: 'Perona', role: 'Công chúa Ma · Nhấn E vào Halloween', x: 1410, y: -1040, facing: -1, color: '#db86ba' },
+  { id: 'perona_return', name: 'Perona', role: 'Trở về Thành Phố · Nhấn E', x: 4780, y: 760, color: '#db86ba' },
+  { id: 'vampirella', name: 'Vampirella', role: 'Nữ Ma Cà Rồng · Nhấn E mời đồng hành', x: 4960, y: 760, facing: -1, color: '#c83a54' },
+  { id: 'yamato', name: 'Yamato', role: 'Đầu Thị Trấn Hoa Anh Đào · Nhấn E tương tác', x: 2050, y: 760, facing: -1, color: '#6fc3d0' },
   {
     id: 'hell_demon_1', name: 'Nữ Quỷ Rìu Đỏ', role: 'Địa Ngục · Nhấn E trò chuyện',
-    x: -1680, y: 690, facing: 1, color: '#d43d3d', speed: 56,
-    patrol: [[-1680, 690], [-1450, 690], [-1450, 480], [-1680, 480]]
+    x: -1680, y: 760, facing: 1, color: '#d43d3d', speed: 56,
+    patrol: [[-1680, 760], [-1450, 760]]
   },
   {
     id: 'hell_demon_2', name: 'Nữ Quỷ Hỏa Chùy', role: 'Địa Ngục · Nhấn E trò chuyện',
-    x: -1960, y: 560, facing: 1, color: '#e66c32', speed: 52,
-    patrol: [[-1960, 560], [-1720, 560], [-1720, 780], [-1960, 780]]
+    x: -1960, y: 760, facing: 1, color: '#e66c32', speed: 52,
+    patrol: [[-1960, 760], [-1720, 760]]
   },
   {
     id: 'hell_demon_3', name: 'Nữ Quỷ Cánh Đỏ', role: 'Địa Ngục · Nhấn E trò chuyện',
-    x: -2250, y: 460, facing: 1, color: '#b8324a', speed: 62,
-    patrol: [[-2250, 460], [-2250, 710], [-1960, 710], [-2250, 710]]
+    x: -2250, y: 760, facing: 1, color: '#b8324a', speed: 62,
+    patrol: [[-2250, 760], [-1980, 760]]
   },
   {
     id: 'asuka', name: 'Asuka', role: 'Thị Trấn Hoa Anh Đào · Nhấn E trò chuyện',
-    x: 2120, y: 390, facing: 1, color: '#eb78a8', speed: 62,
-    patrol: [[2120, 390], [2680, 390], [2680, 610], [2120, 610]]
+    x: 2120, y: 760, facing: 1, color: '#eb78a8', speed: 62,
+    patrol: [[2120, 760], [2680, 760]]
   },
   {
     id: 'asagi', name: 'Asagi', role: 'Thị Trấn Hoa Anh Đào · Nhấn E trò chuyện',
-    x: 2740, y: 350, facing: -1, color: '#8e57b8', speed: 66,
-    patrol: [[2740, 350], [2740, 600], [2320, 600], [2320, 350]]
+    x: 2740, y: 760, facing: -1, color: '#8e57b8', speed: 66,
+    patrol: [[2740, 760], [2320, 760]]
   },
-  { id: 'elda', name: 'Elda · Chiến Binh Đại Phủ', role: 'Hang Động · Nhấn E trò chuyện', x: CAVE_MAP.x + 390, y: CAVE_MAP.y + 420, facing: 1, color: '#e8a84a' },
-  { id: 'delva', name: 'Delva · Hiệp Sĩ Trọng Kiếm', role: 'Hang Động · Nhấn E trò chuyện', x: CAVE_MAP.x + 600, y: CAVE_MAP.y + 360, facing: 1, color: '#9c78d8' },
-  { id: 'misery', name: 'Misery · Pháp Sư Bóng Tối', role: 'Hang Động · Nhấn E trò chuyện', x: CAVE_MAP.x + 810, y: CAVE_MAP.y + 420, facing: -1, color: '#c46be2' }
+  { id: 'elda', name: 'Elda · Chiến Binh Đại Phủ', role: 'Hang Động · Nhấn E trò chuyện', x: CAVE_MAP.x + 390, y: 680, facing: 1, color: '#e8a84a' },
+  { id: 'delva', name: 'Delva · Hiệp Sĩ Trọng Kiếm', role: 'Hang Động · Nhấn E trò chuyện', x: CAVE_MAP.x + 600, y: 680, facing: 1, color: '#9c78d8' },
+  { id: 'misery', name: 'Misery · Pháp Sư Bóng Tối', role: 'Hang Động · Nhấn E trò chuyện', x: CAVE_MAP.x + 810, y: 680, facing: -1, color: '#c46be2' }
 ]);
 export const WAYPOINTS = Object.freeze([
   { id: 'village', name: 'Ngôi Làng', ...WORLD.spawn },
-  { id: 'forest_west', name: 'Rừng Tây', x: -350, y: 715 },
-  { id: 'hell', name: 'Địa Ngục', x: -1285, y: 715 },
-  { id: 'river_east', name: 'Bờ Đông', x: 1730, y: 540 },
-  { id: 'japan', name: 'Thị Trấn Hoa Anh Đào', x: 1985, y: 540 },
-  { id: 'japan_boss', name: 'Đền Rối Samurai', x: 3185, y: 540 },
-  { id: 'north_field', name: 'Cánh Đồng Phía Bắc', x: 1020, y: -420 },
-  { id: 'city', name: 'Thành Phố Ánh Dương', x: 1020, y: -865 },
-  { id: 'colosseum', name: 'Đấu Trường', x: 345, y: -1170 },
-  { id: 'jungle', name: 'Rừng Rậm', x: -815, y: -1170 }
+  { id: 'forest_west', name: 'Rừng Tây', x: -350, y: 760 },
+  { id: 'hell', name: 'Địa Ngục', x: -1285, y: 760 },
+  { id: 'river_east', name: 'Bờ Đông', x: 1730, y: 760 },
+  { id: 'japan', name: 'Thị Trấn Hoa Anh Đào', x: 1985, y: 760 },
+  { id: 'japan_boss', name: 'Đền Rối Samurai', x: 3185, y: 760 },
+  { id: 'north_field', name: 'Cánh Đồng Phía Bắc', x: 1020, y: -180 },
+  { id: 'city', name: 'Thành Phố Ánh Dương', x: 1020, y: -1040 },
+  { id: 'colosseum', name: 'Đấu Trường', x: 345, y: -1040 },
+  { id: 'jungle', name: 'Rừng Rậm', x: -865, y: -1040 }
 ]);
 export const KASSY_GATE_Y = -9999;
 export function npcPosition(n, time = 0) {
@@ -233,14 +233,14 @@ export function inCave(p) {
 }
 
 export function arenaBlocked(x, y) {
-  return x < 24 || x > ARENA.width - 24 || y < 24 || y > ARENA.height - 24;
+  return x < 24 || x > ARENA.width - 24 || y < 60 || y > 480;
 }
 
 // Player-vs-player duels are fought on the colosseum sand (see Game.enterColosseumDuel).
 export const COLOSSEUM_DUEL = Object.freeze({
-  spawnA: { x: -430, y: -1170, facing: 1 },
-  spawnB: { x: -10, y: -1170, facing: -1 },
-  bounds: { x1: -670, x2: 320, y1: -1465, y2: -905 }
+  spawnA: { x: -430, y: -1040, facing: 1 },
+  spawnB: { x: -10, y: -1040, facing: -1 },
+  bounds: { x1: -670, x2: 320, y1: -1640, y2: -1040 }
 });
 
 export function duelBlocked(x, y) {
@@ -250,117 +250,51 @@ export function duelBlocked(x, y) {
 
 export function blocked(x, y) {
   if (x >= CAVE_MAP.x && x < CAVE_MAP.x + CAVE_MAP.w && y >= CAVE_MAP.y && y < CAVE_MAP.y + CAVE_MAP.h) {
-    const atExit = Math.abs(x - (CAVE_MAP.x + CAVE_MAP.w / 2)) <= 68 && y >= CAVE_MAP.y + CAVE_MAP.h - 70;
-    if (x < CAVE_MAP.x + 56 || x > CAVE_MAP.x + CAVE_MAP.w - 56 || y < CAVE_MAP.y + 62 || (!atExit && y > CAVE_MAP.y + CAVE_MAP.h - 46)) return true;
-    for (const [cx, cy, cw, ch] of CAVE_COLLIDERS) {
-      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
-    }
-    return false;
+    return x < CAVE_MAP.x + 28 || x > CAVE_MAP.x + CAVE_MAP.w - 28 || y < CAVE_MAP.y + 45 || y > 680;
   }
   if (x >= HALLOWEEN.x && x < HALLOWEEN.x + HALLOWEEN.w && y >= 0 && y < HALLOWEEN.h) {
-    if (x < HALLOWEEN.x + 28 || x > HALLOWEEN.x + HALLOWEEN.w - 28 || y < 38 || y > HALLOWEEN.h - 28) return true;
-    for (const [bx, by, bw, bh] of HALLOWEEN_SOLIDS) {
-      if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true;
-    }
-    return false;
+    return x < HALLOWEEN.x + 28 || x > HALLOWEEN.x + HALLOWEEN.w - 28 || y < 45 || y > 760;
   }
   if (y < -800 && x < -780) {
-    if (x < -1950 || x > -770 || y < -1660 || y > -835) return true;
-    for (const [cx, cy, cw, ch] of JUNGLE_COLLIDERS) {
-      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
-    }
-    return false;
+    return x < -1952 || x > -768 || y < -1655 || y > -1040;
   }
   if (y < -800 && x < 420) {
-    if (x < -745 || x > 392 || y < -1660 || y > -835) return true;
-    for (const [cx, cy, cw, ch] of COLOSSEUM_COLLIDERS) {
-      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
-    }
-    return false;
+    return x < -752 || x > 392 || y < -1655 || y > -1040;
   }
   if (y < -800) {
-    if (x < 448 || x > 1592 || y < -1660 || y > -825) return true;
-    for (const [cx, cy, cw, ch] of CITY_COLLIDERS) {
-      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
-    }
-    return false;
+    return x < 448 || x > 1592 || y < -1655 || y > -1040;
   }
   if (y < 0) {
     const field = NORTH_FIELD;
-    const pond = NORTH_POND;
-    return x < field.x + 28 || x > field.x + field.w - 28 || y < -762 || y > -28 ||
-      ((x - pond.x) / pond.rx) ** 2 + ((y - pond.y) / pond.ry) ** 2 <= 1 ||
-      NORTH_TREES.some(t => Math.hypot(x - t.x, y - (t.y - 6)) < 18);
+    return x < field.x + 28 || x > field.x + field.w - 28 || y < -755 || y > -180;
   }
   if (y >= 0 && x >= 3120) {
-    if (x < 3148 || x > 4292 || y < 38 || y > WORLD.height - 28) return true;
-    for (const [cx, cy, cw, ch] of JAPAN_BOSS_COLLIDERS) {
-      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
-    }
-    return false;
+    return x < 3148 || x > 4292 || y < 45 || y > 760;
   }
   if (y >= 0 && x >= 1920) {
-    if (x < 1948 || x > 3092 || y < 38 || y > WORLD.height - 28) return true;
-    for (const [cx, cy, cw, ch] of JAPAN_COLLIDERS) {
-      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
-    }
-    return false;
+    return x < 1948 || x > 3092 || y < 45 || y > 760;
   }
   if (y >= 0 && x < WEST_FOREST.x) {
-    if (x < -2372 || x > -1228 || y < 38 || y > WORLD.height - 28) return true;
-    for (const [cx, cy, cw, ch] of HELL_COLLIDERS) {
-      if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) return true;
-    }
-    return false;
+    return x < -2372 || x > -1228 || y < 45 || y > 760;
   }
-  if (x < WEST_FOREST.x + 28 || x > WORLD.width - 28 || y < 38 || y > WORLD.height - 28) return true;
-
-  // River collision (passable over the wooden bridge)
-  const rx = riverX(y);
-  const onBridge = x >= VILLAGE_BRIDGE.x1 && x <= VILLAGE_BRIDGE.x2 && y >= VILLAGE_BRIDGE.y1 && y <= VILLAGE_BRIDGE.y2;
-  if (!onBridge && Math.abs(x - rx) < 44) return true;
-
-  // Hero's fish pond (pier remains walkable)
-  const onPier = x >= HERO_POND.pier.x1 && x <= HERO_POND.pier.x2 && y >= HERO_POND.pier.y1 && y <= HERO_POND.pier.y2;
-  if (!onPier && x >= HERO_POND.x1 && x <= HERO_POND.x2 && y >= HERO_POND.y1 && y <= HERO_POND.y2) return true;
-
-  // Buildings
-  for (const b of VILLAGE_BUILDINGS) {
-    const [bx, by, bw, bh] = b.col;
-    if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true;
-  }
-
-  // Solid props
-  for (const p of VILLAGE_PROPS) {
-    if (!p.solid) continue;
-    const [px, py, pw, ph] = p.solid;
-    if (x >= px && x <= px + pw && y >= py && y <= py + ph) return true;
-  }
-
-  // Tree trunks
-  for (const t of TREES) {
-    const r = t.variant === 'bush' ? 24 : 18;
-    if (Math.hypot(x - t.x, y - (t.y - 6)) < r) return true;
-  }
-
-  return false;
+  return x < WEST_FOREST.x + 28 || x > WORLD.width - 28 || y < 45 || y > 760;
 }
 
 export function makeEnemies() {
   const spots = [
-    [1560, 260],
-    [1780, 480],
-    [1620, 740],
-    [1820, 720],
-    [1720, 980]
+    [1380, 760],
+    [1520, 760],
+    [1640, 760],
+    [1750, 760],
+    [1830, 760]
   ];
   const robberSpots = [
-    [735, -245],
-    [780, -460],
-    [1180, -245],
-    [1270, -470],
-    [750, -625],
-    [1245, -625]
+    [520, -180],
+    [735, -180],
+    [940, -180],
+    [1180, -180],
+    [1420, -180],
+    [1650, -180]
   ];
   const wolves = spots.map(([x, y], i) => ({
     id: `wolf-${i + 1}`,
@@ -409,9 +343,9 @@ export function makeEnemies() {
     boss: true,
     name: 'Maguu Kenki · Rối Samurai',
     x: 3760,
-    y: 540,
+    y: 760,
     homeX: 3760,
-    homeY: 540,
+    homeY: 760,
     hp: 950,
     maxHp: 950,
     attack: 26,
@@ -424,11 +358,10 @@ export function makeEnemies() {
     dead: false,
     respawn: 0
   };
-  const ogreGuardOffsets = [[48, -90], [145, -98], [241, -107], [334, -87],
-    [48, 92], [145, 102], [241, 105], [334, 87]];
-  const ogrePositions = [OGRE_CAMP.boss, ...ogreGuardOffsets.map(([dx, dy]) => ({
+  const ogreGuardOffsets = [48, 120, 195, 270, 345, -140, -230, -320];
+  const ogrePositions = [{ x: -1360, y: 760 }, ...ogreGuardOffsets.map((dx) => ({
     x: OGRE_CAMP.x + dx,
-    y: OGRE_CAMP.y + dy
+    y: 760
   }))];
   const ogres = ogrePositions.map(({ x, y }, index) => {
     const boss = index === 0;

@@ -1,6 +1,7 @@
 import { HALLOWEEN } from './halloween-art.js';
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
+import { groundYForMap, supportY, nearestSidePortal } from './side-view.js';
 import { HOME, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './dojo-art.js';
 import { GEAR, WARDROBE_SKINS, normalizeGear, gearDefense } from './equipment.js';
@@ -176,8 +177,11 @@ export function readSave(storage) {
     p.name = String(s.player.name || p.name).slice(0, 20);
     if (Number.isFinite(s.player.x) && Number.isFinite(s.player.y) && !(p.scene==='home'?homeBlocked(s.player.x,s.player.y):blocked(s.player.x,s.player.y))) {
       p.x = s.player.x;
-      p.y = s.player.y;
+      p.y = p.scene === 'home' ? HOME.spawn.y : groundYForMap(mapAt({ x: s.player.x, y: s.player.y }).id);
     }
+    p.vy = 0;
+    p.onGround = true;
+    p.flying = false;
     p.hp = maxHp(p);
     p.mp = maxMp(p);
     return p;
@@ -558,7 +562,7 @@ export class Game {
     this.keys.clear();
     this.analog = null;
     this.p.scene = 'world';
-    this.arriveAtMap({ x: wp.x, y: wp.y + 18 }, wp.name);
+    this.arriveAtMap({ x: wp.x, y: wp.y }, wp.name);
     return true;
   }
   recruitExtraAlly(id) {
@@ -1025,7 +1029,7 @@ export class Game {
     return true;
   }
   arriveAtMap(point,name) {
-    Object.assign(this.p,point);this.target=null;this.combatTargetId=null;this.orbitSaws=null;this.vfx=[];this.effects=[];
+    Object.assign(this.p,point,{vy:0,onGround:true,flying:false});this.target=null;this.combatTargetId=null;this.orbitSaws=null;this.vfx=[];this.effects=[];
     this.dismissVampirellaIfLeftHalloween(true);
     for(const [,key] of ALLIES) if(this[key])Object.assign(this[key],point,{path:[]});
     if(this.petFollower)Object.assign(this.petFollower,point,{path:[]});
@@ -1056,7 +1060,10 @@ export class Game {
   frostImpact(e) {if(this.p.scene==='world' && sameMap(this.p,e))applyFrostImpact(this,e);}
   isBlocked(x,y) {
     if (this.p.scene !== 'home' && this.p.scene !== 'arena' && y >= KASSY_GATE_Y && this.p.y < KASSY_GATE_Y && this.p.level < 40) return true;
-    if((this.p.scene||'world')==='world' && !sameMap(this.p,{x,y})) return true;
+    const curMap = mapAt(this.p).id, nextMap = mapAt({ x, y }).id;
+    const seamless = curMap === 'forest_west' || curMap === 'village' || curMap === 'river_east';
+    const nextSeamless = nextMap === 'forest_west' || nextMap === 'village' || nextMap === 'river_east';
+    if((this.p.scene||'world')==='world' && curMap !== nextMap && !(seamless && nextSeamless)) return true;
     if(this.p.duel && duelBlocked(x,y)) return true;
     return this.p.scene==='arena'?arenaBlocked(x,y):this.p.scene==='home'?homeBlocked(x,y,this.p.homeId):blocked(x,y);
   }
@@ -1209,6 +1216,13 @@ export class Game {
     return best;
   }
   interact() {
+    if ((this.p.scene || 'world') === 'world' && !this.p.duel) {
+      const sidePortal = nearestSidePortal(mapAt(this.p).id, this.p);
+      if (sidePortal) {
+        this.arriveAtMap({ ...sidePortal.to }, sidePortal.name);
+        return;
+      }
+    }
     const npc = this.nearestNPC();
     if (npc) {
       if (npc.id === 'demon_queen' && !this.p.kassyDefeated) { this.emit('toast', 'Hãy đánh bại Nữ Quỷ Kassy trước khi trò chuyện!'); return; }
@@ -1245,40 +1259,82 @@ export class Game {
       if (this.shield.remaining <= 0) this.shield = null;
     }
     if (p.mp < maxMp(p)) p.mp = Math.min(maxMp(p), p.mp + dt * 2.5);
-    let dx = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0),
-      dy = (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0) - (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0);
-    if (!dx && !dy && this.analog) { dx = this.analog.x; dy = this.analog.y; }
-    if (dx || dy) this.target = null;else if (this.target) {
-      dx = this.target.x - p.x;
-      dy = this.target.y - p.y;
-      if (Math.hypot(dx, dy) < 5) {
+    const mapId = p.scene === 'home' ? 'home' : p.scene === 'arena' ? 'arena' : mapAt(p).id;
+    p.vy ??= 0;
+    p.onGround ??= false;
+    p.flying ??= false;
+    let dx = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
+    let upPressed = this.keys.has('w') || this.keys.has('arrowup');
+    let downPressed = this.keys.has('s') || this.keys.has('arrowdown');
+    if (!dx && !upPressed && !downPressed && this.analog) {
+      if (Math.abs(this.analog.x) > 0.12) dx = this.analog.x;
+      if (this.analog.y < -0.45) upPressed = true;
+      if (this.analog.y > 0.45) downPressed = true;
+    }
+    if (dx || upPressed || downPressed) {
+      this.target = null;
+    } else if (this.target) {
+      const tdx = this.target.x - p.x;
+      const tdy = this.target.y - p.y;
+      if (Math.abs(tdx) > 8) dx = Math.sign(tdx);
+      if (tdy < -42) upPressed = true;
+      else if (tdy > 42) downPressed = true;
+      if (Math.abs(tdx) <= 10 && (!upPressed || Math.abs(tdy) <= 24)) {
         this.target = null;
-        dx = dy = 0;
+        dx = 0;
+        upPressed = false;
       }
     }
-    this.walking = !!(dx || dy);
+    this.walking = Math.abs(dx) > 0.05;
+    if ((p.scene || 'world') === 'world' && !p.duel) {
+      if (upPressed && (p.onGround || Math.abs(p.vy) < 90)) {
+        const portal = nearestSidePortal(mapId, p);
+        if (portal) {
+          this.arriveAtMap({ ...portal.to }, portal.name);
+          return;
+        }
+      }
+      if (dx) {
+        const passage = eastPassage(p, dx);
+        if (passage) {
+          this.arriveAtMap(passage.point, passage.name);
+          return;
+        }
+      }
+    }
     if (this.walking) {
-      const n = Math.hypot(dx, dy),
-        step = moveSpeed(p) * dt * (this.analog && !this.keys.size && !this.target ? Math.min(1, n) : 1);
-      if (dx) p.facing = dx > 0 ? 1 : -1;
-      const x = p.x + dx / n * step,
-        y = p.y + dy / n * step;
-      const passage=(p.scene||'world')==='world' && !p.duel?(northPassage(p,dy) || eastPassage(p,dx)):null;
-      if(passage) {this.arriveAtMap(passage.point,passage.name);return;}
-      if((p.scene||'world')==='world' && mapAt(p).id!=='snow' && mapAt({x,y}).id!=='snow' && x>=0 && x<WORLD.width && y>=0 && y<WORLD.height && !sameMap(p,{x,y})) {
-        const from=mapAt(p),to=mapAt({x,y}),arrival=transitionPoint(from,to,{x,y},blocked);
-        if(arrival) {
-          this.arriveAtMap(arrival,to.name);return;
-        }
+      const speed = moveSpeed(p) * (this.analog && !this.keys.size && !this.target ? Math.min(1, Math.abs(this.analog.x)) : 1);
+      p.facing = dx > 0 ? 1 : -1;
+      const nx = p.x + dx * speed * dt;
+      if (!this.isBlocked(nx, p.y)) p.x = nx;
+    }
+    const prevY = p.y;
+    if (upPressed) {
+      if (p.onGround) {
+        p.vy = -530;
+        p.onGround = false;
+        p.flying = false;
+      } else {
+        p.vy = Math.max(p.vy - 1900 * dt, -270);
+        p.flying = true;
       }
-      if (this.p.scene !== 'home' && this.p.scene !== 'arena' && y >= KASSY_GATE_Y && p.y < KASSY_GATE_Y && p.level < 40) {
-        if (!this.kassyGateWarn || this.time - this.kassyGateWarn > 2) {
-          this.kassyGateWarn = this.time;
-          this.emit('toast', 'Cổng Điện Hỏa Ngục yêu cầu cấp 40 trở lên mới được vào!');
-        }
-      }
-      if (!this.isBlocked(x, p.y)) p.x = x;
-      if (!this.isBlocked(p.x, y)) p.y = y;
+    } else {
+      p.flying = false;
+      p.vy += (downPressed ? 2100 : 1350) * dt;
+      p.vy = Math.min(p.vy, 760);
+    }
+    const ny = p.y + p.vy * dt;
+    const supY = supportY(mapId, p.x, ny, prevY, downPressed);
+    if (p.vy >= 0 && ny >= supY) {
+      p.y = supY;
+      p.vy = 0;
+      p.onGround = true;
+      p.flying = false;
+    } else if (!this.isBlocked(p.x, ny)) {
+      p.y = ny;
+      p.onGround = false;
+    } else {
+      p.vy = 0;
     }
     const waypoint = this.nearestWaypoint();
     if (waypoint) {
@@ -1317,6 +1373,11 @@ export class Game {
     updateDemonAlly(this,dt);
     updateExtraAlly(this,dt);
     updatePet(this,dt,maxHp(p),maxMp(p));
+    const gYFloor = groundYForMap(mapId);
+    for (const [, key] of ALLIES) {
+      if (this[key] && this[key].y > gYFloor) this[key].y = gYFloor;
+    }
+    if (this.petFollower && this.petFollower.y > gYFloor) this.petFollower.y = gYFloor;
     if (simulateEnemies) {
       this.updateCombatAI(dt);
       updateGuards(this.guards, this.enemies, dt);
@@ -1390,26 +1451,29 @@ export class Game {
         continue;
       }
       const distance = Math.hypot(e.x - p.x, e.y - p.y);
-      let tx = e.homeX + Math.sin(this.time * .5 + e.phase) * 35,
-        ty = e.homeY + Math.cos(this.time * .4 + e.phase) * 30;
+      const isFlying = ['dragon', 'kassyBoss', 'kraken'].includes(e.type);
+      const eGroundY = groundYForMap(mapAt(e).id);
+      let tx = e.homeX + Math.sin(this.time * .5 + e.phase) * 45,
+        ty = isFlying ? e.homeY + Math.cos(this.time * .4 + e.phase) * 30 : eGroundY;
       if (e.raider) {
         tx = 500 + Math.sin(this.time * .5 + e.phase) * 40;
-        ty = 520 + Math.cos(this.time * .4 + e.phase) * 30;
+        ty = eGroundY;
       }
       if (distance < 175 && (p.x > 875 || e.raider || e.type === 'robber')) {
         tx = p.x;
-        ty = p.y;
+        ty = isFlying ? p.y : eGroundY;
       }
       const ogreMove = gateOgre ? this.ogrePlan(e, dt, p, distance) : null;
       if (ogreMove) ({tx, ty} = ogreMove);
-      else if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath','samurai_puppet'].includes(e.type)?(distance<420?{tx:p.x,ty:p.y}:{tx:e.homeX,ty:e.homeY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
+      else if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath','samurai_puppet'].includes(e.type)?(distance<420?{tx:p.x,ty:isFlying?p.y:eGroundY}:{tx:e.homeX,ty:eGroundY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
+      if (!isFlying) ty = eGroundY;
       if (['kassyBoss','kraken','mahoraga','sukuna','goliath','dragon','samurai','frostKing'].includes(e.type)) e.facing = p.x >= e.x ? 1 : -1;
       const d = Math.hypot(tx - e.x, ty - e.y);
       if (gateOgre) e.walking = false;
       if (d > 20) {
         const speed = (e.speed || (e.type==='kassyBoss'?76:e.type==='samurai'?64:e.type==='ogre'?58:e.type === 'dragon' ? 52 : e.type === 'kitsune' ? 72 : e.type === 'oni' ? 56 : e.type === 'wolf' ? 65 : 38)) * (e.slow > 0 ? .4 : 1);
         const nx = e.x + (tx - e.x) / d * dt * speed,
-          ny = e.y + (ty - e.y) / d * dt * speed;
+          ny = isFlying ? e.y + (ty - e.y) / d * dt * speed : eGroundY;
         if (!blocked(nx, ny)) {
           e.x = nx;
           e.y = ny;

@@ -6,18 +6,18 @@ import { BAR_PORTAL, PRISON_PORTAL } from './city-art.js';
 export { BAR_PORTAL, PRISON_PORTAL };
 
 export const DOJO_PORTAL = Object.freeze({
-  door: { x: 1498, y: -1005 },
-  outside: { x: 1498, y: -985 }
+  door: { x: 1498, y: -1040 },
+  outside: { x: 1498, y: -1040 }
 });
 
 // Hero's house interior & portal logic (far-west forest home)
 export const HOME = Object.freeze({
   width: 800,
   height: 600,
-  spawn: { x: 400, y: 475 },
-  exit: { x: 400, y: 538 },
-  outside: { x: 228, y: 715 },
-  door: { x: 228, y: 682 },
+  spawn: { x: 400, y: 495 },
+  exit: { x: 400, y: 495 },
+  outside: { x: 228, y: 760 },
+  door: { x: 228, y: 760 },
   building: { x: 115, y: 500, width: 225, height: 185 },
   furniture: [
     { x: 68, y: 128, w: 122, h: 154 },  // Bed
@@ -36,23 +36,18 @@ export const HOME_WARDROBE = Object.freeze({
   id: 'home-wardrobe',
   name: 'Tủ đồ',
   x: 683,
-  y: 306
+  y: 495
 });
 
 export function nearHomeWardrobe(p) {
   return p.scene === 'home' && (p.homeId || 'player') === 'player' &&
-    Math.hypot(p.x - HOME_WARDROBE.x, p.y - HOME_WARDROBE.y) <= 72;
+    Math.hypot(p.x - HOME_WARDROBE.x, p.y - HOME_WARDROBE.y) <= 84;
 }
 
 export const VILLAGE_HOUSES = Object.freeze([]);
 
 export function homeBlocked(x, y, homeId = 'player') {
-  if (x < 56 || x > HOME.width - 56 || y < 115 || y > HOME.height - 42) return true;
-  const items = homeId === 'bar' ? BAR_FURNITURE : homeId === 'prison' ? PRISON_FURNITURE : homeId === 'dojo' ? DOJO_FURNITURE : HOME.furniture;
-  for (const f of items) {
-    if (x >= f.x - 14 && x <= f.x + f.w + 14 && y >= f.y - 10 && y <= f.y + f.h + 12) return true;
-  }
-  return false;
+  return x < 48 || x > HOME.width - 48 || y < 80 || y > 495;
 }
 
 export function homePortal(p) {
@@ -70,16 +65,16 @@ export function homePortal(p) {
     }
     return null;
   }
-  if (Math.hypot(p.x - BAR_PORTAL.door.x, p.y - BAR_PORTAL.door.y) <= 76) {
-    return { id: 'bar-entry', name: 'Quán Bar', role: 'Nhấn E để vào quán bar', portal: true, x: BAR_PORTAL.door.x, y: BAR_PORTAL.door.y };
+  if (p.y < -800 && Math.abs(p.x - BAR_PORTAL.door.x) <= 76 && Math.abs(p.y - (-1040)) <= 90) {
+    return { id: 'bar-entry', name: 'Quán Bar', role: 'Nhấn E để vào quán bar', portal: true, x: BAR_PORTAL.door.x, y: -1040 };
   }
-  if (Math.hypot(p.x - PRISON_PORTAL.door.x, p.y - PRISON_PORTAL.door.y) <= 76) {
-    return { id: 'prison-entry', name: 'Nhà Tù Thành Phố', role: 'Nhấn E để vào nhà tù', portal: true, x: PRISON_PORTAL.door.x, y: PRISON_PORTAL.door.y };
+  if (p.y < -800 && Math.abs(p.x - PRISON_PORTAL.door.x) <= 76 && Math.abs(p.y - (-1040)) <= 90) {
+    return { id: 'prison-entry', name: 'Nhà Tù Thành Phố', role: 'Nhấn E để vào nhà tù', portal: true, x: PRISON_PORTAL.door.x, y: -1040 };
   }
-  if (Math.hypot(p.x - DOJO_PORTAL.door.x, p.y - DOJO_PORTAL.door.y) <= 76) {
-    return { id: 'dojo-entry', name: 'Võ Đường Thành Phố', role: 'Nhấn E để vào võ đường', portal: true, x: DOJO_PORTAL.door.x, y: DOJO_PORTAL.door.y };
+  if (p.y < -800 && Math.abs(p.x - DOJO_PORTAL.door.x) <= 76 && Math.abs(p.y - (-1040)) <= 90) {
+    return { id: 'dojo-entry', name: 'Võ Đường Thành Phố', role: 'Nhấn E để vào võ đường', portal: true, x: DOJO_PORTAL.door.x, y: -1040 };
   }
-  if (Math.hypot(p.x - HOME.door.x, p.y - HOME.door.y) <= 76) {
+  if (p.y >= 0 && Math.hypot(p.x - HOME.door.x, p.y - HOME.door.y) <= 76) {
     return { id: 'home-entry', name: 'Nhà của bạn', role: 'Nhấn E để vào nhà', portal: true, x: HOME.door.x, y: HOME.door.y };
   }
   return null;

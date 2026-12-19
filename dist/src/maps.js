@@ -2,6 +2,7 @@
 import { NORTH_FIELD, WEST_FOREST, WORLD } from './world.js';
 import { HALLOWEEN } from './halloween-art.js';
 import { CAVE_MAP, CAVE_ENTRANCE } from './cave-art.js';
+import { groundYForMap, nearestSidePortal } from './side-view.js';
 
 export const MAPS = Object.freeze([
   { id: 'hell', name: 'Địa Ngục', x: -2400, y: 0, w: 1200, h: WORLD.height },
@@ -27,28 +28,32 @@ export function sameMap(a, b) {
 }
 
 export function mapCamera(m, p, w, h) {
+  const gY = groundYForMap(m?.id);
+  const maxCamY = Math.max(m.y, gY + Math.min(180, h * 0.24) - h);
+  const idealY = p.y - h * 0.72;
   return {
     x: m.w <= w ? m.x - (w - m.w) / 2 : Math.max(m.x, Math.min(m.x + m.w - w, p.x - w * 0.48)),
-    y: m.h <= h ? m.y - (h - m.h) / 2 : Math.max(m.y, Math.min(m.y + m.h - h, p.y - h * 0.56))
+    y: m.h <= h ? m.y - (h - m.h) / 2 : Math.max(m.y, Math.min(maxCamY, idealY))
   };
 }
 
 export function transitionPoint(from, to, p, blocked) {
-  const stepX = to.x > from.x ? to.x + 28 : to.x + to.w - 28;
+  const stepX = to.x > from.x ? to.x + 36 : to.x + to.w - 36;
+  const gY = groundYForMap(to.id);
   const point = {
-    x: Math.max(to.x + 28, Math.min(to.x + to.w - 28, stepX)),
-    y: Math.max(to.y + 55, Math.min(to.y + to.h - 40, p.y))
+    x: Math.max(to.x + 32, Math.min(to.x + to.w - 32, stepX)),
+    y: gY
   };
-  for (let radius = 0; radius <= 220; radius += 10) {
-    for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
-      const x = point.x + Math.cos(angle) * radius;
-      const y = point.y + Math.sin(angle) * radius;
-      if (x >= to.x + 24 && x <= to.x + to.w - 24 && y >= to.y + 40 && y <= to.y + to.h - 24 && !blocked(x, y)) {
-        return { x, y };
+  if (!blocked || !blocked(point.x, point.y)) return point;
+  for (let offset = 10; offset <= 160; offset += 10) {
+    for (const dir of [1, -1]) {
+      const x = point.x + dir * offset;
+      if (x >= to.x + 28 && x <= to.x + to.w - 28 && !blocked(x, gY)) {
+        return { x, y: gY };
       }
     }
   }
-  return null;
+  return point;
 }
 
 export function mapViewport(m, width, height) {
@@ -60,58 +65,49 @@ export function mapViewport(m, width, height) {
 
 export function northPassage(p, dy = 0) {
   if (!p) return null;
-  if (p.y < -800 && p.x >= -1980 && p.x < -780 && dy < 0 && Math.abs(p.x - CAVE_ENTRANCE.x) <= 48 && p.y <= CAVE_ENTRANCE.y + 32 && p.y >= CAVE_ENTRANCE.y - 35) {
-    return { point: { ...CAVE_MAP.entry, facing: -1 }, name: CAVE_MAP.name };
-  }
-  if (p.x >= CAVE_MAP.x && p.x < CAVE_MAP.x + CAVE_MAP.w && p.y >= CAVE_MAP.y && p.y < CAVE_MAP.y + CAVE_MAP.h && dy > 0 && Math.abs(p.x - (CAVE_MAP.x + CAVE_MAP.w / 2)) <= 65 && p.y >= CAVE_MAP.y + CAVE_MAP.h - 65) {
-    return { point: { ...CAVE_MAP.returnJungle, facing: 1 }, name: 'Rừng Rậm' };
-  }
-  if (p.y >= 0 && dy < 0 && p.y <= 46 && p.x >= 930 && p.x <= 1040) {
-    return { point: { x: 1020, y: -64 }, name: 'Cánh Đồng Phía Bắc' };
-  }
-  if (p.y < 0 && p.y >= -800 && dy > 0 && p.y >= -38 && p.x >= 930 && p.x <= 1110) {
-    return { point: { x: 985, y: 68 }, name: 'Ngôi Làng' };
-  }
-  if (p.y < 0 && p.y >= -800 && dy < 0 && p.y <= -750 && p.x >= 950 && p.x <= 1090) {
-    return { point: { x: 1020, y: -865 }, name: 'Thành Phố Ánh Dương' };
-  }
-  if (p.y < -800 && dy > 0 && p.y >= -845 && p.x >= 950 && p.x <= 1090) {
-    return { point: { x: 1020, y: -735 }, name: 'Cánh Đồng Phía Bắc' };
+  const m = mapAt(p);
+  if (dy < 0) {
+    const portal = nearestSidePortal(m.id, p);
+    if (portal) {
+      return { point: { ...portal.to }, name: portal.name };
+    }
   }
   return null;
 }
 
 export function eastPassage(p, dx = 0) {
   if (!p) return null;
-  if (p.y >= 0 && p.x >= -1200 && p.x < 420 && dx < 0 && p.x <= -1100 && p.y >= 640 && p.y <= 790) {
-    return { point: { x: -1285, y: 715 }, name: 'Địa Ngục' };
+  const g0 = groundYForMap('village');
+  const gUpper = groundYForMap('city');
+  if (p.y >= 0 && p.x >= -1200 && p.x < 420 && dx < 0 && p.x <= -1145) {
+    return { point: { x: -1270, y: g0 }, name: 'Địa Ngục' };
   }
-  if (p.y >= 0 && p.x >= -2400 && p.x < -1200 && dx > 0 && p.x >= -1245 && p.y >= 640 && p.y <= 790) {
-    return { point: { x: -1035, y: 715 }, name: 'Rừng Tây · Nhà Của Bạn' };
+  if (p.y >= 0 && p.x >= -2400 && p.x < -1200 && dx > 0 && p.x >= -1255) {
+    return { point: { x: -1125, y: g0 }, name: 'Rừng Tây · Nhà Của Bạn' };
   }
-  if (p.y < -800 && p.x >= -780 && p.x < 420 && dx < 0 && p.x <= -712 && p.y >= -1265 && p.y <= -1075) {
-    return { point: { x: -815, y: -1170 }, name: 'Rừng Rậm' };
+  if (p.y < -800 && p.x >= -780 && p.x < 420 && dx < 0 && p.x <= -725) {
+    return { point: { x: -835, y: gUpper }, name: 'Rừng Rậm' };
   }
-  if (p.y < -800 && p.x < -780 && dx > 0 && p.x >= -815 && p.y >= -1265 && p.y <= -1075) {
-    return { point: { x: -705, y: -1170 }, name: 'Đấu Trường' };
+  if (p.y < -800 && p.x < -780 && dx > 0 && p.x >= -835) {
+    return { point: { x: -710, y: gUpper }, name: 'Đấu Trường' };
   }
-  if (p.y < -800 && p.x >= 420 && dx < 0 && p.x <= 462 && p.y >= -1265 && p.y <= -1075) {
-    return { point: { x: 345, y: -1170 }, name: 'Đấu Trường' };
+  if (p.y < -800 && p.x >= 420 && dx < 0 && p.x <= 475) {
+    return { point: { x: 365, y: gUpper }, name: 'Đấu Trường' };
   }
-  if (p.y < -800 && p.x < 420 && dx > 0 && p.x >= 378 && p.y >= -1265 && p.y <= -1075) {
-    return { point: { x: 485, y: -1170 }, name: 'Thành Phố Ánh Dương' };
+  if (p.y < -800 && p.x < 420 && dx > 0 && p.x >= 365) {
+    return { point: { x: 490, y: gUpper }, name: 'Thành Phố Ánh Dương' };
   }
-  if (p.y >= 0 && p.x >= 1240 && p.x < 1920 && dx > 0 && p.x >= 1882 && p.y >= 420 && p.y <= 660) {
-    return { point: { x: 1985, y: 540 }, name: 'Thị Trấn Hoa Anh Đào' };
+  if (p.y >= 0 && p.x >= 1240 && p.x < 1920 && dx > 0 && p.x >= 1865) {
+    return { point: { x: 1985, y: g0 }, name: 'Thị Trấn Hoa Anh Đào' };
   }
-  if (p.y >= 0 && p.x >= 1920 && p.x < 3120 && dx < 0 && p.x <= 1962 && p.y >= 420 && p.y <= 660) {
-    return { point: { x: 1855, y: 540 }, name: 'Bờ Đông · Cối Xay Gió' };
+  if (p.y >= 0 && p.x >= 1920 && p.x < 3120 && dx < 0 && p.x <= 1975) {
+    return { point: { x: 1850, y: g0 }, name: 'Bờ Đông · Cối Xay Gió' };
   }
-  if (p.y >= 0 && p.x >= 1920 && p.x < 3120 && dx > 0 && p.x >= 3082 && p.y >= 420 && p.y <= 660) {
-    return { point: { x: 3185, y: 540 }, name: 'Đền Rối Samurai' };
+  if (p.y >= 0 && p.x >= 1920 && p.x < 3120 && dx > 0 && p.x >= 3065) {
+    return { point: { x: 3185, y: g0 }, name: 'Đền Rối Samurai' };
   }
-  if (p.y >= 0 && p.x >= 3120 && dx < 0 && p.x <= 3162 && p.y >= 420 && p.y <= 660) {
-    return { point: { x: 3055, y: 540 }, name: 'Thị Trấn Hoa Anh Đào' };
+  if (p.y >= 0 && p.x >= 3120 && dx < 0 && p.x <= 3175) {
+    return { point: { x: 3050, y: g0 }, name: 'Thị Trấn Hoa Anh Đào' };
   }
   return null;
 }

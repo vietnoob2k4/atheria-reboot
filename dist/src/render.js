@@ -1,5 +1,6 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
+import { paintSideViewWorld, paintSideViewEdgePortals, groundYForMap, platformsForMap } from './side-view.js';
 import { HOME, HOME_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { paintRoomFromSheet } from './home-art.js';
 import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
@@ -1202,144 +1203,65 @@ export class Renderer {
     c.save();
     c.translate(-cx, -cy);
     c.beginPath();c.rect(region.x,region.y,region.w,region.h);c.clip();
-    if (region.id === 'hell') {
-      if (!this.hellTerrain) {
-        this.hellTerrain = buildHellTerrain(region.w, region.h, () => { this.hellTerrain = null; });
+    const gY = groundYForMap(region.id);
+    const dayFactor = Math.max(0.25, 1 - daylight(worldSeconds(game)).nightAmount);
+    paintSideViewWorld(c, region, this.cam, w, h, game.time, dayFactor);
+    paintSideViewEdgePortals(c, region, gY, game.time);
+    // Grounded background trees & landmarks in side view
+    if (region.id === 'forest_west' || region.id === 'village' || region.id === 'north_field' || region.id === 'jungle') {
+      const stepX = region.id === 'jungle' ? 190 : 230;
+      for (let tx = region.x + 110; tx < region.x + region.w - 90; tx += stepX) {
+        if (tx >= cx - 120 && tx <= cx + w + 120) {
+          this.tree(c, { x: tx, y: gY + 4, variant: (Math.abs(Math.floor(tx / stepX)) % 3 === 0) ? 'apple' : 'oak', s: 1.0 });
+        }
       }
-      c.drawImage(this.hellTerrain, region.x, region.y);
-    } else if (region.id === 'jungle') {
-      if (!this.jungleTerrain) {
-        this.jungleTerrain = buildJungleTerrain(region.w, region.h, () => { this.jungleTerrain = null; });
+    } else if (region.id === 'japan' || region.id === 'japan_boss') {
+      for (let tx = region.x + 140; tx < region.x + region.w - 100; tx += 260) {
+        if (tx >= cx - 120 && tx <= cx + w + 120) {
+          this.tree(c, { x: tx, y: gY + 4, variant: 'sakura', s: 1.05 });
+        }
       }
-      c.drawImage(this.jungleTerrain, region.x, region.y);
-    } else if (region.id === 'japan_boss') {
-      if (!this.japanBossTerrain) {
-        this.japanBossTerrain = buildJapanBossTerrain(region.w, region.h, () => { this.japanBossTerrain = null; });
-      }
-      c.drawImage(this.japanBossTerrain, region.x, region.y);
-    } else if (region.id === 'japan') {
-      if (!this.japanTerrain) {
-        this.japanTerrain = buildJapanTerrain(region.w, region.h, () => { this.japanTerrain = null; });
-      }
-      c.drawImage(this.japanTerrain, region.x, region.y);
-    } else if (region.id === 'colosseum') {
-      if (!this.colosseumTerrain) {
-        this.colosseumTerrain = buildColosseumTerrain(region.w, region.h, () => { this.colosseumTerrain = null; });
-      }
-      c.drawImage(this.colosseumTerrain, region.x, region.y);
-    } else if (region.id === 'city') {
-      if (!this.cityTerrain) {
-        this.cityTerrain = buildCityTerrain(region.w, region.h, () => { this.cityTerrain = null; });
-      }
-      c.drawImage(this.cityTerrain, region.x, region.y);
-    } else if (region.id === 'halloween') {
-      if (!this.halloweenTerrain) {
-        this.halloweenTerrain = buildHalloweenTerrain(region.w, region.h, () => { this.halloweenTerrain = null; });
-      }
-      c.drawImage(this.halloweenTerrain, region.x, region.y);
-    } else if (region.id === 'cave') {
-      if (!this.caveTerrain) {
-        this.caveTerrain = buildCaveTerrain(region.w, region.h, () => { this.caveTerrain = null; });
-      }
-      c.drawImage(this.caveTerrain, region.x, region.y);
-    } else if (region.id === 'forest_west') {
-      c.drawImage(this.getWestForestTerrain(region), region.x, region.y);
-    } else if (region.id === 'north_field') {
-      c.drawImage(this.getNorthTerrain(region), region.x, region.y);
-    } else {
-      const sx=Math.max(region.x,cx),sy=Math.max(region.y,cy),sw=Math.min(cx+w,region.x+region.w)-sx,sh=Math.min(cy+h,region.y+region.h)-sy;
-      if(sw>0 && sh>0)c.drawImage(this.terrain,sx,sy,sw,sh,sx,sy,sw,sh);
-    }
-    // Animated water sparkles & river caustics.
-    for (let i = 0; i < 48; i++) {
-      let y = (i * 23 + game.time * 14) % 1040,
-        x = riverX(y) + Math.sin(i * 8 + game.time * .7) * 26;
-      if (y > 470 && y < 548) continue;
-      this.rect(c, x, y, 10, 2, i % 3 ? '#c8f5e488' : '#ffffffaa');
     }
     const vis = (x, y) => x >= cx - 90 && x <= cx + w + 90 && y >= cy - 40 && y <= cy + h + 140;
-    // Animated campfire glow & rising embers in the village camp.
-    if (vis(472, 626)) {
-      const flick = Math.sin(game.time * 14) * 1.5;
-      this.rect(c, 466, 622 + flick * .5, 12, 6, '#ff8d36');
-      this.rect(c, 469, 619 + flick, 6, 7, '#ffe066');
-      for (let i = 0; i < 6; i++) {
-        const ey = 616 - ((game.time * 22 + i * 11) % 34);
-        const ex = 472 + Math.sin(game.time * 4 + i * 2) * 7;
-        this.rect(c, ex, ey, 2, 2, i % 2 ? '#ffd26a' : '#ff7b3b');
-      }
-    }
     c.save();
     c.font = 'bold 11px sans-serif';
     c.fillStyle = '#fff0b4';
     c.strokeStyle = '#17313b';
     c.lineWidth = 4;
     c.textAlign = 'center';
-    const edgeLabel = (text, x, y) => { c.strokeText(text, x, y); c.fillText(text, x, y); };
-    const ri = MAPS.indexOf(region);
-    if (region.id === 'village') {
-      edgeLabel('← ' + MAPS[0].name, region.x + 95, 725);
-      edgeLabel(MAPS[2].name + ' →', region.x + region.w - 95, 725);
-      edgeLabel('↑ Cánh Đồng Phía Bắc', 985, 58);
-    } else if (region.id === 'north_field') {
-      edgeLabel('↑ Thành Phố Ánh Dương', 1020, -768);
-      edgeLabel('↓ Ngôi Làng', 1020, -34);
-    } else if (region.id === 'city') {
-      edgeLabel('← Đấu Trường', region.x + 95, -1170);
-      edgeLabel('↓ Cánh Đồng Phía Bắc', 1020, -834);
-      // Visible signs & glowing doorway markers for Prison (west) and Bar (east)
-      for (const [label, pt, col] of [
-        ['⛓ NHÀ TÙ · Nhấn E', PRISON_PORTAL.door, '#9fd0ff'],
-        ['🍸 QUÁN BAR · Nhấn E', BAR_PORTAL.door, '#ff9ad6'],
-        ['🥋 VÕ ĐƯỜNG · Nhấn E', DOJO_PORTAL.door, '#ffd17a']
+    if (region.id === 'city') {
+      // Visible signs & glowing doorway markers for Prison, Bar & Dojo grounded on city street
+      for (const [label, ptX, col] of [
+        ['⛓ NHÀ TÙ · Nhấn E', PRISON_PORTAL.door.x, '#9fd0ff'],
+        ['🍸 QUÁN BAR · Nhấn E', BAR_PORTAL.door.x, '#ff9ad6'],
+        ['🥋 VÕ ĐƯỜNG · Nhấn E', DOJO_PORTAL.door.x, '#ffd17a']
       ]) {
         c.save();
         c.strokeStyle = col;
         c.lineWidth = 2;
         c.beginPath();
-        c.ellipse(pt.x, pt.y, 18 + Math.sin(game.time * 4) * 2, 7, 0, 0, Math.PI * 2);
+        c.ellipse(ptX, gY, 18 + Math.sin(game.time * 4) * 2, 7, 0, 0, Math.PI * 2);
         c.stroke();
         c.fillStyle = col;
         c.strokeStyle = '#17313b';
         c.lineWidth = 4;
-        c.strokeText(label, pt.x, pt.y - 160);
-        c.fillText(label, pt.x, pt.y - 160);
+        c.strokeText(label, ptX, gY - 82);
+        c.fillText(label, ptX, gY - 82);
         c.restore();
       }
-    } else if (region.id === 'colosseum') {
-      edgeLabel('Thành Phố Ánh Dương →', region.x + region.w - 95, -1170);
-      edgeLabel('← Rừng Rậm', region.x + 95, -1170);
-    } else if (region.id === 'jungle') {
-      edgeLabel('Đấu Trường →', region.x + region.w - 95, -1170);
-      drawCaveEntrance(c, CAVE_ENTRANCE.x, CAVE_ENTRANCE.y, game.time);
-    } else if (region.id === 'cave') {
-      edgeLabel('↓ Lối Ra Rừng Rậm', region.x + region.w / 2, region.y + region.h - 24);
-    } else if (region.id === 'river_east') {
-      edgeLabel('← ' + MAPS[1].name, region.x + 95, 725);
-      edgeLabel('Thị Trấn Hoa Anh Đào →', region.x + region.w - 95, 540);
-    } else if (region.id === 'japan') {
-      edgeLabel('← Bờ Đông · Cối Xay Gió', region.x + 115, 540);
-      edgeLabel('Đền Rối Samurai →', region.x + region.w - 115, 540);
-    } else if (region.id === 'japan_boss') {
-      edgeLabel('← Thị Trấn Hoa Anh Đào', region.x + 125, 540);
-    } else if (region.id === 'hell') {
-      edgeLabel('Rừng Tây · Nhà Của Bạn →', region.x + region.w - 115, 725);
-    } else if (region.id === 'halloween') {
-      if (!this.halloweenTerrain) {
-        this.halloweenTerrain = buildHalloweenTerrain(region.w, region.h, () => { this.halloweenTerrain = null; });
-      }
-      c.drawImage(this.halloweenTerrain, region.x, region.y);
-    } else if (region.id === 'cave') {
-      if (!this.caveTerrain) {
-        this.caveTerrain = buildCaveTerrain(region.w, region.h, () => { this.caveTerrain = null; });
-      }
-      c.drawImage(this.caveTerrain, region.x, region.y);
     } else if (region.id === 'forest_west') {
-      edgeLabel('← Cổng Địa Ngục', region.x + 115, 725);
-      edgeLabel('Ngôi Làng →', region.x + region.w - 95, 725);
-    } else {
-      if (ri > 0 && MAPS[ri - 1].id !== 'north_field') edgeLabel('← ' + MAPS[ri - 1].name, region.x + 95, 725);
-      if (ri >= 0 && ri < MAPS.length - 1 && MAPS[ri + 1].id !== 'north_field') edgeLabel(MAPS[ri + 1].name + ' →', region.x + region.w - 95, 725);
+      c.save();
+      c.strokeStyle = '#ffe08a';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.ellipse(228, gY, 18 + Math.sin(game.time * 4) * 2, 7, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = '#ffe08a';
+      c.strokeStyle = '#17313b';
+      c.lineWidth = 4;
+      c.strokeText('🏠 NHÀ CỦA BẠN · Nhấn E', 228, gY - 82);
+      c.fillText('🏠 NHÀ CỦA BẠN · Nhấn E', 228, gY - 82);
+      c.restore();
     }
     c.restore();
     if(region.id==='snow')drawYunaCampfire(c,game.time);
@@ -1365,10 +1287,7 @@ export class Renderer {
       c.fillText(unlocked ? 'ĐÃ MỞ · CẤP 40+' : 'CỔNG HỎA NGỤC · CẤP 40+', 720, KASSY_GATE_Y - 72);
       c.restore();
     }
-    const entities = [...TREES.filter(t => vis(t.x, t.y)).map(t => ({
-      y: t.y,
-      draw: () => this.tree(c, t)
-    })), ...NPCS.filter(n => !p[NPC_ALLY_FLAG[n.id]] && p.extraAlly !== n.id && !(n.id === 'demon_queen' && !p.kassyDefeated)).map(n=>npcPosition(n,game.time)).filter(n => vis(n.x, n.y)).map(n => ({
+    const entities = [...NPCS.filter(n => !p[NPC_ALLY_FLAG[n.id]] && p.extraAlly !== n.id && !(n.id === 'demon_queen' && !p.kassyDefeated)).map(n=>npcPosition(n,game.time)).filter(n => vis(n.x, n.y)).map(n => ({
       y: n.y,
       draw: () => {
         const mapped = NPC_SHEET_MAP[n.id];
@@ -1444,6 +1363,27 @@ export class Renderer {
     })), {
       y: p.y,
       draw: () => {
+        // Dynamic ground shadow (shrinks when jumping/flying)
+        const alt = Math.max(0, gY - p.y);
+        const shadowScale = Math.max(0.35, 1 - alt / 260);
+        c.save();
+        c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+        c.beginPath();
+        c.ellipse(p.x, gY + 3, (p.mounted ? 26 : 19) * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+        c.fill();
+        if (p.flying) {
+          // NRO-style Khinh Công aura under feet
+          const pulse = 1 + Math.sin(game.time * 18) * 0.18;
+          c.fillStyle = 'rgba(130, 230, 255, 0.45)';
+          c.beginPath();
+          c.ellipse(p.x, p.y + 4, 22 * pulse, 7 * pulse, 0, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#ffffffcc';
+          c.beginPath();
+          c.ellipse(p.x, p.y + 4, 12 * pulse, 4 * pulse, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
         // Damage feedback must never hide the character on alternating frames.
         if (game.invulnerable > 0) {
           c.save();
@@ -1652,31 +1592,19 @@ export class Renderer {
     c.fillRect(0, 0, w, h);
     c.save();
     c.translate(-cx, -cy);
-    // Colosseum stone walls & floor
-    c.fillStyle = '#2b2433';
-    c.fillRect(30, 50, 700, 420);
-    const fg = c.createRadialGradient(380, 270, 40, 380, 270, 340);
-    fg.addColorStop(0, '#5a4a42');
-    fg.addColorStop(1, '#362c32');
-    c.fillStyle = fg;
-    c.fillRect(60, 90, 640, 360);
-    c.strokeStyle = '#d4af37';
-    c.lineWidth = 4;
-    c.strokeRect(60, 90, 640, 360);
-    // Battle ring
-    c.strokeStyle = 'rgba(218, 78, 72, 0.55)';
-    c.lineWidth = 5;
-    c.beginPath();
-    c.ellipse(380, 270, 220, 120, 0, 0, Math.PI * 2);
-    c.stroke();
-    // Corner torches
-    for (const [tx, ty] of [[75, 105], [685, 105], [75, 435], [685, 435]]) {
-      c.fillStyle = '#4e3f35';
-      c.fillRect(tx - 6, ty - 16, 12, 20);
-      c.fillStyle = '#ff9838';
-      c.beginPath();
-      c.arc(tx, ty - 20, 7 + Math.sin(game.time * 12 + tx) * 1.5, 0, Math.PI * 2);
-      c.fill();
+    // Side-view arena floor & platforms
+    const arenaGY = groundYForMap('arena');
+    c.fillStyle = '#251e2c';
+    c.fillRect(0, 0, ARENA.width, arenaGY);
+    c.fillStyle = '#4e3c34';
+    c.fillRect(0, arenaGY, ARENA.width, ARENA.height - arenaGY);
+    c.fillStyle = '#b5905a';
+    c.fillRect(0, arenaGY - 4, ARENA.width, 10);
+    for (const plat of platformsForMap('arena')) {
+      c.fillStyle = '#697480';
+      c.fillRect(plat.x, plat.y, plat.w, 12);
+      c.fillStyle = '#9aa5b1';
+      c.fillRect(plat.x, plat.y, plat.w, 4);
     }
     const fighters = [{ ...p, self: true, shield: game.shield }, ...(game.others || []).filter(o => o.scene === 'arena')];
     fighters.sort((a, b) => a.y - b.y);
@@ -1742,6 +1670,17 @@ export class Renderer {
     this.cam.x=HOME.width>w?Math.max(0,Math.min(HOME.width-w,p.x-w/2)):(HOME.width-w)/2;
     this.cam.y=HOME.height>h?Math.max(0,Math.min(HOME.height-h,p.y-h/2)):(HOME.height-h)/2;
     c.fillStyle='#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
+    const homeGY = groundYForMap('home');
+    c.fillStyle = '#7d5a39';
+    c.fillRect(0, homeGY, HOME.width, HOME.height - homeGY);
+    c.fillStyle = '#b9834d';
+    c.fillRect(0, homeGY - 4, HOME.width, 8);
+    for (const plat of platformsForMap('home')) {
+      c.fillStyle = '#6b4322';
+      c.fillRect(plat.x, plat.y, plat.w, 12);
+      c.fillStyle = '#9e6b3f';
+      c.fillRect(plat.x, plat.y, plat.w, 4);
+    }
     if ((p.homeId || 'player') === 'player') {
       c.textAlign = 'center';
       c.font = 'bold 12px sans-serif';
