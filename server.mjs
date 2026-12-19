@@ -212,6 +212,10 @@ export function createGameServer({store, storeManager, env=process.env}) {
     if(action==='quest') {if(g.nearestNPC()?.id==='elara') g.acceptQuest(); return;}
     if(action==='buy-potion') {g.buyItem('potion');return;}
     if(action==='buy-produce') {g.buyProduce(data.item);return;}
+    if(action==='change-skin') {
+      if(!g.changeSkin(data.skin ?? null)) throw new PublicError(400,'Hãy đến gần tủ đồ để đổi trang phục.');
+      return;
+    }
     if(['buy-sword','rest'].includes(action)) {
       if(g.nearestNPC()?.id!=='merchant') return;
       if(action==='buy-sword') g.buyWeapon('ironSword');
