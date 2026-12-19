@@ -3,6 +3,7 @@ import { GEAR, WARDROBE_SKINS } from '../equipment.js';
 import { PETS } from '../pets.js';
 import { WEAPONS, weaponSoldBy, weaponId, ownedWeapons } from '../weapons.js';
 import { NPCS } from '../world.js';
+import { VILLAGE_ELARA } from '../art/maps/village-side-art.js';
 import { dayKey, SHOP, PRODUCE_SHOP, SKILLS } from '../game-data.js';
 import { maxHp, maxMp } from '../player-save.js';
 
@@ -237,19 +238,20 @@ export function claimSaintressPotions(game) {
 }
 
 export function claimChiefWeapon(game) {
-  const npc = NPCS.find((n) => n.id === 'chief');
-  if (!npc || Math.hypot(game.p.x - npc.x, game.p.y - npc.y) >= 95) {
+  const inVillageSide = game.p.scene === 'home' && game.p.homeId === 'village_side';
+  const npc = inVillageSide ? VILLAGE_ELARA : NPCS.find((n) => n.id === 'chief');
+  if (!npc || (game.p.scene === 'home' && !inVillageSide) || Math.hypot(game.p.x - npc.x, game.p.y - npc.y) >= 95) {
     game.emit('toast', 'Hãy đến gần Trưởng làng Elara để nhận kiếm.');
     return false;
   }
   const owned = ownedWeapons(game.p);
-  if (owned.includes('soldierSword')) {
-    game.emit('toast', 'Bạn đã nhận Kiếm Binh Sĩ từ Trưởng làng rồi.');
+  if (owned.includes('ironSword')) {
+    game.emit('toast', 'Bạn đã sở hữu Kiếm Sắt rồi.');
     return false;
   }
-  game.p.weapons = [...owned, 'soldierSword'];
-  if (weaponId(game.p) === 'unarmed') game.p.weapon = 'soldierSword';
-  game.emit('toast', 'Trưởng làng Elara đã trao cho bạn Kiếm Binh Sĩ!');
+  game.p.weapons = [...owned, 'ironSword'];
+  if (weaponId(game.p) === 'unarmed') game.p.weapon = 'ironSword';
+  game.emit('toast', 'Trưởng làng Elara đã trao tặng bạn Kiếm Sắt miễn phí!');
   return true;
 }
 

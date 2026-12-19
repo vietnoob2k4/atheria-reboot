@@ -1,5 +1,5 @@
 import { WEAPONS } from './weapons.js';
-import { drawCrossedHammerSickle } from './art/items/weapon-art.js';
+import { drawCrossedHammerSickle, drawIronSwordSlash } from './art/items/weapon-art.js';
 import { SKILLS } from './engine.js';
 import { hash } from './world.js';
 import { drawFlurrySlash } from './art/items/flurry-slash-art.js';
@@ -30,7 +30,9 @@ export function drawWeaponEffect(c, v, t, r) {
     if (weapon.kind === 'bow') {
       const length = Math.hypot(dx, dy) || 1, ux = dx / length, uy = dy / length;
       c.beginPath(); c.moveTo(dx * t - ux * 6 - uy * 4, dy * t - uy * 6 + ux * 4); c.lineTo(dx * t, dy * t); c.lineTo(dx * t - ux * 6 + uy * 4, dy * t - uy * 6 - ux * 4); c.stroke();
-    } else {
+    } else if (v.weapon === 'ironSword' && drawIronSwordSlash(c, t, v.facing, 1)) {
+    // Rendered using the dedicated Iron Sword slash frames
+  } else {
       r(c, 22 * v.facing, -4, 12, 8, '#fff0a5');
       r(c, 27 * v.facing, -8, 4, 16, '#ffb354');
     }
@@ -40,6 +42,8 @@ export function drawWeaponEffect(c, v, t, r) {
   } else if (weapon.style === 'slam') {
     c.beginPath(); c.ellipse(0, 12, Math.max(1, v.radius * t), Math.max(1, v.radius * t * .55), 0, 0, Math.PI * 2); c.stroke();
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; r(c, Math.cos(a) * v.radius * t, 12 + Math.sin(a) * v.radius * t * .55, 4, 7, weapon.color); }
+  } else if (v.weapon === 'ironSword' && drawIronSwordSlash(c, t, v.facing, 1)) {
+    // Rendered using the dedicated Iron Sword slash frames
   } else {
     const reach = weapon.kind === 'chainsaw' ? v.radius : weapon.range * .75;
     const startA = v.facing > 0 ? -1.35 : 1.75, endA = startA + 2.6;
@@ -114,7 +118,9 @@ export function drawSkillEffects(c, game, reducedMotion, r) {
         if (hasSheet) {
           const col = Math.min(6, Math.floor(local * 7));
           c.drawImage(vfxImg, col * 144, 8 * 128, 144, 128, -90, -80, 180, 160);
-        } else {
+        } else if (v.weapon === 'ironSword' && drawIronSwordSlash(c, t, v.facing, 1)) {
+    // Rendered using the dedicated Iron Sword slash frames
+  } else {
           c.strokeStyle = '#ff5a1f'; c.lineWidth = 10; c.beginPath(); c.arc(0, 0, 70, -1, 1); c.stroke();
         }
         c.restore();
@@ -184,7 +190,9 @@ export function drawSkillEffects(c, game, reducedMotion, r) {
         c.translate(Math.round(v.x + Math.cos(ang) * dist), Math.round(v.y - 16 + Math.sin(ang) * dist));
         c.rotate(ang);
         c.drawImage(vfxImg, col * 144, row * 128, 144, 128, -56, -50, 112, 100);
-      } else {
+      } else if (v.weapon === 'ironSword' && drawIronSwordSlash(c, t, v.facing, 1)) {
+    // Rendered using the dedicated Iron Sword slash frames
+  } else {
         const size = Math.min(260, Math.max(96, (v.radius || 90) * 1.4));
         c.translate(Math.round(v.x), Math.round(v.y - 16));
         if (v.facing === -1 && v.type === 'flame') c.scale(-1, 1);
@@ -356,7 +364,9 @@ export function drawSkillEffects(c, game, reducedMotion, r) {
         if (!i) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
       }
       c.stroke(); c.restore();
-    } else {
+    } else if (v.weapon === 'ironSword' && drawIronSwordSlash(c, t, v.facing, 1)) {
+    // Rendered using the dedicated Iron Sword slash frames
+  } else {
       for (let i = 0; i < 3; i++) {
         c.strokeStyle = i % 2 ? '#e0ffff' : '#ffe598'; c.lineWidth = 3;
         c.beginPath(); c.ellipse(0, -8, radius * .85, radius * .5, 0, t * 9 + i * 2, t * 9 + i * 2 + 1.5); c.stroke();

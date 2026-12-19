@@ -5,6 +5,8 @@ import { finishDuel, inviteDuel, respondDuel } from './duel.mjs';
 const HOME_ACTIONS = Object.freeze({
   'enter-home': 'player',
   'enter-yuna-home': 'yuna',
+  'enter-modern': 'modern',
+  'enter-mainhouse-inside': 'mainhouse_inside',
   'enter-bar': 'bar',
   'enter-prison': 'prison',
   'enter-dojo': 'dojo'
@@ -61,6 +63,14 @@ export function transactAction({ s, action, data = {}, sessions, devCheatsAllowe
 
   if (action === 'exit-home') {
     if (!s.duel) g.changeHome(false, 'player');
+    return;
+  }
+  if (action === 'travel-aetheria') {
+    if (!s.duel) g.travelAetheria();
+    return;
+  }
+  if (action === 'travel-normal-world') {
+    if (!s.duel) g.travelNormalWorld();
     return;
   }
   if (Object.hasOwn(HOME_ACTIONS, action)) {

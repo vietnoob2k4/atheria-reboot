@@ -1,6 +1,6 @@
 import { MAPS, mapAt } from './maps.js';
-import { HOME } from './home.js';
-import { drawGearIcon } from './art/chars/hero-art.js';
+import { HOME, MODERN_ROOM, HALL_ROOM, STREET_ROOM, SIDE_WAYPOINTS, isSideView } from './home.js';
+import { drawGearIcon, isHeroSheetReady } from './art/chars/hero-art.js';
 import { GEAR, GEAR_SLOTS, WARDROBE_SKINS, gearDefense } from './equipment.js';
 import { inventoryView, drawPortrait, statIcon } from './profile-ui.js';
 import { ATTRIBUTES, attributeBonus } from './attributes.js';
@@ -9,7 +9,7 @@ import { drawPet } from './art/enemies/pet-art.js';
 import { WORLD, OGRE_CAMP, NPCS, WAYPOINTS } from './world.js';
 import { controlKey, pressControl, MOVEMENT_KEYS } from './controls.js';
 import { WEAPONS, weaponSoldBy, equippedWeapon, weaponId, ownedWeapons, attackDamage } from './weapons.js';
-import { drawWeapon, loadAkSprite } from './art/items/weapon-art.js';
+import { drawWeapon, loadAkSprite, loadIronSwordSprite } from './art/items/weapon-art.js';
 import { drawWeaponDealer, loadWeaponDealer } from './art/chars/weapon-dealer-art.js';
 import { drawMerchant, loadMerchantSprite } from './art/chars/merchant-art.js';
 import { paintHealthPotionIcons } from './art/items/potion-art.js';
@@ -417,9 +417,6 @@ async function toggleDevCheats() {
   if (network.managed) {
     if (!network.config?.devCheats) return toast('Máy chủ này không bật chế độ phát triển.');
     await network.send('dev-cheats');
-  } else if (id === 'blacksmith') {
-    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => weaponSoldBy(wId, 'blacksmith')).map(wId => weaponCard(wId, true)).join('')}</div>`);
-    bindWeapons(() => npcPanel('blacksmith'));
   } else {
     const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     if (!local) return toast('Phím tắt này chỉ dùng trong bản phát triển.');
@@ -445,12 +442,20 @@ function bindWeapons(refresh) {
   modal.classList.add('arsenal-modal');
   content.querySelectorAll('[data-weapon-art]').forEach(canvas => {
     const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
-    if (canvas.dataset.weaponArt === 'ak') {
+    const weaponKey = canvas.dataset.weaponArt;
+    if (weaponKey === 'ak') {
       loadAkSprite()?.then(() => {
         if (canvas.isConnected) drawWeapon(c, 'ak', 32, 50, 1.3);
       });
+    } else if (weaponKey === 'ironSword') {
+      loadIronSwordSprite()?.then(() => {
+        if (canvas.isConnected) {
+          c.clearRect(0, 0, canvas.width, canvas.height);
+          drawWeapon(c, 'ironSword', 26, 58);
+        }
+      });
     } else {
-      drawWeapon(c, canvas.dataset.weaponArt, 26, 58);
+      drawWeapon(c, weaponKey, 26, 58);
     }
   });
   content.querySelectorAll('[data-weapon-equip],[data-weapon-buy]').forEach(button => button.onclick = async () => {
@@ -529,15 +534,14 @@ function decorateNpcDrawer(id) {
 }
 function waypointPanel() {
   game.target = null;
-  const unlocked = game.p.waypoints || ['village'];
-  const canTravel = (game.p.scene || 'world') === 'world' && !game.p.duel;
+  const canTravel = !game.p.duel;
   const hint = canTravel
-    ? 'Đến gần trụ dịch chuyển để mở khóa điểm đến.'
-    : 'Chỉ có thể dịch chuyển khi ở ngoài trời và không trong trận đấu.';
-  open(`<div class="eyebrow">ĐIỂM DỊCH CHUYỂN</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>${hint}</p><p id="waypoint-status" role="status" hidden></p><div class="items">${WAYPOINTS.map(w => {
-    const ok = unlocked.includes(w.id);
-    return `<div class="item"><b>${w.name}</b><button class="primary" data-wp="${w.id}" ${ok && canTravel ? '' : 'disabled'}>${ok ? 'Dịch chuyển' : 'Chưa mở khóa'}</button></div>`;
-  }).join('')}</div>`);
+    ? 'Chọn bất kỳ điểm nào để dịch chuyển ngay (tạm thời mở khóa toàn bộ).'
+    : 'Không thể dịch chuyển khi đang trong trận đấu.';
+  const allPoints = [...SIDE_WAYPOINTS, ...WAYPOINTS];
+  open(`<div class="eyebrow">TRỤ DỊCH CHUYỂN</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>${hint}</p><p id="waypoint-status" role="status" hidden></p><div class="items">${allPoints.map(w =>
+    `<div class="item"><b>${w.name}</b><button class="primary" data-wp="${w.id}" ${canTravel ? '' : 'disabled'}>Dịch chuyển</button></div>`
+  ).join('')}</div>`);
   const buttons = [...content.querySelectorAll('[data-wp]:enabled')];
   const status = $('waypoint-status');
   for (const button of buttons) button.onclick = async () => {
@@ -605,9 +609,9 @@ function wardrobePanel() {
 }
 function npcPanel(id) {
   if (id === 'home-wardrobe') { wardrobePanel(); return; }
-  if (id === 'home-entry' || id === 'home-exit' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
+  if (id === 'home-entry' || id === 'home-exit' || id === 'modern-entry' || id === 'mainhouse-inside-entry' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
     game.keys.clear(); game.target = null; game.analog = null;
-    if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : 'player'); game.save(storage); }
+    if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'modern-entry' ? 'enter-modern' : id === 'mainhouse-inside-entry' ? 'enter-mainhouse-inside' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : id === 'modern-entry' ? 'modern' : id === 'mainhouse-inside-entry' ? 'mainhouse_inside' : 'player'); game.save(storage); }
     sync(); return;
   }
   const dojoNPC = game.nearestNPC();
@@ -721,6 +725,36 @@ function renderNpcPanel(id) {
     };
   } else if (id === 'marl') {
     open(`<div class="eyebrow">VÕ SĨ ĐẤU TRƯỜNG · MARL</div><h2>Khởi động trên cát đấu trường</h2><p>Chạy quanh đấu trường mỗi ngày giúp giữ thể lực! Nếu muốn tỷ thí với đối thủ thực thụ, hãy nói chuyện với Rebecca ở cổng phía đông.</p>`);
+  } else if (id === 'village-elara') {
+    const claimed = ownedWeapons(p).includes('ironSword');
+    open(`<div class="eyebrow">TRƯỞNG LÀNG · ELARA</div><h2>${claimed ? 'Chào mừng đến Làng Ánh Dương' : 'Món quà dành cho lữ khách'}</h2><p>${claimed ? 'Chào lữ khách! Đây là ngôi làng yên bình của Aetheria. Các <b>Lính canh</b> đang đi tuần tra quanh làng để bảo vệ dân làng. Hãy mở <b>Túi đồ (B)</b> để trang bị <b>Kiếm Sắt</b> bất cứ lúc nào.' : 'Khu rừng phía đông đang có sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Sắt</b> miễn phí này để tự vệ và bảo vệ ngôi làng!'}</p><div style="display:flex;align-items:center;gap:12px;margin:8px 0 14px"><canvas data-weapon-art="ironSword" width="76" height="68" aria-label="Kiếm Sắt"></canvas><div><b>Kiếm Sắt</b><div style="opacity:.82;font-size:13px">${WEAPONS.ironSword.damage}+${WEAPONS.ironSword.scaling}/cấp sát thương · Miễn phí từ Trưởng làng (hoặc mua ở Thợ rèn)</div></div></div><div class="auth-actions"><button class="primary" id="claim-chief-sword" ${claimed ? 'disabled' : ''}>${claimed ? 'Đã nhận Kiếm Sắt' : 'Nhận Kiếm Sắt · Miễn phí'}</button><button id="close-village-elara">Đóng</button></div>`);
+    const preview = content.querySelector('[data-weapon-art="ironSword"]');
+    if (preview) {
+      const pc = preview.getContext('2d'); pc.imageSmoothingEnabled = false;
+      loadIronSwordSprite()?.then(() => { if (preview.isConnected) drawWeapon(pc, 'ironSword', 22, 52); });
+    }
+    $('claim-chief-sword').onclick = async () => {
+      if (network.managed) await network.send('claim-chief-sword');
+      else { game.claimChiefSword(); game.save(storage); }
+      npcPanel(id); sync();
+    };
+    $('close-village-elara').onclick = close;
+  } else if (id === 'mainhouse-perona') {
+    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Quay về Thế Giới Thường</h2><p>Horohorohoro! Bạn muốn rời khỏi ngôi nhà ở <b>Aetheria</b> để quay về <b>Thế Giới Thường</b> không?</p><div class="auth-actions"><button class="primary" id="leave-aetheria">Về thế giới thường</button><button id="stay-aetheria">Ở lại Aetheria</button></div>`);
+    $('leave-aetheria').onclick = async () => {
+      if (network.managed) await network.send('travel-normal-world');
+      else { game.travelNormalWorld(); game.save(storage); }
+      close(); sync();
+    };
+    $('stay-aetheria').onclick = close;
+  } else if (id === 'street-perona') {
+    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Đến thế giới Aetheria</h2><p>Horohorohoro! Chào lữ khách, thế giới phép thuật <b>Aetheria</b> đang chờ bạn khám phá. Bạn có muốn đến <b>Aetheria</b> không?</p><div class="auth-actions"><button class="primary" id="enter-aetheria">Đến Aetheria</button><button id="stay-street">Ở lại phố</button></div>`);
+    $('enter-aetheria').onclick = async () => {
+      if (network.managed) await network.send('travel-aetheria');
+      else { game.travelAetheria(); game.save(storage); }
+      close(); sync();
+    };
+    $('stay-street').onclick = close;
   } else if (id === 'perona') {
     open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Vùng Đất Halloween</h2><p>Horohorohoro! Khu rừng bí ngô và lâu đài ma ám đang chờ bạn. Bạn có muốn bước vào <b>Vùng Đất Halloween</b> không?</p><button class="primary" id="enter-halloween">Vào Vùng Đất Halloween</button>`);
     $('enter-halloween').onclick = async () => {
@@ -736,8 +770,8 @@ function renderNpcPanel(id) {
       close(); sync();
     };
   } else if (id === 'chief') {
-    const claimed = ownedWeapons(p).includes('soldierSword');
-    open(`<div class="eyebrow">TRƯỞNG LÀNG · ELARA</div><h2>${claimed ? 'Chúc bạn lên đường bình an!' : 'Món quà dành cho người bảo vệ làng'}</h2><p>${claimed ? 'Bạn đã nhận Kiếm Binh Sĩ. Hãy mở Túi đồ (B) để đổi vũ khí bất cứ lúc nào.' : 'Ngôi làng đang bị sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Binh Sĩ</b> này để tự vệ và bảo vệ mọi người!'}</p><button class="primary" id="claim-chief-sword" ${claimed ? 'disabled' : ''}>${claimed ? 'Đã nhận Kiếm Binh Sĩ' : 'Nhận Kiếm Binh Sĩ'}</button>`);
+    const claimed = ownedWeapons(p).includes('ironSword');
+    open(`<div class="eyebrow">TRƯỞNG LÀNG · ELARA</div><h2>${claimed ? 'Chúc bạn lên đường bình an!' : 'Món quà dành cho người bảo vệ làng'}</h2><p>${claimed ? 'Bạn đã sở hữu Kiếm Sắt. Hãy mở Túi đồ (B) để đổi vũ khí bất cứ lúc nào.' : 'Ngôi làng đang bị sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Sắt</b> miễn phí này để tự vệ và bảo vệ mọi người!'}</p><button class="primary" id="claim-chief-sword" ${claimed ? 'disabled' : ''}>${claimed ? 'Đã nhận Kiếm Sắt' : 'Nhận Kiếm Sắt'}</button>`);
     $('claim-chief-sword').onclick = async () => {
       if (network.managed) await network.send('claim-chief-sword');
       else { game.claimChiefSword(); game.save(storage); }
@@ -1127,12 +1161,12 @@ function sync() {
   attackButton.title = `${weapon.name} · ${weapon.strength}`;
   const sheet = renderer.npc2Sheet;
   const skinReady = !!wardrobeSkinImage(p.equippedGear?.skin)?.naturalWidth;
-  const appearanceKey = JSON.stringify([!!(sheet?.complete && sheet.naturalWidth), skinReady, weapon.id, p.equippedGear]);
+  const appearanceKey = JSON.stringify([!!(sheet?.complete && sheet.naturalWidth), isHeroSheetReady(), skinReady, weapon.id, p.equippedGear]);
   if (appearanceKey !== portraitKey) {
     renderer.drawHudPortrait($('hero-portrait'), p);
     portraitKey = appearanceKey;
   }
-  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
+  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'city_side' ? 'AETHERIA · THÀNH PHỐ TRUNG CỔ' : p.homeId === 'forrest_side' ? 'AETHERIA · KHU RỪNG SÓI' : p.homeId === 'village_side' ? 'AETHERIA · LÀNG ÁNH DƯƠNG' : p.homeId === 'mainhouse_inside' ? 'AETHERIA · TRONG NHÀ' : p.homeId === 'mainhouse' ? 'AETHERIA · NHÀ RỪNG' : p.homeId === 'street' ? 'KHU PHỐ' : p.homeId === 'hall' ? 'HÀNH LANG CĂN HỘ' : p.homeId === 'modern' ? 'CĂN HỘ HIỆN ĐẠI' : p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden = p.scene === 'home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;
@@ -1180,9 +1214,30 @@ function sync() {
   $('interact-hint').style.display = interaction ? 'block' : 'none';
   $('interact-hint').textContent = interaction ? `[E] ${interaction}` : '';
 }
-$('go-home').onclick = () => { const point = game.p.scene === 'home' ? HOME.exit : HOME.outside; navigate(point.x, point.y, game.p.scene === 'home' ? 'Đến cửa và nhấn E để ra ngoài.' : 'Đang về nhà. Đến cửa và nhấn E để vào.'); };
+function homeExitPoint() {
+  if (game.p.homeId === 'modern') return MODERN_ROOM.exit;
+  if (game.p.homeId === 'street') return STREET_ROOM.elevator;
+  if (game.p.homeId === 'hall') {
+    return Math.abs(game.p.x - HALL_ROOM.elevator.x) <= Math.abs(game.p.x - HALL_ROOM.stairExit.x)
+      ? HALL_ROOM.elevator
+      : HALL_ROOM.stairExit;
+  }
+  return HOME.exit;
+}
+$('go-home').onclick = () => {
+  const exit = homeExitPoint();
+  const point = game.p.scene === 'home' ? exit : HOME.outside;
+  const msg = game.p.scene === 'home'
+    ? (game.p.homeId === 'hall' ? 'Đến thang máy hoặc lối thoát hiểm và nhấn E để ra ngoài.' : game.p.homeId === 'modern' ? 'Đến cửa và nhấn E để ra hành lang.' : 'Đến cửa và nhấn E để ra ngoài.')
+    : 'Đang về nhà. Đến cửa và nhấn E để vào.';
+  navigate(point.x, point.y, msg);
+};
 function navigate(x, y, message) {
-  if (game.p.scene === 'home' && (x !== HOME.exit.x || y !== HOME.exit.y)) { toast('Ra khỏi nhà trước khi đi đến địa điểm khác.'); return; }
+  const exit = homeExitPoint();
+  const allowedHomeNav = game.p.homeId === 'hall'
+    ? [HALL_ROOM.elevator, HALL_ROOM.stairExit, HALL_ROOM.stairLanding, HALL_ROOM.apartmentDoor].some(pt => pt.x === x && pt.y === y)
+    : (x === exit.x && y === exit.y);
+  if (game.p.scene === 'home' && !allowedHomeNav) { toast('Ra khỏi nhà trước khi đi đến địa điểm khác.'); return; }
   if (activeScreen !== 'world') showScreen('world');
   closeIfOpen();
   game.target = {

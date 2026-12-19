@@ -1,4 +1,4 @@
-export const MOVEMENT_KEYS=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
+export const MOVEMENT_KEYS=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift']);
 export function controlKey(event) {
   if(/^Key[A-Z]$/.test(event.code || '')) return event.code.slice(3).toLowerCase();
   if(/^Digit[0-9]$/.test(event.code || '')) return event.code.slice(5);

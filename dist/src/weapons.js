@@ -24,6 +24,11 @@ export const WEAPONS = Object.freeze({
     name: 'Kiếm Gỗ Tập Sự', strength: 'Nhẹ, dễ sử dụng cho người mới.',
     damage: 12, scaling: 2, skillBonus: 0, range: 64, cooldown: 0.38, targets: 1, color: '#d6b48a', price: 50
   }),
+  ironSword: Object.freeze({
+    id: 'ironSword', kind: 'sword', style: 'melee',
+    name: 'Kiếm Sắt', strength: 'Thanh kiếm sắt rèn sắc bén. Có thể mua từ Thợ rèn hoặc nhận miễn phí từ Trưởng làng Elara.',
+    damage: 22, scaling: 3, skillBonus: 0, range: 70, cooldown: 0.35, targets: 2, color: '#d9e5ee', price: 150
+  }),
   ironShortsword: Object.freeze({
     id: 'ironShortsword', kind: 'sword', style: 'melee',
     name: 'Đoản Kiếm Sắt', strength: 'Ra đòn nhanh, gọn.',

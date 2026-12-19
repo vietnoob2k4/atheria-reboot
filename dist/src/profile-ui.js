@@ -2,7 +2,7 @@ import { drawGearIcon } from './art/chars/hero-art.js';
 import { WEAPONS, ownedWeapons, weaponId } from './weapons.js';
 import { GEAR, GEAR_SLOTS, WARDROBE_SKINS } from './equipment.js';
 import { PETS } from './pets.js';
-import { drawWeapon, loadAkSprite } from './art/items/weapon-art.js';
+import { drawWeapon, loadAkSprite, loadIronSwordSprite } from './art/items/weapon-art.js';
 import { paintHealthPotionIcons } from './art/items/potion-art.js';
 import { drawPet } from './art/enemies/pet-art.js';
 export function statIcon(kind) {
@@ -32,6 +32,12 @@ export function inventoryView(root,p,{portrait,act,gold}) {
     c.imageSmoothingEnabled = false;
     if (canvas.dataset.art === 'ak') {
       loadAkSprite()?.then(() => { if (canvas.isConnected) drawWeapon(c, 'ak', 16, 37, 0.85); });
+    } else if (canvas.dataset.art === 'ironSword') {
+      loadIronSwordSprite()?.then(() => {
+        if (canvas.isConnected) {
+          c.save(); c.scale(.75, .75); drawWeapon(c, 'ironSword', 30, 51); c.restore();
+        }
+      });
     } else {
       c.scale(.75, .75);
       drawWeapon(c, canvas.dataset.art, 30, 51);

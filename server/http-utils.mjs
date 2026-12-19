@@ -1,6 +1,6 @@
 import { PublicError } from '../lib/store.mjs';
 
-export const allowedKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+export const allowedKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'shift']);
 
 export const cleanName = (value) => String(value || 'Lữ khách').replace(/[\x00-\x1f]/g, '').slice(0, 20);
 

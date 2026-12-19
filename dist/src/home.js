@@ -1,6 +1,35 @@
 import { BAR_FURNITURE } from './art/maps/bar-art.js';
 import { PRISON_FURNITURE } from './art/maps/prison-art.js';
 import { DOJO_FURNITURE } from './art/maps/dojo-art.js';
+import { MODERN_ROOM, MODERN_PLATFORMS, modernBlocked } from './art/maps/modern-room-art.js';
+import { HALL_ROOM, HALL_PLATFORMS, hallBlocked } from './art/maps/hall-art.js';
+import { STREET_ROOM, STREET_PLATFORMS, streetBlocked } from './art/maps/street-art.js';
+import { MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, mainhouseBlocked } from './art/maps/mainhouse-art.js';
+import { MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, mainhouseInsideBlocked } from './art/maps/mainhouse-inside-art.js';
+import { VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, villageSideBlocked } from './art/maps/village-side-art.js';
+import { FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, forrestSideBlocked } from './art/maps/forrest-side-art.js';
+import { CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, citySideBlocked } from './art/maps/city-side-art.js';
+export { MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS };
+export const isSideView = p => p?.scene === 'home' && ['modern', 'hall', 'street', 'mainhouse', 'mainhouse_inside', 'village_side', 'forrest_side', 'city_side'].includes(p?.homeId);
+
+export const SIDE_WAYPOINTS = Object.freeze([
+  { id: 'side_modern', homeId: 'modern', name: 'Căn hộ 1202', spawn: MODERN_ROOM.spawn },
+  { id: 'side_hall', homeId: 'hall', name: 'Hành lang căn hộ', spawn: HALL_ROOM.spawn },
+  { id: 'side_street', homeId: 'street', name: 'Khu Phố (Thế Giới Thường)', spawn: STREET_ROOM.spawn },
+  { id: 'side_mainhouse', homeId: 'mainhouse', name: 'Aetheria · Nhà Rừng', spawn: MAINHOUSE_ROOM.spawn },
+  { id: 'side_mainhouse_inside', homeId: 'mainhouse_inside', name: 'Aetheria · Trong Nhà Gỗ', spawn: MAINHOUSE_INSIDE_ROOM.spawn },
+  { id: 'side_village', homeId: 'village_side', name: 'Aetheria · Làng Ánh Dương', spawn: VILLAGE_SIDE_ROOM.spawn },
+  { id: 'side_forrest', homeId: 'forrest_side', name: 'Aetheria · Khu Rừng Sói', spawn: FORREST_SIDE_ROOM.spawn },
+  { id: 'side_city', homeId: 'city_side', name: 'Aetheria · Thành Phố Trung Cổ', spawn: CITY_SIDE_ROOM.spawn }
+]);
+
+export const SIDE_PILLARS = Object.freeze({
+  street: { id: 'pillar-street', name: 'Trụ Dịch Chuyển · Khu Phố', x: 700, y: STREET_ROOM.sidewalkY },
+  mainhouse: { id: 'pillar-mainhouse', name: 'Trụ Dịch Chuyển · Nhà Rừng', x: 1420, y: MAINHOUSE_ROOM.floorY },
+  village_side: { id: 'pillar-village', name: 'Trụ Dịch Chuyển · Làng Ánh Dương', x: 1250, y: VILLAGE_SIDE_ROOM.floorY },
+  forrest_side: { id: 'pillar-forrest', name: 'Trụ Dịch Chuyển · Khu Rừng Sói', x: 240, y: FORREST_SIDE_ROOM.floorY },
+  city_side: { id: 'pillar-city', name: 'Trụ Dịch Chuyển · Thành Phố', x: 610, y: CITY_SIDE_ROOM.floorY }
+});
 
 import { BAR_PORTAL, PRISON_PORTAL } from './art/maps/city-art.js';
 export { BAR_PORTAL, PRISON_PORTAL };
@@ -47,6 +76,14 @@ export function nearHomeWardrobe(p) {
 export const VILLAGE_HOUSES = Object.freeze([]);
 
 export function homeBlocked(x, y, homeId = 'player') {
+  if (homeId === 'modern') return modernBlocked(x, y);
+  if (homeId === 'hall') return hallBlocked(x, y);
+  if (homeId === 'street') return streetBlocked(x, y);
+  if (homeId === 'mainhouse') return mainhouseBlocked(x, y);
+  if (homeId === 'mainhouse_inside') return mainhouseInsideBlocked(x, y);
+  if (homeId === 'village_side') return villageSideBlocked(x, y);
+  if (homeId === 'forrest_side') return forrestSideBlocked(x, y);
+  if (homeId === 'city_side') return citySideBlocked(x, y);
   if (x < 56 || x > HOME.width - 56 || y < 115 || y > HOME.height - 42) return true;
   const items = homeId === 'bar' ? BAR_FURNITURE : homeId === 'prison' ? PRISON_FURNITURE : homeId === 'dojo' ? DOJO_FURNITURE : HOME.furniture;
   for (const f of items) {
@@ -58,14 +95,78 @@ export function homeBlocked(x, y, homeId = 'player') {
 export function homePortal(p) {
   if (!p) return null;
   if (p.scene === 'home') {
-    if (Math.hypot(p.x - HOME.exit.x, p.y - HOME.exit.y) <= 72) {
+    if (p.homeId === 'hall') {
+      if (Math.hypot(p.x - HALL_ROOM.apartmentDoor.x, p.y - HALL_ROOM.apartmentDoor.y) <= 68) {
+        return {
+          id: 'modern-entry',
+          name: 'Vào căn hộ 1202',
+          role: 'Nhấn E để quay lại căn hộ',
+          portal: true,
+          x: HALL_ROOM.apartmentDoor.x,
+          y: HALL_ROOM.apartmentDoor.y
+        };
+      }
+      if (Math.hypot(p.x - HALL_ROOM.elevator.x, p.y - HALL_ROOM.elevator.y) <= 72) {
+        return {
+          id: 'home-exit',
+          name: 'Thang máy · Xuống phố',
+          role: 'Nhấn E để đi thang máy xuống Phố',
+          portal: true,
+          x: HALL_ROOM.elevator.x,
+          y: HALL_ROOM.elevator.y
+        };
+      }
+      const nearLanding = Math.hypot(p.x - HALL_ROOM.stairLanding.x, p.y - HALL_ROOM.stairLanding.y) <= 72;
+      const nearStairs = Math.hypot(p.x - HALL_ROOM.stairExit.x, p.y - HALL_ROOM.stairExit.y) <= 72;
+      if (nearLanding || nearStairs) {
+        const spot = nearLanding ? HALL_ROOM.stairLanding : HALL_ROOM.stairExit;
+        return {
+          id: 'home-exit',
+          name: 'Cầu thang bộ · Lối thoát hiểm',
+          role: 'Nhấn E để ra Làng Khởi Đầu',
+          portal: true,
+          x: spot.x,
+          y: spot.y
+        };
+      }
+      return null;
+    }
+    if (p.homeId === 'street') {
+      if (Math.hypot(p.x - STREET_ROOM.elevator.x, p.y - STREET_ROOM.elevator.y) <= 72) {
+        return {
+          id: 'home-exit',
+          name: 'Thang máy · Lên hành lang',
+          role: 'Nhấn E để đi thang máy về hành lang',
+          portal: true,
+          x: STREET_ROOM.elevator.x,
+          y: STREET_ROOM.elevator.y
+        };
+      }
+      return null;
+    }
+    if (p.homeId === 'village_side' || p.homeId === 'forrest_side' || p.homeId === 'city_side') return null;
+    if (p.homeId === 'mainhouse') {
+      if (Math.hypot(p.x - MAINHOUSE_ROOM.door.x, p.y - MAINHOUSE_ROOM.door.y) <= 68) {
+        return {
+          id: 'mainhouse-inside-entry',
+          name: 'Cửa nhà gỗ',
+          role: 'Nhấn E để vào trong nhà',
+          portal: true,
+          x: MAINHOUSE_ROOM.door.x,
+          y: MAINHOUSE_ROOM.door.y
+        };
+      }
+      return null;
+    }
+    const exit = p.homeId === 'modern' ? MODERN_ROOM.exit : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.exit : HOME.exit;
+    if (Math.hypot(p.x - exit.x, p.y - exit.y) <= 72) {
       return {
         id: 'home-exit',
-        name: p.homeId === 'bar' ? 'Ra khỏi quán bar' : p.homeId === 'prison' ? 'Ra khỏi nhà tù' : p.homeId === 'dojo' ? 'Ra khỏi võ đường' : 'Ra khỏi nhà',
-        role: p.homeId === 'bar' || p.homeId === 'prison' || p.homeId === 'dojo' ? 'Nhấn E để ra Thành Phố' : 'Nhấn E để ra khu rừng',
+        name: p.homeId === 'bar' ? 'Ra khỏi quán bar' : p.homeId === 'prison' ? 'Ra khỏi nhà tù' : p.homeId === 'dojo' ? 'Ra khỏi võ đường' : p.homeId === 'modern' ? 'Ra hành lang căn hộ' : p.homeId === 'mainhouse_inside' ? 'Ra ngoài nhà gỗ' : 'Ra khỏi nhà',
+        role: p.homeId === 'bar' || p.homeId === 'prison' || p.homeId === 'dojo' ? 'Nhấn E để ra Thành Phố' : p.homeId === 'modern' ? 'Nhấn E để ra hành lang' : p.homeId === 'mainhouse_inside' ? 'Nhấn E để ra khu rừng Aetheria' : 'Nhấn E để ra khu rừng',
         portal: true,
-        x: HOME.exit.x,
-        y: HOME.exit.y
+        x: exit.x,
+        y: exit.y
       };
     }
     return null;

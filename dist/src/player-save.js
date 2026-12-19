@@ -1,4 +1,4 @@
-import { HOME, homeBlocked } from './home.js';
+import { HOME, MODERN_ROOM, HALL_ROOM, STREET_ROOM, MAINHOUSE_ROOM, MAINHOUSE_INSIDE_ROOM, VILLAGE_SIDE_ROOM, FORREST_SIDE_ROOM, CITY_SIDE_ROOM, homeBlocked } from './home.js';
 import { normalizeGear } from './equipment.js';
 import { normalizeAttributes, attributeBonus } from './attributes.js';
 import { normalizePets } from './pets.js';
@@ -11,11 +11,12 @@ export const SAVE_KEY = 'aetheria-save-v1';
 export function freshPlayer() {
   return {
     name: 'Lữ khách',
-    scene: 'world',
+    scene: 'home',
+    homeId: 'modern',
     attributes: { attack: 0, defense: 0, mana: 0, health: 0 },
     statPoints: 0,
-    x: WORLD.spawn.x,
-    y: WORLD.spawn.y,
+    x: MODERN_ROOM.spawn.x,
+    y: MODERN_ROOM.spawn.y,
     map: 'world',
     level: 1,
     xp: 0,
@@ -125,10 +126,10 @@ export function readSave(storage) {
     p.mounted = p.horse && s.player.mounted === true;
     Object.assign(p, normalizeEquipment(s.player), normalizePets(s.player), normalizeGear(s.player));
     p.scene = s.player.scene === 'home' ? 'home' : 'world';
-    p.homeId = s.player.homeId === 'yuna' ? 'yuna' : 'player';
-    if (p.scene === 'home') Object.assign(p, HOME.spawn);
+    p.homeId = ['yuna', 'modern', 'hall', 'street', 'mainhouse', 'mainhouse_inside', 'village_side', 'forrest_side', 'city_side'].includes(s.player.homeId) ? s.player.homeId : 'player';
+    if (p.scene === 'home') Object.assign(p, p.homeId === 'hall' ? HALL_ROOM.spawn : p.homeId === 'street' ? STREET_ROOM.spawn : p.homeId === 'mainhouse' ? MAINHOUSE_ROOM.spawn : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.spawn : p.homeId === 'village_side' ? VILLAGE_SIDE_ROOM.spawn : p.homeId === 'forrest_side' ? FORREST_SIDE_ROOM.spawn : p.homeId === 'city_side' ? CITY_SIDE_ROOM.spawn : p.homeId === 'modern' ? MODERN_ROOM.spawn : HOME.spawn);
     p.name = String(s.player.name || p.name).slice(0, 20);
-    if (Number.isFinite(s.player.x) && Number.isFinite(s.player.y) && !(p.scene === 'home' ? homeBlocked(s.player.x, s.player.y) : blocked(s.player.x, s.player.y))) {
+    if (Number.isFinite(s.player.x) && Number.isFinite(s.player.y) && !(p.scene === 'home' ? homeBlocked(s.player.x, s.player.y, p.homeId) : blocked(s.player.x, s.player.y))) {
       p.x = s.player.x;
       p.y = s.player.y;
     }

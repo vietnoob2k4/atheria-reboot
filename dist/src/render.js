@@ -1,7 +1,15 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
-import { HOME, HOME_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { HOME, MODERN_ROOM, HALL_ROOM, STREET_ROOM, MAINHOUSE_ROOM, MAINHOUSE_INSIDE_ROOM, VILLAGE_SIDE_ROOM, FORREST_SIDE_ROOM, CITY_SIDE_ROOM, SIDE_PILLARS, HOME_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { paintRoomFromSheet } from './art/maps/home-art.js';
+import { paintModernRoomFromSheet, drawModernNeighbor, MODERN_NEIGHBOR } from './art/maps/modern-room-art.js';
+import { paintHallFromSheet } from './art/maps/hall-art.js';
+import { paintStreetFromSheet, STREET_PERONA, STREET_WEAPON_DEALER } from './art/maps/street-art.js';
+import { paintMainhouseFromSheet, MAINHOUSE_PERONA } from './art/maps/mainhouse-art.js';
+import { paintMainhouseInsideFromSheet } from './art/maps/mainhouse-inside-art.js';
+import { paintVillageSideFromSheet, VILLAGE_ELARA, VILLAGE_BLACKSMITH, villageSideGuardsAt } from './art/maps/village-side-art.js';
+import { paintForrestSideFromSheet } from './art/maps/forrest-side-art.js';
+import { paintCitySideFromSheet } from './art/maps/city-side-art.js';
 import { paintBarFromSheet, drawBarCharacters } from './art/maps/bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './art/maps/prison-art.js';
 import { paintDojoFromSheet, drawDojoFighter, dojoFightersAt } from './art/maps/dojo-art.js';
@@ -1186,7 +1194,7 @@ export class Renderer {
     }
     const c = this.ctx;
     const scene=game.p.scene;
-    const bounds=scene==='home'?{w:HOME.width,h:HOME.height}:scene==='arena'?{w:ARENA.width,h:ARENA.height}:mapAt(game.p);
+    const bounds=scene==='home'?(game.p.homeId==='street'?{w:720,h:340}:(game.p.homeId==='mainhouse'||game.p.homeId==='village_side'||game.p.homeId==='forrest_side'||game.p.homeId==='city_side')?{w:720,h:380}:game.p.homeId==='mainhouse_inside'?{w:660,h:360}:game.p.homeId==='modern'||game.p.homeId==='hall'?{w:640,h:330}:{w:HOME.width,h:HOME.height}):scene==='arena'?{w:ARENA.width,h:ARENA.height}:mapAt(game.p);
     const viewport=mapViewport(bounds,w,h);
     w=viewport.w;h=viewport.h;this.viewW=w;this.viewH=h;this.zoom=viewport.zoom;
     c.setTransform(dpr*this.zoom,0,0,dpr*this.zoom,0,0);
@@ -1466,7 +1474,7 @@ export class Renderer {
         c.fillText(p.name, p.x, p.y - (p.mounted?98:88));
         c.fillStyle = '#b6cc8b';
         c.font = '7px sans-serif';
-        c.fillText(`KIẾM SĨ · ${p.level}${p.mounted?' · CƯỠI NGỰA':''}`,p.x,p.y-(p.mounted?86:77));
+        c.fillText(`CẤP ${p.level}${p.mounted?' · CƯỠI NGỰA':''}`,p.x,p.y-(p.mounted?86:77));
       }
     }];
     for (const other of (game.others || []).filter(o => (o.scene || 'world') === (p.scene || 'world'))) entities.push({
@@ -1619,27 +1627,16 @@ export class Renderer {
     if(region.id==='snow') {c.save();c.fillStyle='#f5fcffbb';for(let i=0;i<90;i++){const x=((hash(i+901)*w+game.time*(12+i%9))%w+w)%w,y=(hash(i+1201)*h+game.time*(20+i%17))%h;c.fillRect(x,y,i%4?2:3,i%4?2:3);}c.restore();}
     // Global rain & falling sakura petals in the eastern cherry blossom region.
     if (!this.reducedMotion) {
-      c.save();
-      if (region.id!=='snow' && (worldSeconds(game) % 90) < 25) {
-        c.strokeStyle = '#a8d8f055';
-        c.lineWidth = 1;
-        c.beginPath();
-        for (let i = 0; i < 65; i++) {
-          const rx = ((hash(i * 13) * w + game.time * 90) % w + w) % w;
-          const ry = ((hash(i * 17) * h + game.time * 420) % h + h) % h;
-          c.moveTo(rx, ry);
-          c.lineTo(rx - 4, ry + 11);
-        }
-        c.stroke();
-      }
+      if (region.id !== 'snow') this.drawRain(c, game, w, h);
       if (region.id==='sakura') {
+        c.save();
         for (let i = 0; i < 28; i++) {
           const px = ((hash(i * 19 + 5) * w + Math.sin(game.time * 1.4 + i) * 28 - game.time * 24) % w + w) % w;
           const py = ((hash(i * 23 + 9) * h + game.time * (28 + (i % 4) * 8)) % h + h) % h;
           this.rect(c, px, py, 4, 3, i % 2 ? '#f8b4c8' : '#ffdbe6');
         }
+        c.restore();
       }
-      c.restore();
     }
     this.drawMini(game);
   }
@@ -1705,6 +1702,21 @@ export class Renderer {
     c.restore();
     this.drawMini(game);
   }
+  drawRain(c, game, w, h) {
+    if (this.reducedMotion || (worldSeconds(game) % 90) >= 25) return;
+    c.save();
+    c.strokeStyle = '#a8d8f066';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let i = 0; i < 65; i++) {
+      const rx = ((hash(i * 13) * w + game.time * 90) % w + w) % w;
+      const ry = ((hash(i * 17) * h + game.time * 420) % h + h) % h;
+      c.moveTo(rx, ry);
+      c.lineTo(rx - 4, ry + 11);
+    }
+    c.stroke();
+    c.restore();
+  }
   drawDaylight(c,game,w,h) {
     const sky=daylight(worldSeconds(game)), darkness=sky.nightAmount;
     if(darkness<=0) return;
@@ -1722,26 +1734,55 @@ export class Renderer {
     c.restore();
   }
   renderHome(c,game,w,h) {
+    const isModern=game.p.homeId==='modern';
+    const isHall=game.p.homeId==='hall';
+    const isStreet=game.p.homeId==='street';
+    const isMainhouse=game.p.homeId==='mainhouse';
+    const isInside=game.p.homeId==='mainhouse_inside';
+    const isVillageSide=game.p.homeId==='village_side';
+    const isForrestSide=game.p.homeId==='forrest_side';
+    const isCitySide=game.p.homeId==='city_side';
+    const isSide=isModern||isHall||isStreet||isMainhouse||isInside||isVillageSide||isForrestSide||isCitySide;
+    const roomW=isCitySide?CITY_SIDE_ROOM.width:isForrestSide?FORREST_SIDE_ROOM.width:isVillageSide?VILLAGE_SIDE_ROOM.width:isInside?MAINHOUSE_INSIDE_ROOM.width:isMainhouse?MAINHOUSE_ROOM.width:isStreet?STREET_ROOM.width:isHall?HALL_ROOM.width:isModern?MODERN_ROOM.width:HOME.width;
+    const roomH=isCitySide?CITY_SIDE_ROOM.height:isForrestSide?FORREST_SIDE_ROOM.height:isVillageSide?VILLAGE_SIDE_ROOM.height:isInside?MAINHOUSE_INSIDE_ROOM.height:isMainhouse?MAINHOUSE_ROOM.height:isStreet?STREET_ROOM.height:isHall?HALL_ROOM.height:isModern?MODERN_ROOM.height:HOME.height;
     if(!this.homeTerrain || this.homeTerrainId!==(game.p.homeId||'player')) {
       this.homeTerrainId=game.p.homeId||'player';
       this.homeTerrain=document.createElement('canvas');
-      this.homeTerrain.width=HOME.width;this.homeTerrain.height=HOME.height;
+      this.homeTerrain.width=roomW;this.homeTerrain.height=roomH;
       const hc=this.homeTerrain.getContext('2d');
-      paintHome(hc,game.p.homeId);
-      if(game.p.homeId==='bar') {
-        paintBarFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
-      } else if(game.p.homeId==='prison') {
-        paintPrisonFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
-      } else if(game.p.homeId==='dojo') {
-        paintDojoFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
-      } else if(game.p.homeId!=='yuna') {
-        paintRoomFromSheet(hc, HOME.width, HOME.height, () => { this.homeTerrain = null; });
+      if(isCitySide) {
+        paintCitySideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isForrestSide) {
+        paintForrestSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isVillageSide) {
+        paintVillageSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isInside) {
+        paintMainhouseInsideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isMainhouse) {
+        paintMainhouseFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isStreet) {
+        paintStreetFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isHall) {
+        paintHallFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isModern) {
+        paintModernRoomFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else {
+        paintHome(hc,game.p.homeId);
+        if(game.p.homeId==='bar') {
+          paintBarFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+        } else if(game.p.homeId==='prison') {
+          paintPrisonFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+        } else if(game.p.homeId==='dojo') {
+          paintDojoFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+        } else if(game.p.homeId!=='yuna') {
+          paintRoomFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+        }
       }
     }
     const p=game.p;
-    this.cam.x=HOME.width>w?Math.max(0,Math.min(HOME.width-w,p.x-w/2)):(HOME.width-w)/2;
-    this.cam.y=HOME.height>h?Math.max(0,Math.min(HOME.height-h,p.y-h/2)):(HOME.height-h)/2;
-    c.fillStyle='#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
+    this.cam.x=roomW>w?Math.max(0,Math.min(roomW-w,p.x-w/2)):(roomW-w)/2;
+    this.cam.y=roomH>h?Math.max(0,Math.min(roomH-h,p.y-h/2)):(roomH-h)/2;
+    c.fillStyle=isSide?'#151c24':'#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
     if ((p.homeId || 'player') === 'player') {
       c.textAlign = 'center';
       c.font = 'bold 12px sans-serif';
@@ -1752,20 +1793,134 @@ export class Renderer {
       c.strokeText(label, HOME_WARDROBE.x, HOME_WARDROBE.y);
       c.fillText(label, HOME_WARDROBE.x, HOME_WARDROBE.y);
     }
+    const sidePillar = isSide ? SIDE_PILLARS[p.homeId] : null;
+    if (sidePillar) {
+      const px = sidePillar.x, py = sidePillar.y;
+      const pulse = 0.72 + Math.sin(game.time * 4) * 0.22;
+      c.save();
+      const glow = c.createRadialGradient(px, py - 34, 4, px, py - 34, 38);
+      glow.addColorStop(0, `rgba(116, 232, 255, ${0.42 * pulse})`);
+      glow.addColorStop(1, 'rgba(116, 232, 255, 0)');
+      c.fillStyle = glow;
+      c.beginPath(); c.arc(px, py - 34, 38, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3b4a59';
+      c.fillRect(px - 14, py - 8, 28, 10);
+      c.fillStyle = '#4e6375';
+      c.fillRect(px - 10, py - 58, 20, 50);
+      c.fillStyle = '#7ce8ff';
+      c.fillRect(px - 5, py - 50, 10, 34);
+      c.fillStyle = '#e6fbff';
+      c.beginPath(); c.arc(px, py - 64, 7, 0, Math.PI * 2); c.fill();
+      c.textAlign = 'center'; c.font = 'bold 11px sans-serif'; c.lineWidth = 3; c.strokeStyle = '#142532';
+      c.strokeText('Trụ dịch chuyển · E', px, py - 78);
+      c.fillStyle = '#9ef2ff';
+      c.fillText('Trụ dịch chuyển · E', px, py - 78);
+      c.restore();
+    }
+    if (isHall) drawModernNeighbor(c, game.time);
+    if (isStreet) {
+      drawWeaponDealer(c, STREET_WEAPON_DEALER.x, STREET_WEAPON_DEALER.y);
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#142532';
+      c.strokeText(STREET_WEAPON_DEALER.name, STREET_WEAPON_DEALER.x, STREET_WEAPON_DEALER.y - 84);
+      c.fillStyle = '#ffc878';
+      c.fillText(STREET_WEAPON_DEALER.name, STREET_WEAPON_DEALER.x, STREET_WEAPON_DEALER.y - 84);
+      c.restore();
+    }
+    if (isVillageSide) {
+      for (const vg of villageSideGuardsAt(game.time)) {
+        drawVillageGuard(c, vg, game.time);
+        c.save();
+        c.textAlign = 'center';
+        c.font = 'bold 11px sans-serif';
+        c.lineWidth = 3;
+        c.strokeStyle = '#142532';
+        c.strokeText(vg.name, vg.x, vg.y - 82);
+        c.fillStyle = '#c8e4ff';
+        c.fillText(vg.name, vg.x, vg.y - 82);
+        c.restore();
+      }
+      drawChief(c, VILLAGE_ELARA, game.time);
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#142532';
+      c.strokeText(VILLAGE_ELARA.name, VILLAGE_ELARA.x, VILLAGE_ELARA.y - 88);
+      c.fillStyle = '#ffe29a';
+      c.fillText(VILLAGE_ELARA.name, VILLAGE_ELARA.x, VILLAGE_ELARA.y - 88);
+      c.restore();
+      drawBlacksmith(c, VILLAGE_BLACKSMITH, game.time);
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#142532';
+      c.strokeText(VILLAGE_BLACKSMITH.name, VILLAGE_BLACKSMITH.x, VILLAGE_BLACKSMITH.y - 84);
+      c.fillStyle = '#ffb87a';
+      c.fillText(VILLAGE_BLACKSMITH.name, VILLAGE_BLACKSMITH.x, VILLAGE_BLACKSMITH.y - 84);
+      c.restore();
+    }
+    if (isForrestSide) {
+      for (const w of game.forrestWolves || []) {
+        if (w.dead) continue;
+        drawWolfEnemy(c, w, game.time, p);
+        c.fillStyle = '#222b26';
+        c.fillRect(w.x - 20, w.y - 54, 40, 5);
+        c.fillStyle = '#e06458';
+        c.fillRect(w.x - 20, w.y - 54, Math.max(0, 40 * (w.hp / w.maxHp)), 5);
+      }
+      if (game.forrestBoudica) {
+        drawBoudica(c, game.forrestBoudica, game.time);
+        c.save();
+        c.textAlign = 'center'; c.font = 'bold 12px sans-serif'; c.lineWidth = 3; c.strokeStyle = '#142532';
+        c.strokeText(game.forrestBoudica.name, game.forrestBoudica.x, game.forrestBoudica.y - 84);
+        c.fillStyle = '#a8f0c6';
+        c.fillText(game.forrestBoudica.name, game.forrestBoudica.x, game.forrestBoudica.y - 84);
+        c.restore();
+      }
+    }
+    if (isStreet || isMainhouse) {
+      const peronaNpc = isMainhouse ? MAINHOUSE_PERONA : STREET_PERONA;
+      this.drawPerona(c, peronaNpc, game.time);
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#142532';
+      c.strokeText(peronaNpc.name, peronaNpc.x, peronaNpc.y - 84);
+      c.fillStyle = '#f8b8db';
+      c.fillText(peronaNpc.name, peronaNpc.x, peronaNpc.y - 84);
+      c.restore();
+    }
     if (p.homeId === 'bar') drawBarCharacters(c, game.time);
     if (p.homeId === 'prison') drawWardenSadi(c, game.time);
     const fighters = p.homeId === 'dojo' ? dojoFightersAt(game.time, game.dojoFighter) : [];
     const people = [p, ...fighters].sort((a, b) => a.y - b.y);
     for (const person of people) {
       if (person === p) {
-        this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),{...p,attackAnim:game.attackAnim});
-        drawEnergyShield(c, p.x, p.y - 35, game.shield);
+        if (isSide) {
+          const heroScale = isInside ? 1.35 : (isMainhouse || isVillageSide || isForrestSide || isCitySide) ? 1.15 : isStreet ? 1.12 : 2.0;
+          c.save();
+          c.translate(p.x, p.y);
+          c.scale(heroScale, heroScale);
+          this.person(c, 0, 0, '#518ca3', game.walking && game.grounded ? game.time : 0, p.facing, true, weaponId(p), { ...p, attackAnim: game.attackAnim, sprinting: game.sprinting });
+          drawEnergyShield(c, 0, -35, game.shield);
+          c.restore();
+        } else {
+          this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),{...p,attackAnim:game.attackAnim,sprinting:game.sprinting});
+          drawEnergyShield(c, p.x, p.y - 35, game.shield);
+        }
       } else {
         drawDojoFighter(c, person, game.time);
       }
     }
-    c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-85);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,p.y-85);
-    if (p.homeId === 'dojo') {
+    const nameY = isInside ? p.y - 108 : (isStreet || isMainhouse || isVillageSide || isForrestSide || isCitySide) ? p.y - 92 : isSide ? p.y - 156 : p.y - 85;
+    c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,nameY);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,nameY);
+    if (p.homeId === 'dojo' || isForrestSide) {
       drawSkillEffects(c, game, this.reducedMotion, (...args) => this.rect(...args));
       c.font = 'bold 14px Georgia';
       for (const effect of game.effects) {
@@ -1774,10 +1929,148 @@ export class Renderer {
         c.fillStyle = effect.color;
         c.fillText(effect.text, effect.x, effect.y);
       }
+      c.globalAlpha = 1;
     }
     c.restore();
+    if (isStreet || isMainhouse || isVillageSide || isForrestSide || isCitySide) {
+      const sky = daylight(worldSeconds(game));
+      if (sky.nightAmount > 0) {
+        c.save();
+        c.fillStyle = `rgba(12,20,57,${sky.nightAmount * 0.48})`;
+        c.fillRect(0, 0, w, h);
+        c.restore();
+      }
+      this.drawRain(c, game, w, h);
+    }
     const mini=this.mini.getContext('2d'),mw=this.mini.width,mh=this.mini.height;
-    mini.drawImage(this.homeTerrain,0,0,mw,mh);mini.fillStyle='#fff3ac';mini.beginPath();mini.arc(p.x/HOME.width*mw,p.y/HOME.height*mh,3,0,Math.PI*2);mini.fill();
+    mini.clearRect(0,0,mw,mh);
+    if (isSide) {
+      mini.fillStyle='#101a22';
+      mini.fillRect(0,0,mw,mh);
+      const barH=14, viewH=mh-barH-4;
+      const srcW=Math.min(roomW, Math.round(roomH*(mw/viewH)*1.35));
+      const sx=Math.max(0, Math.min(roomW-srcW, p.x-srcW/2));
+      const drawH=Math.round(viewH*0.92), dy=Math.round((viewH-drawH)/2);
+      mini.drawImage(this.homeTerrain, sx, 0, srcW, roomH, 0, dy, mw, drawH);
+
+      const portals = isModern ? [{ x: MODERN_ROOM.exit.x, y: MODERN_ROOM.exit.y, col: '#7ce8ff' }]
+        : isHall ? [
+            { x: HALL_ROOM.apartmentDoor.x, y: HALL_ROOM.apartmentDoor.y, col: '#7ce8ff' },
+            { x: HALL_ROOM.elevator.x, y: HALL_ROOM.elevator.y, col: '#7ce8ff' },
+            { x: HALL_ROOM.stairExit.x, y: HALL_ROOM.stairExit.y, col: '#86e2a5' }
+          ]
+        : isStreet ? [{ x: STREET_ROOM.elevator.x, y: STREET_ROOM.elevator.y, col: '#7ce8ff' }]
+        : isMainhouse ? [{ x: MAINHOUSE_ROOM.door.x, y: MAINHOUSE_ROOM.door.y, col: '#7ce8ff' }]
+        : isInside ? [{ x: MAINHOUSE_INSIDE_ROOM.exit.x, y: MAINHOUSE_INSIDE_ROOM.exit.y, col: '#7ce8ff' }]
+        : [];
+
+      for (const pt of portals) {
+        if (pt.x >= sx && pt.x <= sx + srcW) {
+          const mx=(pt.x-sx)/srcW*mw, my=dy+pt.y/roomH*drawH;
+          mini.fillStyle=pt.col;
+          mini.fillRect(Math.round(mx-2), Math.round(my-6), 5, 7);
+        }
+      }
+      if (isHall) {
+        const nx=(MODERN_NEIGHBOR.x-sx)/srcW*mw, ny=dy+MODERN_NEIGHBOR.y/roomH*drawH;
+        if (MODERN_NEIGHBOR.x >= sx && MODERN_NEIGHBOR.x <= sx + srcW) {
+          mini.fillStyle='#ffb67a';
+          mini.beginPath(); mini.arc(nx, ny-3, 3, 0, Math.PI*2); mini.fill();
+        }
+      }
+      if (isForrestSide) {
+        if (game.forrestBoudica && game.forrestBoudica.x >= sx && game.forrestBoudica.x <= sx + srcW) {
+          mini.fillStyle='#a8f0c6';
+          mini.beginPath(); mini.arc((game.forrestBoudica.x-sx)/srcW*mw, dy+game.forrestBoudica.y/roomH*drawH-3, 3, 0, Math.PI*2); mini.fill();
+        }
+        for (const fw of game.forrestWolves || []) {
+          if (!fw.dead && fw.x >= sx && fw.x <= sx + srcW) {
+            mini.fillStyle='#e06458';
+            mini.beginPath(); mini.arc((fw.x-sx)/srcW*mw, dy+fw.y/roomH*drawH-3, 2.5, 0, Math.PI*2); mini.fill();
+          }
+        }
+      }
+      if (isVillageSide) {
+        const ex=(VILLAGE_ELARA.x-sx)/srcW*mw, ey=dy+VILLAGE_ELARA.y/roomH*drawH;
+        if (VILLAGE_ELARA.x >= sx && VILLAGE_ELARA.x <= sx + srcW) {
+          mini.fillStyle='#ffe29a';
+          mini.beginPath(); mini.arc(ex, ey-3, 3, 0, Math.PI*2); mini.fill();
+        }
+        const bx=(VILLAGE_BLACKSMITH.x-sx)/srcW*mw, by=dy+VILLAGE_BLACKSMITH.y/roomH*drawH;
+        if (VILLAGE_BLACKSMITH.x >= sx && VILLAGE_BLACKSMITH.x <= sx + srcW) {
+          mini.fillStyle='#ffb87a';
+          mini.beginPath(); mini.arc(bx, by-3, 3, 0, Math.PI*2); mini.fill();
+        }
+        for (const vg of villageSideGuardsAt(game.time)) {
+          if (vg.x >= sx && vg.x <= sx + srcW) {
+            mini.fillStyle='#8fd0ff';
+            mini.beginPath(); mini.arc((vg.x-sx)/srcW*mw, dy+vg.y/roomH*drawH-3, 2.5, 0, Math.PI*2); mini.fill();
+          }
+        }
+      }
+      if (isStreet) {
+        const wx=(STREET_WEAPON_DEALER.x-sx)/srcW*mw, wy=dy+STREET_WEAPON_DEALER.y/roomH*drawH;
+        if (STREET_WEAPON_DEALER.x >= sx && STREET_WEAPON_DEALER.x <= sx + srcW) {
+          mini.fillStyle='#ffc878';
+          mini.beginPath(); mini.arc(wx, wy-3, 3, 0, Math.PI*2); mini.fill();
+        }
+      }
+      if (isForrestSide) {
+      for (const w of game.forrestWolves || []) {
+        if (w.dead) continue;
+        drawWolfEnemy(c, w, game.time, p);
+        c.fillStyle = '#222b26';
+        c.fillRect(w.x - 20, w.y - 54, 40, 5);
+        c.fillStyle = '#e06458';
+        c.fillRect(w.x - 20, w.y - 54, Math.max(0, 40 * (w.hp / w.maxHp)), 5);
+      }
+      if (game.forrestBoudica) {
+        drawBoudica(c, game.forrestBoudica, game.time);
+        c.save();
+        c.textAlign = 'center'; c.font = 'bold 12px sans-serif'; c.lineWidth = 3; c.strokeStyle = '#142532';
+        c.strokeText(game.forrestBoudica.name, game.forrestBoudica.x, game.forrestBoudica.y - 84);
+        c.fillStyle = '#a8f0c6';
+        c.fillText(game.forrestBoudica.name, game.forrestBoudica.x, game.forrestBoudica.y - 84);
+        c.restore();
+      }
+    }
+    if (isStreet || isMainhouse) {
+        const peronaNpc = isMainhouse ? MAINHOUSE_PERONA : STREET_PERONA;
+        const nx=(peronaNpc.x-sx)/srcW*mw, ny=dy+peronaNpc.y/roomH*drawH;
+        if (peronaNpc.x >= sx && peronaNpc.x <= sx + srcW) {
+          mini.fillStyle='#f8b8db';
+          mini.beginPath(); mini.arc(nx, ny-3, 3, 0, Math.PI*2); mini.fill();
+        }
+      }
+      const sidePillar = SIDE_PILLARS[p.homeId];
+      if (sidePillar && sidePillar.x >= sx && sidePillar.x <= sx + srcW) {
+        mini.fillStyle='#7ce8ff';
+        mini.fillRect(Math.round((sidePillar.x-sx)/srcW*mw-2), Math.round(dy+sidePillar.y/roomH*drawH-8), 5, 9);
+      }
+      const px=(p.x-sx)/srcW*mw, py=dy+p.y/roomH*drawH;
+      mini.fillStyle='#142029';
+      mini.beginPath(); mini.arc(px, py-3, 4.5, 0, Math.PI*2); mini.fill();
+      mini.fillStyle='#fff3ac';
+      mini.beginPath(); mini.arc(px, py-3, 3, 0, Math.PI*2); mini.fill();
+
+      // Full-map overview bar along the bottom of the minimap
+      const by=mh-barH;
+      mini.fillStyle='#182630';
+      mini.fillRect(0,by,mw,barH);
+      mini.fillStyle='#2a3f4e';
+      mini.fillRect(6,by+5,mw-12,4);
+      const vx=6+(sx/roomW)*(mw-12), vw=Math.max(8,(srcW/roomW)*(mw-12));
+      mini.strokeStyle='rgba(235,214,158,0.45)';
+      mini.strokeRect(vx,by+2,vw,10);
+      for (const pt of portals) {
+        mini.fillStyle=pt.col;
+        mini.fillRect(Math.round(6+(pt.x/roomW)*(mw-12)-1), by+3, 3, 8);
+      }
+      mini.fillStyle='#fff3ac';
+      mini.fillRect(Math.round(6+(p.x/roomW)*(mw-12)-2), by+3, 4, 8);
+    } else {
+      mini.drawImage(this.homeTerrain,0,0,mw,mh);mini.fillStyle='#fff3ac';mini.beginPath();mini.arc(p.x/roomW*mw,p.y/roomH*mh,3,0,Math.PI*2);mini.fill();
+    }
   }
   drawMini(game) {
     const c = this.mini.getContext('2d'),

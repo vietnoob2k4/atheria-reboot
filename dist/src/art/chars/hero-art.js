@@ -1,5 +1,5 @@
 // Main character sprite sheet renderer using assets/tilemap/char/Gemini_Generated_Image_4457d048d00234c5.png
-import { drawWeapon } from '../items/weapon-art.js';
+import { drawWeapon, drawIronSwordSlash } from '../items/weapon-art.js';
 const HERO_SHEET_SRC = './assets/tilemap/char/main/Gemini_Generated_Image_4457d048d00234c5.png';
 
 const FRAMES = Object.freeze({
@@ -66,6 +66,8 @@ const FRAMES = Object.freeze({
 let heroSheet = null;
 let heroReady = false;
 
+export function isHeroSheetReady() { return heroReady; }
+
 function getHeroSheet() {
   if (typeof Image === 'undefined') return null;
   if (!heroSheet) {
@@ -102,8 +104,8 @@ export function drawKnight(c, x, y, time = 0, facing = 1, weapon = 'unarmed', co
     const progress = Math.max(0, Math.min(0.999, 1 - appearance.attackAnim / 0.35));
     frameIdx = Math.floor(progress * FRAMES[anim].length);
   } else if (time > 0) {
-    anim = 'walk';
-    frameIdx = Math.floor(time * 10) % FRAMES.walk.length;
+    anim = appearance?.sprinting ? 'run' : 'walk';
+    frameIdx = Math.floor(time * (appearance?.sprinting ? 13 : 10)) % FRAMES[anim].length;
   }
 
   const [sx, sy, sw, sh] = FRAMES[anim][frameIdx] || FRAMES.idle[0];
@@ -125,6 +127,13 @@ export function drawKnight(c, x, y, time = 0, facing = 1, weapon = 'unarmed', co
     c.rotate(swing);
     drawWeapon(c, weapon, 0, 0, 1.1, 1);
     c.restore();
+    if (weapon === 'ironSword' && appearance?.attackAnim > 0) {
+      const progress = Math.max(0, Math.min(0.999, 1 - appearance.attackAnim / 0.28));
+      c.save();
+      c.translate(16, -26);
+      drawIronSwordSlash(c, progress, 1, 0.72);
+      c.restore();
+    }
   }
   c.restore();
 }
