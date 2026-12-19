@@ -1,8 +1,8 @@
-import { BAR_FURNITURE } from './art/bar-art.js';
-import { PRISON_FURNITURE } from './art/prison-art.js';
-import { DOJO_FURNITURE } from './art/dojo-art.js';
+import { BAR_FURNITURE } from './art/maps/bar-art.js';
+import { PRISON_FURNITURE } from './art/maps/prison-art.js';
+import { DOJO_FURNITURE } from './art/maps/dojo-art.js';
 
-import { BAR_PORTAL, PRISON_PORTAL } from './art/city-art.js';
+import { BAR_PORTAL, PRISON_PORTAL } from './art/maps/city-art.js';
 export { BAR_PORTAL, PRISON_PORTAL };
 
 export const DOJO_PORTAL = Object.freeze({

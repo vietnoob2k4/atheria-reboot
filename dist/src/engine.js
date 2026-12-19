@@ -1,8 +1,8 @@
-import { HALLOWEEN } from './art/halloween-art.js';
+import { HALLOWEEN } from './art/maps/halloween-art.js';
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
 import { HOME, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
-import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './art/dojo-art.js';
+import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './art/maps/dojo-art.js';
 import { GEAR, WARDROBE_SKINS, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
@@ -14,6 +14,18 @@ import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, a
 import { makeGuards, updateGuards } from './guards.js';
 import { dayKey, SHOP, PRODUCE_SHOP, SKILLS } from './game-data.js';
 import { SAVE_KEY, freshPlayer, maxHp, moveSpeed, maxMp, nextXp, readSave } from './player-save.js';
+import {
+  inviteStandardAlly, startSparEncounter, hireMercenary, hireHealerNpc, hireSamuraiNpc,
+  recruitExtra, dismissVampirellaIfOutside, inviteVampirellaNpc, inviteRiflewomanNpc,
+  toggleSpear, toggleDemon
+} from './systems/allies.js';
+import {
+  buyPetItem, equipPetItem, buyCarMount, rentHorseMount, togglePlayerMount,
+  changePlayerSkin, buyGearItem, equipGearItem, buyShopItem, buyProduceItem,
+  claimStarterGift, claimDailyReward, claimSaintressPotions, claimChiefWeapon,
+  claimShrineWeapon, claimDemonWeapon, learnNinjitsuSkill, upgradePlayerSkill,
+  buyWeaponItem, equipWeaponItem
+} from './systems/inventory.js';
 export { dayKey, SHOP, PRODUCE_SHOP, SKILLS, SAVE_KEY, freshPlayer, maxHp, moveSpeed, maxMp, nextXp, readSave };
 export class Game {
   constructor(player = freshPlayer(), events = () => {}) {
@@ -336,40 +348,10 @@ export class Game {
     else this.emit('log', `Hạ ${label} · +${gold} vàng`);
     if (p.quest === 1 && p.kills === 5) this.emit('toast', 'Đã hạ đủ 5 Slime! Trở về gặp Elara.');
   }
-  hireCompanion() {
-    const npc=NPCS.find(n=>n.id==='mercenary');
-    if(Math.hypot(this.p.x-npc.x,this.p.y-npc.y)>=80) {this.emit('toast','Đến gần Bình để thuê đồng đội.');return false;}
-    if(this.p.companion) {this.emit('toast','Bình đã là đồng đội của bạn.');return false;}
-    if(!this.spendGold(100)) {this.emit('toast','Cần 100 vàng để thuê Bình.');return false;}
-    this.p.companion=true;
-    this.companion={x:npc.x,y:npc.y,facing:1,cooldown:0};
-    this.emit('toast','Đã thuê Bình! Đồng đội sẽ đi theo và tự bắn quái.');
-    return true;
-  }
-  buyPet(id) {
-    if(typeof id!=='string' || !Object.hasOwn(PETS,id)) return false;
-    const npc=NPCS.find(n=>n.id==='petkeeper');
-    if(Math.hypot(this.p.x-npc.x,this.p.y-npc.y)>=80) {this.emit('toast','Đến gặp An ở góc đông nam làng để mua thú cưng.');return false;}
-    if(this.p.pets.includes(id)) {this.emit('toast','Bạn đã sở hữu thú cưng này.');return false;}
-    if(!this.spendGold(PETS[id].price)) {this.emit('toast',`Cần ${PETS[id].price} vàng.`);return false;}
-    this.p.pets.push(id);this.emit('toast',`Đã mua ${PETS[id].name}! Mở túi đồ B để trang bị.`);return true;
-  }
-  equipPet(id) {
-    if(id!==null && (typeof id!=='string' || !this.p.pets.includes(id) || !Object.hasOwn(PETS,id))) return false;
-    if(this.p.pet===id) return true;
-    this.p.pet=id;
-    this.petFollower=id?{kind:id,x:this.p.x,y:this.p.y,facing:this.p.facing,cooldown:0}:null;
-    this.petCooldown=Math.max(this.petCooldown,4);
-    this.emit('toast',id?`${PETS[id].name} đang đồng hành.`:'Đã cất thú cưng vào kho.');return true;
-  }
-  buyCar() {
-    if (!this.nearNpc('bulma', 'Bulma')) return false;
-    if (this.p.car) { this.emit('toast', 'Bạn đã sở hữu siêu xe Dodge Challenger! Nhấn H để lên/xuống xe.'); return false; }
-    if (!this.spendGold(500)) { this.emit('toast', 'Cần 500 vàng để mua Dodge Challenger.'); return false; }
-    this.p.car = true; this.p.mounted = false; this.p.carMounted = true;
-    this.emit('toast', 'Đã mua Dodge Challenger! +140 HP tối đa, tốc độ x2. Nhấn H để lên/xuống xe.');
-    return true;
-  }
+  hireCompanion() { return hireMercenary(this); }
+  buyPet(id) { return buyPetItem(this, id); }
+  equipPet(id) { return equipPetItem(this, id); }
+  buyCar() { return buyCarMount(this); }
   nearestWaypoint() {
     if ((this.p.scene || 'world') !== 'world' || this.p.duel) return null;
     return WAYPOINTS.find(w => Math.hypot(w.x - this.p.x, w.y - this.p.y) < 85) || null;
@@ -391,72 +373,11 @@ export class Game {
     this.arriveAtMap({ x: wp.x, y: wp.y + 18 }, wp.name);
     return true;
   }
-  recruitExtraAlly(id) {
-    if (id === 'yamato') return this.inviteYamato();
-    const npc = NPCS.find(n => n.id === id);
-    if (!npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 85) { this.emit('toast', 'Đến gần nhân vật để mời đồng hành.'); return false; }
-    if (this.p.extraAlly === id) {
-      this.p.extraAlly = null; this.extraAllyObj = null;
-      this.emit('toast', `${npc.name} đã rời đội.`);
-      return true;
-    }
-    this.p.extraAlly = id;
-    this.extraAllyObj = { kind: id, x: npc.x, y: npc.y, facing: 1, cooldown: 0 };
-    this.emit('toast', `${npc.name} đã đồng hành cùng bạn!`);
-    return true;
-  }
-  rentHorse() {
-    const npc=NPCS.find(n=>n.id==='stable');
-    if(Math.hypot(this.p.x-npc.x,this.p.y-npc.y)>=80) {this.emit('toast','Đến gần người giữ ngựa để thuê.');return false;}
-    if(this.p.horse) {this.emit('toast','Bạn đã thuê ngựa. Nhấn H để lên/xuống ngựa.');return false;}
-    if(!this.spendGold(200)) {this.emit('toast','Cần 200 vàng để thuê ngựa.');return false;}
-    this.p.horse=true;this.toggleMount();
-    this.emit('toast','Đã thuê ngựa! Khi cưỡi: +80 máu tối đa, +50% tốc độ. H để lên/xuống.');
-    return true;
-  }
-  toggleMount() {
-    if(this.p.scene==='home') return false;
-    if(this.p.car) {
-      const fraction=Math.max(0,Math.min(1,this.p.hp/maxHp(this.p)));
-      this.p.carMounted=!this.p.carMounted; this.p.mounted=false;
-      this.p.hp=fraction*maxHp(this.p);
-      this.emit('toast',this.p.carMounted?'Đã lên xe Dodge Challenger.':'Đã xuống xe.');
-      return true;
-    }
-    if(!this.p.horse) {this.emit('toast','Hãy thuê ngựa ở Dũng hoặc mua siêu xe ở Bulma.');return false;}
-    const fraction=Math.max(0,Math.min(1,this.p.hp/maxHp(this.p)));
-    this.p.mounted=!this.p.mounted;
-    // Preserve health percentage so repeated mounting cannot heal the player.
-    this.p.hp=fraction*maxHp(this.p);
-    this.emit('toast',this.p.mounted?'Đã lên ngựa.':'Đã xuống ngựa.');
-    return true;
-  }
-  hireHealer() {
-    const npc=NPCS.find(n=>n.id==='healer');
-    if(Math.hypot(this.p.x-npc.x,this.p.y-npc.y)>=80) {this.emit('toast','Đến gần Linh để thuê người hồi máu.');return false;}
-    if(this.p.healer) {this.emit('toast','Linh đã là đồng đội của bạn.');return false;}
-    if(!this.spendGold(100)) {this.emit('toast','Cần 100 vàng để thuê Linh.');return false;}
-    this.p.healer=true;
-    this.healer={x:npc.x,y:npc.y,facing:1,cooldown:0};
-    this.emit('toast','Đã thuê Linh! Cô ấy sẽ đi theo và tự hồi máu cho bạn.');
-    return true;
-  }
-  claimChiefSword() {
-    const npc = NPCS.find(n => n.id === 'chief');
-    if (!npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 95) {
-      this.emit('toast', 'Hãy đến gần Trưởng làng Elara để nhận kiếm.');
-      return false;
-    }
-    const owned = ownedWeapons(this.p);
-    if (owned.includes('soldierSword')) {
-      this.emit('toast', 'Bạn đã nhận Kiếm Binh Sĩ từ Trưởng làng rồi.');
-      return false;
-    }
-    this.p.weapons = [...owned, 'soldierSword'];
-    if (weaponId(this.p) === 'unarmed') this.p.weapon = 'soldierSword';
-    this.emit('toast', 'Trưởng làng Elara đã trao cho bạn Kiếm Binh Sĩ!');
-    return true;
-  }
+  recruitExtraAlly(id) { return recruitExtra(this, id); }
+  rentHorse() { return rentHorseMount(this); }
+  toggleMount() { return togglePlayerMount(this); }
+  hireHealer() { return hireHealerNpc(this); }
+  claimChiefSword() { return claimChiefWeapon(this); }
   travelHalloween(enter = true) {
     const npc = NPCS.find(n => n.id === (enter ? 'perona' : 'perona_return'));
     if (!npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 110) {
@@ -468,385 +389,44 @@ export class Game {
     this.arriveAtMap(dest, label);
     return true;
   }
-  hireSamurai() {
-    const npc=NPCS.find(n=>n.id==='sakura_samurai');
-    if(Math.hypot(this.p.x-npc.x,this.p.y-npc.y)>=80) {this.emit('toast','Đến gần Ayaka để nhận đồng hành.');return false;}
-    if(this.p.samuraiAlly) {this.emit('toast','Ayaka đã là đồng đội của bạn.');return false;}
-    this.p.samuraiAlly=true;
-    this.samuraiAlly={x:npc.x,y:npc.y,facing:1,cooldown:0};
-    this.emit('toast','Ayaka đã đồng hành cùng bạn! Cô ấy sẽ theo sau và chém quái.');
-    return true;
-  }
-  learnNinjitsu() {
-    if (!this.nearNpc('twintail_ninja', 'Nữ Ninja') && this.nearestNPC()?.id !== 'sakura_samurai') {
-      return false;
-    }
-    this.p.gear = Array.isArray(this.p.gear) ? this.p.gear : [];
-    if (!this.p.gear.includes('ninja_skin')) this.p.gear.push('ninja_skin');
-    this.p.equippedGear = { armor: null, helmet: null, cape: null, boots: null, shield: null, skin: null, ...(this.p.equippedGear || {}), skin: 'ninja_skin' };
-    this.emit('toast', 'Đã học Ninjitsu! Đã nhận & trang bị Trang Phục Ninja (mở khóa Lốc Xoáy Ninjitsu).');
-    return true;
-  }
-  inviteRebecca() {
-    const npc=NPCS.find(n=>n.id==='rebecca');
-    if(!npc || !this.nearNpc('rebecca','Rebecca')) return false;
-    if(this.p.rebeccaAlly) {this.emit('toast','Rebecca đã là đồng đội của bạn.');return false;}
-    this.p.rebeccaAlly=true;
-    this.rebeccaAlly={x:npc.x,y:npc.y,facing:-1,cooldown:0};
-    this.emit('toast','Rebecca đã tham gia đồng hành cùng bạn!');
-    return true;
-  }
-  inviteMino() {
-    const npc=NPCS.find(n=>n.id==='mino');
-    if(!npc || !this.nearNpc('mino','Mino')) return false;
-    if(this.p.minoAlly) {this.emit('toast','Mino đã là đồng đội của bạn.');return false;}
-    this.p.minoAlly=true;
-    this.minoAlly={x:npc.x,y:npc.y,facing:1,cooldown:0};
-    this.emit('toast','Mino đã tham gia đồng hành cùng bạn!');
-    return true;
-  }
-  claimSaintressPotion() {
-    const npc=NPCS.find(n=>n.id==='saintress');
-    if(!npc || !this.nearNpc('saintress','Thánh Nữ')) return false;
-    if (this.saintressPotionCd > 0) {
-      this.emit('toast', `Hãy chờ ${Math.ceil(this.saintressPotionCd)}s để nhận thêm bình máu.`);
-      return false;
-    }
-    this.p.potions = (this.p.potions || 0) + 2;
-    this.saintressPotionCd = 30;
-    this.emit('toast', 'Thánh Nữ đã tặng bạn +2 bình máu!');
-    return true;
-  }
-  inviteSaintress() {
-    const npc=NPCS.find(n=>n.id==='saintress');
-    if(!npc || !this.nearNpc('saintress','Thánh Nữ')) return false;
-    if(this.p.saintressAlly) {this.emit('toast','Thánh Nữ đã là đồng đội của bạn.');return false;}
-    this.p.saintressAlly=true;
-    this.saintressAlly={x:npc.x,y:npc.y,facing:1,cooldown:0,healTimer:0};
-    this.emit('toast','Thánh Nữ đã đồng hành! Cô ấy sẽ chiến đấu và trị thương cho bạn.');
-    return true;
-  }
-  inviteMarguerite() {
-    const npc=NPCS.find(n=>n.id==='marguerite');
-    if(!npc || !this.nearNpc('marguerite','Marguerite')) return false;
-    if(this.p.margueriteAlly) {this.emit('toast','Marguerite đã là đồng đội của bạn.');return false;}
-    this.p.margueriteAlly=true;
-    this.margueriteAlly={x:npc.x,y:npc.y,facing:1,cooldown:0};
-    this.emit('toast','Marguerite đã đồng hành! Cô ấy sẽ bắn cung hỗ trợ từ xa.');
-    return true;
-  }
-  inviteA2() {
-    const npc=NPCS.find(n=>n.id==='a2');
-    if(!npc || !this.nearNpc('a2','A2')) return false;
-    if(this.p.a2Ally) {this.emit('toast','A2 đã là đồng đội của bạn.');return false;}
-    this.p.a2Ally=true;
-    this.a2Ally={x:npc.x,y:npc.y,facing:1,cooldown:0};
-    this.emit('toast','A2 đã tham gia đồng hành cùng bạn!');
-    return true;
-  }
-  invite2B() {
-    const npc=NPCS.find(n=>n.id==='b2');
-    if(!npc || !this.nearNpc('b2','2B')) return false;
-    if(this.p.b2Ally) {this.emit('toast','2B đã là đồng đội của bạn.');return false;}
-    this.p.b2Ally=true;
-    this.b2Ally={x:npc.x,y:npc.y,facing:-1,cooldown:0};
-    this.emit('toast','2B đã tham gia đồng hành cùng bạn!');
-    return true;
-  }
-  dismissVampirellaIfLeftHalloween(notify = true) {
-    if (!this.p.vampirellaAlly && !this.vampirellaAlly) return false;
-    const inHalloween = (this.p.scene || 'world') === 'world' && mapAt(this.p).id === 'halloween';
-    if (inHalloween) return false;
-    this.p.vampirellaAlly = false;
-    this.vampirellaAlly = null;
-    if (notify) this.emit('toast', 'Vampirella chỉ đồng hành trong Vùng Đất Halloween và đã quay về vị trí cũ.');
-    return true;
-  }
-  inviteVampirella() {
-    const npc = NPCS.find(n => n.id === 'vampirella');
-    if (!npc || !this.nearNpc('vampirella', 'Vampirella')) return false;
-    if ((this.p.scene || 'world') !== 'world' || mapAt(this.p).id !== 'halloween') {
-      this.emit('toast', 'Vampirella chỉ có thể đồng hành trong Vùng Đất Halloween.');
-      return false;
-    }
-    if (this.p.vampirellaAlly) {
-      this.emit('toast', 'Vampirella đã là đồng đội của bạn.');
-      return false;
-    }
-    this.p.vampirellaAlly = true;
-    this.vampirellaAlly = { x: npc.x, y: npc.y, facing: -1, cooldown: 0 };
-    this.emit('toast', 'Vampirella đã đồng hành cùng bạn trong Vùng Đất Halloween!');
-    return true;
-  }
-  inviteYamato() {
-    const npc=NPCS.find(n=>n.id==='yamato');
-    if(!npc || !this.nearNpc('yamato','Yamato')) return false;
-    if(this.p.yamatoAlly) {this.emit('toast','Yamato đã là đồng đội của bạn.');return false;}
-    this.p.yamatoAlly=true;
-    this.yamatoAlly={x:npc.x,y:npc.y,facing:-1,cooldown:0};
-    this.emit('toast','Yamato đã tham gia đồng hành cùng bạn!');
-    return true;
-  }
-  startYamatoSpar() {
-    const npc=NPCS.find(n=>n.id==='yamato');
-    if(!npc || !this.nearNpc('yamato','Yamato')) return false;
-    this.p.x = 2180;
-    this.p.y = 540;
-    this.p.facing = 1;
-    this.target = null;
-    let spar = this.enemies.find(e => e.id === 'yamato-spar');
-    if (!spar) {
-      spar = {
-        id: 'yamato-spar',
-        type: 'yamato_spar',
-        name: 'Yamato (Thách đấu)',
-        x: 2380,
-        y: 540,
-        homeX: 2280,
-        homeY: 540,
-        hp: 260,
-        maxHp: 260,
-        attack: 18,
-        gold: 60,
-        xpReward: 90,
-        facing: -1,
-        phase: 0,
-        cooldown: 0,
-        hit: 0,
-        dead: false,
-        respawn: 0,
-        spar: true
-      };
-      this.enemies.push(spar);
-    } else {
-      Object.assign(spar, {
-        x: 2380,
-        y: 540,
-        hp: spar.maxHp,
-        cooldown: 0,
-        hit: 0,
-        dead: false,
-        respawn: 0
-      });
-    }
-    this.combatTargetId = spar.id;
-    this.emit('toast', 'Trận thách đấu với Yamato bắt đầu!');
-    return true;
-  }
-  startRebeccaSpar() {
-    const npc=NPCS.find(n=>n.id==='rebecca');
-    if(!npc || !this.nearNpc('rebecca','Rebecca')) return false;
-    this.p.x = -260;
-    this.p.y = -1170;
-    this.p.facing = 1;
-    this.target = null;
-    let spar = this.enemies.find(e => e.id === 'rebecca-spar');
-    if (!spar) {
-      spar = {
-        id: 'rebecca-spar',
-        type: 'rebecca_spar',
-        name: 'Rebecca (Đấu tập)',
-        x: -70,
-        y: -1170,
-        homeX: -180,
-        homeY: -1170,
-        hp: 220,
-        maxHp: 220,
-        attack: 16,
-        gold: 40,
-        xpReward: 60,
-        facing: -1,
-        phase: 0,
-        cooldown: 0,
-        hit: 0,
-        dead: false,
-        respawn: 0,
-        spar: true
-      };
-      this.enemies.push(spar);
-    } else {
-      Object.assign(spar, {
-        x: -70,
-        y: -1170,
-        hp: spar.maxHp,
-        cooldown: 0,
-        hit: 0,
-        dead: false,
-        respawn: 0
-      });
-    }
-    this.combatTargetId = spar.id;
-    this.emit('toast', 'Trận đấu tập với Rebecca bắt đầu!');
-    return true;
-  }
-  inviteRiflewoman() {
-    if(this.p.scene!=='world' || !this.nearNpc('snow_ranger','Yuna'))return false;
-    if(this.p.rifleAlly){this.emit('toast','Yuna đang đồng hành cùng bạn.');return false;}
-    const n=NPCS.find(n=>n.id==='snow_ranger');this.p.rifleAlly=true;
-    this.rifleAlly={x:n.x,y:n.y,facing:1,cooldown:0};
-    this.emit('toast','Yuna đã đồng hành. Cô ấy sẽ dùng súng trường hỗ trợ bạn!');return true;
-  }
-  toggleSpearAlly(follow = !this.p.spearAlly) {
-    const npc = npcPosition(NPCS.find(n => n.id === 'pham_duc'),this.time);
-    if (Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 80) { this.emit('toast', 'Đến gần Phạm Đức để tương tác.'); return false; }
-    this.p.spearAlly = !!follow;
-    this.spearAlly = this.p.spearAlly ? { x: npc.x, y: npc.y, facing: 1, cooldown: 0 } : null;
-    this.emit('toast', this.p.spearAlly ? 'Phạm Đức đã đồng hành cùng bạn!' : 'Phạm Đức Thi đã ở lại đồng sói tuần tra.');
-    return true;
-  }
+  hireSamurai() { return hireSamuraiNpc(this); }
+  learnNinjitsu() { return learnNinjitsuSkill(this); }
+  inviteRebecca() { return inviteStandardAlly(this, 'rebecca'); }
+  inviteMino() { return inviteStandardAlly(this, 'mino'); }
+  claimSaintressPotion() { return claimSaintressPotions(this); }
+  inviteSaintress() { return inviteStandardAlly(this, 'saintress'); }
+  inviteMarguerite() { return inviteStandardAlly(this, 'marguerite'); }
+  inviteA2() { return inviteStandardAlly(this, 'a2'); }
+  invite2B() { return inviteStandardAlly(this, 'b2'); }
+  dismissVampirellaIfLeftHalloween(notify = true) { return dismissVampirellaIfOutside(this, notify); }
+  inviteVampirella() { return inviteVampirellaNpc(this); }
+  inviteYamato() { return inviteStandardAlly(this, 'yamato'); }
+  startYamatoSpar() { return startSparEncounter(this, 'yamato'); }
+  startRebeccaSpar() { return startSparEncounter(this, 'rebecca'); }
+  inviteRiflewoman() { return inviteRiflewomanNpc(this); }
+  toggleSpearAlly(follow = !this.p.spearAlly) { return toggleSpear(this, follow); }
   nearNpc(id, label) {
     if (this.nearestNPC()?.id === id) return true;
     this.emit('toast', `Đến gần ${label} trước.`);
     return false;
   }
-  changeSkin(skin) {
-    if (!nearHomeWardrobe(this.p)) return false;
-    if (skin !== null && !(typeof skin === 'string' && Object.hasOwn(WARDROBE_SKINS, skin)) &&
-        !(skin === 'ninja_skin' && this.p.gear.includes(skin))) return false;
-    this.p.equippedGear.skin = skin;
-    return true;
-  }
-  buyGear(id) {
-    if(!Object.hasOwn(GEAR,id) || !this.nearNpc('smith','Gorn')) return false;
-    if(this.p.gear.includes(id)) {this.emit('toast','Bạn đã sở hữu món này.');return false;}
-    if(!this.spendGold(GEAR[id].price)) {this.emit('toast',`Cần ${GEAR[id].price} vàng.`);return false;}
-    this.p.gear.push(id);this.emit('toast',`Đã mua ${GEAR[id].name}. Trang bị trong kho đồ.`);return true;
-  }
-  equipGear(id,slot) {
-    if(id===null) {if(!Object.hasOwn(this.p.equippedGear,slot)) return false;this.p.equippedGear[slot]=null;}
-    else {if(!Object.hasOwn(GEAR,id) || !this.p.gear.includes(id)) return false;slot=GEAR[id].slot;this.p.equippedGear[slot]=id;}
-    this.p.armor=GEAR[this.p.equippedGear.armor]?.tier || 0;return true;
-  }
-  buyItem(id) {
-    if (typeof id !== 'string' || !Object.hasOwn(SHOP, id)) return false;
-    const item = SHOP[id], p = this.p;
-    const vendor = item.npc === 'merchant' ? 'Orin' : item.npc === 'smith' ? 'Gorn' : 'Mira';
-    if (!this.nearNpc(item.npc, vendor)) return false;
-    if (item.armor) {
-      if ((p.armor || 0) >= item.armor) {this.emit('toast', 'Bạn đã có giáp này hoặc tốt hơn.'); return false;}
-      if (item.armor !== (p.armor || 0) + 1) {this.emit('toast', 'Hãy mua giáp theo thứ tự: da, xích, thép.'); return false;}
-    }
-    if (!this.spendGold(item.price)) {this.emit('toast', `Cần ${item.price} vàng để mua ${item.name}.`); return false;}
-    if (id === 'potion') p.potions++;
-    else if (id === 'potion5') p.potions += 5;
-    else if (id === 'mana') p.mpPotions++;
-    else if (id === 'mana5') p.mpPotions += 5;
-    else {p.armor=item.armor;const id=['leather','chain','plate'][item.armor-1];if(!p.gear.includes(id))p.gear.push(id);p.equippedGear.armor=id;}
-    this.emit('toast', `Đã mua ${item.name}.`);
-    return true;
-  }
-  buyProduce(id) {
-    if (typeof id !== 'string' || !Object.hasOwn(PRODUCE_SHOP, id)) return false;
-    if (!this.nearNpc('hyori', 'Hyori')) return false;
-    const item = PRODUCE_SHOP[id], p = this.p;
-    if (!this.spendGold(item.price)) { this.emit('toast', `Cần ${item.price} vàng để mua ${item.name}.`); return false; }
-    if (item.full) {
-      p.hp = maxHp(p);
-      p.mp = maxMp(p);
-      p.potions = (p.potions || 0) + (item.potions || 0);
-    } else {
-      if (item.hp) p.hp = Math.min(maxHp(p), (p.hp || 0) + item.hp);
-      if (item.mp) p.mp = Math.min(maxMp(p), (p.mp || 0) + item.mp);
-    }
-    this.emit('toast', `Đã mua ${item.name} từ Hyori!`);
-    return true;
-  }
-  claimGift() {
-    if (!this.nearNpc('gifter', 'Tom')) return false;
-    const p = this.p;
-    if (p.gift) {this.emit('toast', 'Bạn đã nhận quà tân thủ rồi.'); return false;}
-    p.gift = true;
-    p.gold += 50;
-    p.potions += 3;
-    p.mpPotions += 2;
-    this.emit('toast', 'Tom tặng bạn quà tân thủ: 50 vàng, 3 bình máu, 2 bình mana!');
-    return true;
-  }
-  claimDaily(now = Date.now()) {
-    if (!this.nearNpc('daily', 'Sera')) return false;
-    const p = this.p, today = dayKey(now);
-    if (p.daily?.day === today) {this.emit('toast', 'Hôm nay bạn đã nhận thưởng. Hãy quay lại vào ngày mai.'); return false;}
-    const streak = p.daily?.day === today - 1 ? p.daily.streak % 7 + 1 : 1;
-    const gold = 30 + streak * 10 + (streak === 7 ? 100 : 0), potions = streak === 7 ? 3 : 1, mana = streak >= 3 ? (streak === 7 ? 3 : 1) : 0;
-    p.daily = { day: today, streak };
-    p.gold += gold;
-    p.potions += potions;
-    p.mpPotions += mana;
-    this.emit('toast', `Thưởng ngày ${streak}/7: +${gold} vàng, +${potions} bình máu${mana ? `, +${mana} bình mana` : ''}.`);
-    return true;
-  }
+  changeSkin(skin) { return changePlayerSkin(this, skin); }
+  buyGear(id) { return buyGearItem(this, id); }
+  equipGear(id, slot) { return equipGearItem(this, id, slot); }
+  buyItem(id) { return buyShopItem(this, id); }
+  buyProduce(id) { return buyProduceItem(this, id); }
+  claimGift() { return claimStarterGift(this); }
+  claimDaily(now = Date.now()) { return claimDailyReward(this, now); }
   skillPoints() {
     const spent = Object.values(this.p.skillLevels || {}).reduce((s, n) => s + (Number(n) || 0), 0);
     return Math.max(0, (this.p.level - 1) * 2 - spent);
   }
-  upgradeSkill(id) {
-    if (typeof id !== 'string' || !Object.hasOwn(SKILLS, id)) return false;
-    if (this.skillPoints() <= 0) { this.emit('toast', 'Không đủ điểm nâng cấp kỹ năng.'); return false; }
-    this.p.skillLevels = { ...(this.p.skillLevels || {}) };
-    this.p.skillLevels[id] = (this.p.skillLevels[id] || 0) + 1;
-    this.emit('toast', `Đã nâng cấp ${SKILLS[id].name} lên cấp ${this.p.skillLevels[id]} (+12 sát thương)!`);
-    return true;
-  }
-  claimShrineSword() {
-    if (!this.nearNpc('sakura_shrine', 'Đền Anh Đào')) return false;
-    const owned = ownedWeapons(this.p);
-    if (owned.includes('sakuraKatana')) { this.emit('toast', 'Bạn đã nhận Anh Đào Thần Kiếm rồi.'); return false; }
-    this.p.weapons = [...owned, 'sakuraKatana'];
-    this.p.weapon = 'sakuraKatana';
-    this.emit('toast', 'Đã nhận và trang bị Anh Đào Thần Kiếm! Mở khóa kỹ năng 9 — Trảm kích.');
-    return true;
-  }
-  claimDemonSword() {
-    if (!this.nearNpc('demon_queen', 'Kassy')) return false;
-    if (!this.p.kassyDefeated) { this.emit('toast', 'Hãy đánh bại Nữ Quỷ Kassy trước khi nhận vũ khí!'); return false; }
-    const owned = ownedWeapons(this.p);
-    if (owned.includes('infernoBlade')) { this.emit('toast', 'Bạn đã nhận Rìu Hai Đầu Hỏa Ngục rồi.'); return false; }
-    this.p.weapons = [...owned, 'infernoBlade'];
-    this.p.weapon = 'infernoBlade';
-    this.emit('toast', 'Kassy trao tặng Rìu Hai Đầu Hỏa Ngục! Mở khóa 3 skill: phím 0, F & G.');
-    return true;
-  }
-  toggleDemonAlly(follow = !this.p.demonAlly) {
-    const npc = NPCS.find(n => n.id === 'demon_queen');
-    if (Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 85) { this.emit('toast', 'Đến gần Kassy để tương tác.'); return false; }
-    if (!this.p.kassyDefeated) { this.emit('toast', 'Hãy đánh bại Nữ Quỷ Kassy trước khi mời đồng hành!'); return false; }
-    this.p.demonAlly = !!follow;
-    this.demonAlly = this.p.demonAlly ? { x: npc.x, y: npc.y, facing: 1, cooldown: 0 } : null;
-    if (this.p.demonAlly) {
-      this.p.mp = Math.min(maxMp(this.p), Math.max(this.p.mp * 10, maxMp(this.p)));
-      for (const k of Object.keys(this.cool)) if (k !== 'attack') this.cool[k] = 0;
-    } else {
-      this.p.mp = Math.min(maxMp(this.p), this.p.mp);
-    }
-    this.emit('toast', this.p.demonAlly ? 'Kassy đã đồng hành! MP tối đa ×10 và kỹ năng không cần hồi chiêu.' : 'Kassy đã quay về điện Hỏa Ngục.');
-    return true;
-  }
-  buyWeapon(id) {
-    if (typeof id!=='string' || !Object.hasOwn(WEAPONS,id) || WEAPONS[id].price<=0) return false;
-    const npcId = this.nearestNPC()?.id;
-    if (!weaponSoldBy(id, npcId)) {
-      this.emit('toast', id === 'ak' ? 'Đến gặp người buôn vũ khí ở Thành Phố Ánh Dương để mua AK.' : 'Đến gần Thợ rèn để mua vũ khí.');
-      return false;
-    }
-    const owned=ownedWeapons(this.p), weapon=WEAPONS[id];
-    if (owned.includes(id)) {this.emit('toast','Bạn đã sở hữu vũ khí này.');return false;}
-    if (!this.canSpendGold(weapon.price)) {this.emit('toast',`Cần ${weapon.price} vàng để mua ${weapon.name}.`);return false;}
-    this.spendGold(weapon.price);
-    this.p.weapons=[...owned,id];
-    // Buying never changes the current weapon mid-attack.
-    this.emit('toast',`Đã mua ${weapon.name}. Mở túi đồ để trang bị.`);
-    return true;
-  }
-  equipWeapon(id) {
-    if (typeof id!=='string' || !Object.hasOwn(WEAPONS,id) || (id!=='unarmed' && !ownedWeapons(this.p).includes(id))) return false;
-    if (this.cool.attack>0 || this.attackAnim>0) {this.emit('toast','Chờ kết thúc đòn đánh trước khi đổi vũ khí.');return false;}
-    const owned=ownedWeapons(this.p);
-    this.p.weapon=id;
-    this.p.weapons=owned;
-    this.weaponCombo=0;
-    this.emit('toast',`Đang dùng ${WEAPONS[id].name}.`);
-    return true;
-  }
+  upgradeSkill(id) { return upgradePlayerSkill(this, id); }
+  claimShrineSword() { return claimShrineWeapon(this); }
+  claimDemonSword() { return claimDemonWeapon(this); }
+  toggleDemonAlly(follow = !this.p.demonAlly) { return toggleDemon(this, follow); }
+  buyWeapon(id) { return buyWeaponItem(this, id); }
+  equipWeapon(id) { return equipWeaponItem(this, id); }
   clearShot(from, to) {
     const distance=Math.hypot(to.x-from.x,to.y-from.y);
     for(let step=8;step<distance;step+=6) {

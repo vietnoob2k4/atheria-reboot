@@ -1,4 +1,4 @@
-import { cutMapSprite } from '../map-sprite.js';
+import { cutMapSprite } from '../../map-sprite.js';
 
 let sprite;
 let loading;

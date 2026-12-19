@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS, mapAt, eastPassage } from '../dist/src/maps.js';
 import { blocked, NPCS, npcPosition, VILLAGE_BUILDINGS } from '../dist/src/world.js';
-import { HELL_GATE_POS } from '../dist/src/art/hell-art.js';
+import { HELL_GATE_POS } from '../dist/src/art/maps/hell-art.js';
 
 test('hell map is registered west of forest_west and hell gate is west of hero_home', () => {
   const hell = MAPS.find((m) => m.id === 'hell');

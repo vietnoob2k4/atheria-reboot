@@ -1,5 +1,5 @@
 // Main character sprite sheet renderer using assets/tilemap/char/Gemini_Generated_Image_4457d048d00234c5.png
-import { drawWeapon } from './weapon-art.js';
+import { drawWeapon } from '../items/weapon-art.js';
 const HERO_SHEET_SRC = './assets/tilemap/char/main/Gemini_Generated_Image_4457d048d00234c5.png';
 
 const FRAMES = Object.freeze({

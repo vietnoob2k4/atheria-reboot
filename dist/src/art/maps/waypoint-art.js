@@ -1,4 +1,4 @@
-import { cutMapSprite } from '../map-sprite.js';
+import { cutMapSprite } from '../../map-sprite.js';
 
 const SHEET_URL = './assets/tilemap/map/teleport/Gemini_Generated_Image.png';
 let sheetRequested = false;

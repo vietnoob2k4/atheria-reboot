@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { PGlite } from '@electric-sql/pglite';
 import { createGameServer } from '../server.mjs';
-import { dojoFightersAt } from '../dist/src/art/dojo-art.js';
+import { dojoFightersAt } from '../dist/src/art/maps/dojo-art.js';
 import { HOME, HOME_WARDROBE } from '../dist/src/home.js';
 import { WAYPOINTS } from '../dist/src/world.js';
 import { PostgresStore, createStore, credentials, tokenHash } from '../lib/store.mjs';

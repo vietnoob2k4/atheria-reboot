@@ -1,25 +1,25 @@
 import { MAPS, mapAt } from './maps.js';
 import { HOME } from './home.js';
-import { drawGearIcon } from './art/hero-art.js';
+import { drawGearIcon } from './art/chars/hero-art.js';
 import { GEAR, GEAR_SLOTS, WARDROBE_SKINS, gearDefense } from './equipment.js';
 import { inventoryView, drawPortrait, statIcon } from './profile-ui.js';
 import { ATTRIBUTES, attributeBonus } from './attributes.js';
 import { PETS } from './pets.js';
-import { drawPet } from './art/pet-art.js';
+import { drawPet } from './art/enemies/pet-art.js';
 import { WORLD, OGRE_CAMP, NPCS, WAYPOINTS } from './world.js';
 import { controlKey, pressControl, MOVEMENT_KEYS } from './controls.js';
 import { WEAPONS, weaponSoldBy, equippedWeapon, weaponId, ownedWeapons, attackDamage } from './weapons.js';
-import { drawWeapon, loadAkSprite } from './art/weapon-art.js';
-import { drawWeaponDealer, loadWeaponDealer } from './art/weapon-dealer-art.js';
-import { drawMerchant, loadMerchantSprite } from './art/merchant-art.js';
-import { paintHealthPotionIcons } from './art/potion-art.js';
-import { paintEnergyShieldIcon } from './art/shield-art.js';
-import { paintFlurrySlashIcon } from './art/flurry-slash-art.js';
+import { drawWeapon, loadAkSprite } from './art/items/weapon-art.js';
+import { drawWeaponDealer, loadWeaponDealer } from './art/chars/weapon-dealer-art.js';
+import { drawMerchant, loadMerchantSprite } from './art/chars/merchant-art.js';
+import { paintHealthPotionIcons } from './art/items/potion-art.js';
+import { paintEnergyShieldIcon } from './art/items/shield-art.js';
+import { paintFlurrySlashIcon } from './art/items/flurry-slash-art.js';
 import { Network } from './network.js';
 import { Game, readSave, maxHp, maxMp, nextXp, SKILLS, SHOP, PRODUCE_SHOP, dayKey } from './engine.js';
 import { daylight, worldSeconds } from './daylight.js';
 import { Renderer } from './render.js';
-import { wardrobeSkinImage } from './art/wardrobe-art.js';
+import { wardrobeSkinImage } from './art/chars/wardrobe-art.js';
 import { npcPortraitHtml } from './npc-portraits.js';
 const $ = id => document.getElementById(id),
   modal = $('modal'),

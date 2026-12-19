@@ -1,4 +1,4 @@
-import { cutMapSprite } from '../map-sprite.js';
+import { cutMapSprite } from '../../map-sprite.js';
 
 // Cave map, jungle cave entrance, and cave NPC sprite renderers (Elda, Delva, Misery).
 export const CAVE_MAP = Object.freeze({

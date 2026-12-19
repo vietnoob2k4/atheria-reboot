@@ -1,7 +1,7 @@
 // Support character companion logic.
 import { blocked, WORLD } from './world.js';
 import { mapAt } from './maps.js';
-import { HALLOWEEN } from './art/halloween-art.js';
+import { HALLOWEEN } from './art/maps/halloween-art.js';
 
 export const ALLIES = Object.freeze([
   ['samurai', 'samuraiAlly', 'Nữ Kiếm Sĩ'],

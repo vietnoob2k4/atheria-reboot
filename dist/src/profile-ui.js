@@ -1,10 +1,10 @@
-import { drawGearIcon } from './art/hero-art.js';
+import { drawGearIcon } from './art/chars/hero-art.js';
 import { WEAPONS, ownedWeapons, weaponId } from './weapons.js';
 import { GEAR, GEAR_SLOTS, WARDROBE_SKINS } from './equipment.js';
 import { PETS } from './pets.js';
-import { drawWeapon, loadAkSprite } from './art/weapon-art.js';
-import { paintHealthPotionIcons } from './art/potion-art.js';
-import { drawPet } from './art/pet-art.js';
+import { drawWeapon, loadAkSprite } from './art/items/weapon-art.js';
+import { paintHealthPotionIcons } from './art/items/potion-art.js';
+import { drawPet } from './art/enemies/pet-art.js';
 export function statIcon(kind) {
  const paths={health:'M12 21 3 12C-3 4 7-1 12 6c5-7 15-2 9 6Z',attack:'m14 3 7-2-2 7-9 9-3-3Zm-9 9 7 7M3 21l5-5',defense:'M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6Z',mana:'M12 2S4 11 4 16a8 8 0 0 0 16 0c0-5-8-14-8-14Z'};
  return `<svg class="stat-icon ${kind}" viewBox="0 0 24 25" aria-hidden="true"><path d="${paths[kind]}"/></svg>`;

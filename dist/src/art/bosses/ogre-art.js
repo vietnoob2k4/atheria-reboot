@@ -1,4 +1,4 @@
-import { cutMapSprite } from '../map-sprite.js';
+import { cutMapSprite } from '../../map-sprite.js';
 
 const GUARD_SHEET = './assets/tilemap/enemy/orge/Gemini_Generated_Image (17).png';
 const BOSS_SHEET = './assets/tilemap/enemy/orge_boss/Gemini_Generated_Image (3).png';
