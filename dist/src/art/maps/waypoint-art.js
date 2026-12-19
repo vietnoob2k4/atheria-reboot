@@ -19,7 +19,7 @@ function getWaypointSprites() {
   return sprites;
 }
 
-export function drawWaypoint(c, waypoint, unlocked, time) {
+export function drawWaypoint(c, waypoint, unlocked, time, height = 78) {
   const { x, y, name } = waypoint;
   const art = getWaypointSprites();
   c.save();
@@ -31,7 +31,6 @@ export function drawWaypoint(c, waypoint, unlocked, time) {
       c.fill();
     }
     const sprite = unlocked ? art.unlocked : art.locked;
-    const height = 78;
     const width = height * sprite.width / sprite.height;
     c.drawImage(sprite, x - width / 2, y + 9 - height, width, height);
   } else {
@@ -49,7 +48,7 @@ export function drawWaypoint(c, waypoint, unlocked, time) {
   c.strokeStyle = '#142027';
   c.fillStyle = unlocked ? '#b8fbff' : '#d1d7db';
   const label = unlocked ? `✦ ${name}` : `🔒 ${name}`;
-  c.strokeText(label, x, y - 77);
-  c.fillText(label, x, y - 77);
+  c.strokeText(label, x, y - height + 1);
+  c.fillText(label, x, y - height + 1);
   c.restore();
 }

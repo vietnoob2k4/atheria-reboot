@@ -27,9 +27,19 @@ export function buildSnapshot(s, { sessions, capacity, worldStarted }, precomput
     devCheats: g.devCheats,
     players: active
       .filter((p) => p !== s && (p.game.p.scene || 'world') === (g.p.scene || 'world'))
-      .map((p) => ({ ...p.game.p, id: p.accountId || p.publicId, username: p.username || null, shield: p.game.shield })),
+      .map((p) => ({
+        ...p.game.p,
+        id: p.accountId || p.publicId,
+        username: p.username || null,
+        shield: p.game.shield,
+        walking: !!p.game.walking,
+        sprinting: !!p.game.sprinting,
+        attackAnim: p.game.attackAnim || 0,
+        attackAnimDuration: p.game.attackAnimDuration || 0.5
+      })),
     events: s.events.splice(0),
     attackAnim: g.attackAnim,
+    attackAnimDuration: g.attackAnimDuration,
     whirling: g.whirling,
     invulnerable: g.invulnerable,
     shield: g.shield,
@@ -70,6 +80,7 @@ export function buildSnapshot(s, { sessions, capacity, worldStarted }, precomput
       })),
     effects: g.effects,
     walking: g.walking,
+    sprinting: !!g.sprinting,
     dojoFighter: g.p.scene === 'home' && g.p.homeId === 'dojo' ? g.dojoFighter : null,
     account: s.accountId ? { username: s.username } : null,
     room: { mode: s.mode, online: roomActive.length, capacity: s.mode === 'solo' ? 1 : capacity },

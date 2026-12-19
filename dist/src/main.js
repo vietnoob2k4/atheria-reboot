@@ -1,5 +1,5 @@
 import { MAPS, mapAt } from './maps.js';
-import { HOME, MODERN_ROOM, HALL_ROOM, STREET_ROOM, SIDE_WAYPOINTS, isSideView } from './home.js';
+import { HOME, MODERN_ROOM, HALL_ROOM, ROOF_ROOM, STREET_ROOM, PRISON_SIDE_ROOM, COLOSSEUM_SIDE_ROOM, SIDE_WAYPOINTS, isSideView } from './home.js';
 import { drawGearIcon, isHeroSheetReady } from './art/chars/hero-art.js';
 import { GEAR, GEAR_SLOTS, WARDROBE_SKINS, gearDefense } from './equipment.js';
 import { inventoryView, drawPortrait, statIcon } from './profile-ui.js';
@@ -35,12 +35,12 @@ function showScreen(name) {
   document.body.classList.toggle('in-lobby', name === 'lobby');
   $('utility-menu').hidden = true; $('utility-toggle').setAttribute('aria-expanded', 'false');
   $('chat-drawer').hidden = true;
+  if (name === 'status') { panel(profileTab); return; }
   activeScreen = name; heldAttack = false; game.keys.clear(); game.analog = null; game.target = null;
   game.paused = name !== 'world' || modal.open;
   for (const id of ['lobby', 'world', 'status', 'shop']) $(id + '-screen').hidden = id !== name;
   document.querySelectorAll('[data-screen]').forEach(b => b.classList.toggle('selected', b.dataset.screen === name));
   if (name !== 'shop') { $('shop-content').replaceChildren(); activeShopId = null; }
-  if (name === 'status') panel(profileTab);
   if (name !== 'status') $('profile-content').replaceChildren();
   if (network.online) network.tick();
   window.dispatchEvent(new Event('resize'));
@@ -209,6 +209,11 @@ const localAction = game.action.bind(game),
   localSave = game.save.bind(game);
 let nextAutoAttack = 0, heldAttack = false;
 game.action = type => {
+  if (isSideView(game.p)) {
+    if (game.paused || (type === 'attack' && performance.now() < nextAutoAttack)) return;
+    if (type === 'attack') nextAutoAttack = performance.now() + equippedWeapon(game.p).cooldown * 1000;
+    return localAction(type, {});
+  }
   if (type === 'attack' && !game.paused && (game.nearestNPC() || game.nearestWaypoint()) && !game.combatTarget()) return game.interact();
   if (game.paused || (type === 'attack' && performance.now() < nextAutoAttack)) return;
   const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;
@@ -564,14 +569,19 @@ function waypointPanel() {
 function wardrobePanel() {
   const p = game.p;
   const selected = p.equippedGear.skin;
-  const choices = [[null, 'Mặc định'], ...Object.entries(WARDROBE_SKINS)];
-  if (p.gear.includes('ninja_skin')) choices.push(['ninja_skin', GEAR.ninja_skin.name]);
-  open(`<h2>Tủ đồ</h2><div class="wardrobe-grid">${choices.map(([id, name], index) => `
+  const choices = [[null, 'Mặc định'], ...Object.entries(WARDROBE_SKINS), ['ninja_skin', GEAR.ninja_skin.name]];
+  const skinSkill = skinId => Object.values(SKILLS).find(s => s.skin === skinId);
+  open(`<h2>Tủ đồ · Chọn trang phục</h2><p>Mỗi trang phục mở khóa thêm 1 kỹ năng riêng.</p><div class="wardrobe-grid">${choices.map(([id, name], index) => {
+    const sk = id ? skinSkill(id) : null;
+    const skillText = sk ? `${sk.icon} ${sk.name} (${sk.key})` : 'Không có skill riêng';
+    return `
     <button class="wardrobe-choice" data-skin-choice="${index}" aria-pressed="${id === selected}" type="button">
       <canvas width="76" height="94" aria-hidden="true"></canvas>
       <span>${name}</span>
+      <small>${skillText}</small>
       <small>${id === selected ? 'Đang mặc' : 'Mặc trang phục'}</small>
-    </button>`).join('')}</div><p id="wardrobe-status" role="status" hidden></p>`);
+    </button>`;
+  }).join('')}</div><p id="wardrobe-status" role="status" hidden></p>`);
   const status = $('wardrobe-status');
   const buttons = [...content.querySelectorAll('[data-skin-choice]')];
   for (const [index, button] of buttons.entries()) {
@@ -609,9 +619,9 @@ function wardrobePanel() {
 }
 function npcPanel(id) {
   if (id === 'home-wardrobe') { wardrobePanel(); return; }
-  if (id === 'home-entry' || id === 'home-exit' || id === 'modern-entry' || id === 'mainhouse-inside-entry' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
+  if (id === 'home-entry' || id === 'home-exit' || id === 'modern-entry' || id === 'roof-entry' || id === 'mainhouse-inside-entry' || id === 'bar-side-entry' || id === 'prison-side-entry' || id === 'colosseum-side-entry' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
     game.keys.clear(); game.target = null; game.analog = null;
-    if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'modern-entry' ? 'enter-modern' : id === 'mainhouse-inside-entry' ? 'enter-mainhouse-inside' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : id === 'modern-entry' ? 'modern' : id === 'mainhouse-inside-entry' ? 'mainhouse_inside' : 'player'); game.save(storage); }
+    if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'bar-side-entry' ? 'enter-bar-side' : id === 'prison-side-entry' ? 'enter-prison-side' : id === 'colosseum-side-entry' ? 'enter-colosseum-side' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'modern-entry' ? 'enter-modern' : id === 'roof-entry' ? 'enter-roof' : id === 'mainhouse-inside-entry' ? 'enter-mainhouse-inside' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'bar-side-entry' ? 'bar_side' : id === 'prison-side-entry' ? 'prison_side' : id === 'colosseum-side-entry' ? 'colosseum_side' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : id === 'modern-entry' ? 'modern' : id === 'roof-entry' ? 'roof' : id === 'mainhouse-inside-entry' ? 'mainhouse_inside' : 'player'); game.save(storage); }
     sync(); return;
   }
   const dojoNPC = game.nearestNPC();
@@ -723,6 +733,32 @@ function renderNpcPanel(id) {
       else { game.toggleSpearAlly(follow); game.save(storage); }
       npcPanel(id); sync();
     };
+  } else if (id === 'prison-sadi') {
+    open(`<div class="eyebrow">QUẢN NGỤC · SADI</div><h2>Trại giam Hoàng Thành</h2><p>Chào lữ khách, ta là <b>Quản Ngục Sadi</b> phụ trách khu ngục tối của Thành phố Trung Cổ. Mọi phạm nhân nguy hiểm đều bị giam giữ sau những song sắt dưới này — hãy giữ trật tự khi đi qua các tầng xà lim.</p>`);
+  } else if (id === 'colosseum-marl' || id === 'colosseum-mino' || id === 'colosseum-rebecca') {
+    const actor = game.colosseumActors?.find(a => a.id === id);
+    if (!actor) return;
+    const inArena = p.homeId === 'colosseum_side';
+    const bios = {
+      marl: 'Võ sĩ quyền cước nhanh nhẹn luôn tập luyện trên cát Đấu Trường. Có thể đi theo hỗ trợ hoặc đấu tập cận chiến.',
+      mino: 'Chiến binh cầm đại phủ dũng mãnh của Đấu Trường Hoàng Thành. Sức đánh mạnh mẽ khi đồng hành hoặc đấu tập.',
+      rebecca: 'Nữ đấu sĩ kiếm thuật chuẩn xác đang canh giữ sảnh Đấu Trường. Sẵn sàng đồng hành hoặc tỷ thí giao hữu.'
+    };
+    open(`<div class="eyebrow">${actor.title.toUpperCase()} · ${actor.name.toUpperCase()}</div><h2>${actor.active ? 'Đang đồng hành cùng bạn' : 'Chờ chiến tại Đấu Trường'}</h2><p>${bios[actor.fighterId] || ''}</p><div class="auth-actions">${inArena ? '<button class="primary" id="colosseum-spar">⚔ Đấu tập</button>' : ''}<button class="${inArena ? '' : 'primary'}" id="colosseum-follow">${actor.active ? 'Đứng chờ tại đây' : '✦ Đi theo'}</button><button id="colosseum-close">Đóng</button></div>`);
+    if ($('colosseum-spar')) {
+      $('colosseum-spar').onclick = async () => {
+        if (network.managed) await network.send('colosseum-spar', { fighter: actor.fighterId });
+        else game.startColosseumSpar(actor.fighterId);
+        close(); sync();
+      };
+    }
+    $('colosseum-follow').onclick = async () => {
+      const follow = !actor.active;
+      if (network.managed) await network.send('toggle-colosseum-follow', { fighter: actor.fighterId, follow });
+      else game.toggleColosseumFollow(actor.fighterId, follow);
+      close(); sync();
+    };
+    $('colosseum-close').onclick = close;
   } else if (id === 'marl') {
     open(`<div class="eyebrow">VÕ SĨ ĐẤU TRƯỜNG · MARL</div><h2>Khởi động trên cát đấu trường</h2><p>Chạy quanh đấu trường mỗi ngày giúp giữ thể lực! Nếu muốn tỷ thí với đối thủ thực thụ, hãy nói chuyện với Rebecca ở cổng phía đông.</p>`);
   } else if (id === 'village-elara') {
@@ -739,6 +775,22 @@ function renderNpcPanel(id) {
       npcPanel(id); sync();
     };
     $('close-village-elara').onclick = close;
+  } else if (id === 'forrest-boudica') {
+    const b = game.forrestBoudica;
+    const active = !!b?.active;
+    open(`<div class="eyebrow">THỢ SĂN QUÁI · BOUDICA</div><h2>${active ? 'Đang đồng hành cùng bạn' : 'Đồng hành săn sói'}</h2><p>${active ? 'Tôi đang theo sát và hỗ trợ bạn tiêu diệt đàn sói trong rừng. Bạn muốn tôi tiếp tục đi theo hay đứng chờ tại đây?' : 'Khu rừng này đầy sói hoang hung dữ. Bạn có muốn tôi đồng hành, đi theo bảo vệ và chiến đấu cùng bạn không?'}</p><div class="auth-actions"><button class="primary" id="toggle-boudica">${active ? 'Đứng chờ tại đây' : 'Đồng hành cùng tôi'}</button><button id="close-forrest-boudica">Đóng</button></div>`);
+    $('toggle-boudica').onclick = () => {
+      if (game.forrestBoudica) {
+        game.forrestBoudica.active = !active;
+        if (!game.forrestBoudica.active) {
+          game.forrestBoudica.walking = false;
+          game.forrestBoudica.running = false;
+        }
+        game.emit('toast', game.forrestBoudica.active ? 'Boudica đã đồng hành cùng bạn!' : 'Boudica sẽ đứng chờ tại đây.');
+      }
+      close(); sync();
+    };
+    $('close-forrest-boudica').onclick = close;
   } else if (id === 'mainhouse-perona') {
     open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Quay về Thế Giới Thường</h2><p>Horohorohoro! Bạn muốn rời khỏi ngôi nhà ở <b>Aetheria</b> để quay về <b>Thế Giới Thường</b> không?</p><div class="auth-actions"><button class="primary" id="leave-aetheria">Về thế giới thường</button><button id="stay-aetheria">Ở lại Aetheria</button></div>`);
     $('leave-aetheria').onclick = async () => {
@@ -967,16 +1019,22 @@ function renderNpcPanel(id) {
 function panel(type) {
   if (type === 'inventory' || type === 'character') {
     profileTab = type;
-    if (activeScreen !== 'status') { if (modal.open) modal.close(); showScreen('status'); return; }
+    embeddedProfile = false;
   }
-  embeddedProfile = activeScreen === 'status' && ['inventory', 'character'].includes(type);
+  const tabsHtml = `<div class="auth-tabs modal-profile-tabs"><button type="button" id="tab-modal-character" class="${type === 'character' ? 'selected' : ''}">Chỉ số & Nhân vật</button><button type="button" id="tab-modal-inventory" class="${type === 'inventory' ? 'selected' : ''}">Túi đồ</button></div>`;
+  const bindTabs = () => {
+    modal.classList.add('arsenal-modal');
+    if ($('tab-modal-character')) $('tab-modal-character').onclick = () => panel('character');
+    if ($('tab-modal-inventory')) $('tab-modal-inventory').onclick = () => panel('inventory');
+  };
   const p = game.p;
   if (type === 'inventory') {
-    open('<div id="rpg-bag"></div>');
+    open(`${tabsHtml}<div id="rpg-bag"></div>`);
+    bindTabs();
     inventoryView($('rpg-bag'), p, {
       gold: goldLabel(), portrait: canvas => drawPortrait(canvas, renderer, p),
       act: async item => {
-        if (['potion', 'mana'].includes(item.id)) { showScreen('world'); game.action(item.id); sync(); return; }
+        if (['potion', 'mana'].includes(item.id)) { close(); game.action(item.id); sync(); return; }
         const action = item.gear ? 'equip-gear' : item.art ? 'equip-weapon' : item.pet ? 'equip-pet' : 'mount';
         const value = item.art || (item.equipped ? null : item.pet);
         if (item.gear) {
@@ -988,7 +1046,8 @@ function panel(type) {
       }
     });
   } else if (type === 'character') {
-    open(`<div class="eyebrow">HỒ SƠ HIỆP SĨ · CẤP ${p.level}</div><h2 id="profile-name"></h2><div class="character-sheet"><section class="hero-showcase"><div class="hero-halo"></div><canvas id="status-portrait" width="240" height="300" aria-label="Hình nhân vật với vũ khí đang trang bị"></canvas><span class="class-seal">✦ KIẾM SĨ ✦</span><h3>${equippedWeapon(p).name}</h3><p>◈ ${goldLabel()} vàng · ${p.xp} / ${nextXp(p)} EXP</p></section><section><div class="vital-stats">${[['health', 'Sinh lực', `${Math.ceil(p.hp)} / ${maxHp(p)}`], ['attack', 'Tấn công', attackDamage(p)], ['defense', 'Phòng thủ', gearDefense(p) + attributeBonus(p, 'defense')], ['mana', 'Năng lượng', `${Math.floor(p.mp)} / ${maxMp(p)}`]].map(([key, name, value]) => `<div class="vital-card">${statIcon(key)}<div><small>${name}</small><b>${value}</b></div></div>`).join('')}</div><div id="allocation-slot"></div><details class="identity-settings"><summary>Đổi tên hiệp sĩ</summary><label for="rename">Tên hiệp sĩ</label><input id="rename" maxlength="20"><button class="primary" id="rename-button">Lưu tên</button></details></section></div>`);
+    open(`${tabsHtml}<div class="eyebrow">HỒ SƠ NHÂN VẬT · CẤP ${p.level}</div><h2 id="profile-name"></h2><div class="character-sheet"><section class="hero-showcase"><div class="hero-halo"></div><canvas id="status-portrait" width="240" height="300" aria-label="Hình nhân vật với vũ khí đang trang bị"></canvas><span class="class-seal">✦ CẤP ${p.level} ✦</span><h3>${equippedWeapon(p).name}</h3><p>◈ ${goldLabel()} vàng · ${p.xp} / ${nextXp(p)} EXP</p></section><section><div class="vital-stats">${[['health', 'Sinh lực', `${Math.ceil(p.hp)} / ${maxHp(p)}`], ['attack', 'Tấn công', attackDamage(p)], ['defense', 'Phòng thủ', gearDefense(p) + attributeBonus(p, 'defense')], ['mana', 'Năng lượng', `${Math.floor(p.mp)} / ${maxMp(p)}`]].map(([key, name, value]) => `<div class="vital-card">${statIcon(key)}<div><small>${name}</small><b>${value}</b></div></div>`).join('')}</div><div id="allocation-slot"></div><details class="identity-settings"><summary>Đổi tên nhân vật</summary><label for="rename">Tên nhân vật</label><input id="rename" maxlength="20"><button class="primary" id="rename-button">Lưu tên</button></details></section></div>`);
+    bindTabs();
     drawPortrait($('status-portrait'), renderer, p);
     const allocation = document.createElement('div');
     allocation.className = 'attribute-panel';
@@ -1166,7 +1225,7 @@ function sync() {
     renderer.drawHudPortrait($('hero-portrait'), p);
     portraitKey = appearanceKey;
   }
-  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'city_side' ? 'AETHERIA · THÀNH PHỐ TRUNG CỔ' : p.homeId === 'forrest_side' ? 'AETHERIA · KHU RỪNG SÓI' : p.homeId === 'village_side' ? 'AETHERIA · LÀNG ÁNH DƯƠNG' : p.homeId === 'mainhouse_inside' ? 'AETHERIA · TRONG NHÀ' : p.homeId === 'mainhouse' ? 'AETHERIA · NHÀ RỪNG' : p.homeId === 'street' ? 'KHU PHỐ' : p.homeId === 'hall' ? 'HÀNH LANG CĂN HỘ' : p.homeId === 'modern' ? 'CĂN HỘ HIỆN ĐẠI' : p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
+  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'bar_side' ? 'QUÁN BAR' : p.homeId === 'street_bar' ? 'KHU PHỐ ĐÊM · QUÁN BAR' : p.homeId === 'prison_side' ? 'NHÀ TÙ TRUNG CỔ' : p.homeId === 'colosseum_side' ? 'ĐẤU TRƯỜNG TRUNG CỔ' : p.homeId === 'city_east' ? 'AETHERIA · KHU PHỐ ĐÔNG' : p.homeId === 'city_side' ? 'AETHERIA · THÀNH PHỐ TRUNG CỔ' : p.homeId === 'forrest_side' ? 'AETHERIA · KHU RỪNG SÓI' : p.homeId === 'village_side' ? 'AETHERIA · LÀNG ÁNH DƯƠNG' : p.homeId === 'mainhouse_inside' ? 'AETHERIA · TRONG NHÀ' : p.homeId === 'mainhouse' ? 'AETHERIA · NHÀ RỪNG' : p.homeId === 'street' ? 'KHU PHỐ' : p.homeId === 'roof' ? 'TẦNG THƯỢNG CHUNG CƯ' : p.homeId === 'hall' ? 'HÀNH LANG CĂN HỘ' : p.homeId === 'modern' ? 'CĂN HỘ HIỆN ĐẠI' : p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden = p.scene === 'home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;
@@ -1213,10 +1272,16 @@ function sync() {
   primaryAttack.setAttribute('aria-label', interacting ? interaction : 'Tấn công');
   $('interact-hint').style.display = interaction ? 'block' : 'none';
   $('interact-hint').textContent = interaction ? `[E] ${interaction}` : '';
+  $('interact-hint').style.pointerEvents = interaction ? 'auto' : 'none';
+  $('interact-hint').style.cursor = interaction ? 'pointer' : '';
 }
+$('interact-hint').onclick = () => { if (game.nearestNPC() || game.nearestWaypoint()) game.interact(); };
 function homeExitPoint() {
   if (game.p.homeId === 'modern') return MODERN_ROOM.exit;
+  if (game.p.homeId === 'roof') return ROOF_ROOM.exit;
   if (game.p.homeId === 'street') return STREET_ROOM.elevator;
+  if (game.p.homeId === 'prison_side') return PRISON_SIDE_ROOM.exit;
+  if (game.p.homeId === 'colosseum_side') return COLOSSEUM_SIDE_ROOM.exit;
   if (game.p.homeId === 'hall') {
     return Math.abs(game.p.x - HALL_ROOM.elevator.x) <= Math.abs(game.p.x - HALL_ROOM.stairExit.x)
       ? HALL_ROOM.elevator
@@ -1236,7 +1301,9 @@ function navigate(x, y, message) {
   const exit = homeExitPoint();
   const allowedHomeNav = game.p.homeId === 'hall'
     ? [HALL_ROOM.elevator, HALL_ROOM.stairExit, HALL_ROOM.stairLanding, HALL_ROOM.apartmentDoor].some(pt => pt.x === x && pt.y === y)
-    : (x === exit.x && y === exit.y);
+    : game.p.homeId === 'roof'
+      ? [ROOF_ROOM.exit, ROOF_ROOM.stairExit].some(pt => pt.x === x && pt.y === y)
+      : (x === exit.x && y === exit.y);
   if (game.p.scene === 'home' && !allowedHomeNav) { toast('Ra khỏi nhà trước khi đi đến địa điểm khác.'); return; }
   if (activeScreen !== 'world') showScreen('world');
   closeIfOpen();
@@ -1317,6 +1384,7 @@ window.addEventListener('keydown', e => {
   if (k === 'escape') { game.selectTarget(null); sync(); return; }
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   pressControl(game, k);
+  if (e.shiftKey) game.keys.add('shift');
   if (MOVEMENT_KEYS.has(k)) { e.preventDefault(); if (network.online) network.tick(); }
   if (e.repeat) return;
   if (k === ' ') game.action('attack');
@@ -1330,7 +1398,7 @@ window.addEventListener('keydown', e => {
   if (k === 'm') panel('map');
   if (k === 't') waypointPanel();
 });
-window.addEventListener('keyup', e => { const k = controlKey(e); game.keys.delete(k); if (network.online && MOVEMENT_KEYS.has(k)) network.tick(); });
+window.addEventListener('keyup', e => { const k = controlKey(e); game.keys.delete(k); if (!e.shiftKey) game.keys.delete('shift'); if (network.online && MOVEMENT_KEYS.has(k)) network.tick(); });
 window.addEventListener('blur', () => { game.keys.clear(); heldAttack = false; });
 document.addEventListener('visibilitychange', () => {
   game.keys.clear(); heldAttack = false;
@@ -1391,8 +1459,8 @@ function frame(now) {
   last = now;
   try {
     if (!game.paused && equippedWeapon(game.p).auto && (heldAttack || game.keys.has(' ')) && now >= nextAutoAttack) game.action('attack');
-    if (!network.managed) game.update(dt);
-    if (activeScreen === 'world') renderer.render(network.renderState());
+    if (!network.managed || isSideView(game.p)) game.update(dt);
+    if (activeScreen === 'world') renderer.render(isSideView(game.p) ? game : network.renderState());
     ui += dt;
     if (ui > .1) {
       sync();

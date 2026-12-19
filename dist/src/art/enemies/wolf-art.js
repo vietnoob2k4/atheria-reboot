@@ -71,11 +71,14 @@ export function drawWolfEnemy(c, e, t = 0, player = null) {
     return;
   }
 
-  let anim = 'run';
-  let frameIdx = Math.floor((t * 8 + (e.phase || 0))) % FRAMES.run.length;
+  let anim = e.moving === false ? 'idle' : 'run';
+  let frameIdx = Math.floor((t * (anim === 'idle' ? 4 : 8) + (e.phase || 0))) % FRAMES[anim].length;
   if (e.hit > 0) {
     anim = 'hurt';
     frameIdx = Math.floor((1 - Math.min(1, e.hit / 0.25)) * FRAMES.hurt.length) % FRAMES.hurt.length;
+  } else if (e.attackAnim > 0) {
+    anim = 'attack';
+    frameIdx = Math.floor((1 - Math.min(1, e.attackAnim / 0.4)) * FRAMES.attack.length) % FRAMES.attack.length;
   } else if (e.cooldown > 0.7) {
     anim = 'attack';
     frameIdx = Math.floor((1.1 - Math.min(1.1, e.cooldown)) / 0.4 * FRAMES.attack.length) % FRAMES.attack.length;

@@ -29,7 +29,7 @@ export const SKILLS = Object.freeze({
     radius: 110,
     damage: 54,
     color: '#ffc271',
-    duration: 0.65,
+    duration: 1.25,
     selfCast: true
   }),
   energyShield: Object.freeze({
@@ -55,6 +55,46 @@ export const SKILLS = Object.freeze({
     color: '#7ee6ff',
     skin: 'ninja_skin',
     selfCast: true,
-    duration: 0.55
+    duration: 1.15
+  }),
+  lotusDance: Object.freeze({
+    id: 'lotusDance',
+    key: '9',
+    icon: '🌸',
+    name: 'Liên Hoa Vũ',
+    mp: 18,
+    cooldown: 6,
+    radius: 130,
+    damage: 58,
+    color: '#ff9ec8',
+    skin: 'aodai',
+    selfCast: true,
+    duration: 1.25
+  }),
+  ironBulwark: Object.freeze({
+    id: 'ironBulwark',
+    key: '9',
+    icon: '🛡',
+    name: 'Hộ Thể Thép',
+    mp: 22,
+    cooldown: 14,
+    shieldHp: 140,
+    duration: 10,
+    skin: 'fullarmor',
+    selfCast: true
+  }),
+  tacticalStrike: Object.freeze({
+    id: 'tacticalStrike',
+    key: '9',
+    icon: '💥',
+    name: 'Hỏa Lực Quân Đội',
+    mp: 20,
+    cooldown: 5,
+    radius: 140,
+    damage: 66,
+    color: '#ffd166',
+    skin: 'soldier',
+    selfCast: true,
+    duration: 1.15
   })
 });

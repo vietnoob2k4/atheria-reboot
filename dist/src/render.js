@@ -1,16 +1,22 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
-import { HOME, MODERN_ROOM, HALL_ROOM, STREET_ROOM, MAINHOUSE_ROOM, MAINHOUSE_INSIDE_ROOM, VILLAGE_SIDE_ROOM, FORREST_SIDE_ROOM, CITY_SIDE_ROOM, SIDE_PILLARS, HOME_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { HOME, MODERN_ROOM, HALL_ROOM, ROOF_ROOM, STREET_ROOM, STREET_BAR_ROOM, BAR_SIDE_ROOM, MAINHOUSE_ROOM, MAINHOUSE_INSIDE_ROOM, VILLAGE_SIDE_ROOM, FORREST_SIDE_ROOM, CITY_SIDE_ROOM, CITY_EAST_ROOM, PRISON_SIDE_ROOM, COLOSSEUM_SIDE_ROOM, SIDE_PILLARS, HOME_WARDROBE, MODERN_WARDROBE, INSIDE_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { paintRoomFromSheet } from './art/maps/home-art.js';
 import { paintModernRoomFromSheet, drawModernNeighbor, MODERN_NEIGHBOR } from './art/maps/modern-room-art.js';
 import { paintHallFromSheet } from './art/maps/hall-art.js';
+import { paintRoofFromSheet } from './art/maps/roof-art.js';
 import { paintStreetFromSheet, STREET_PERONA, STREET_WEAPON_DEALER } from './art/maps/street-art.js';
+import { paintStreetBarFromSheet } from './art/maps/street-bar-art.js';
+import { paintBarSideFromSheet } from './art/maps/bar-side-art.js';
 import { paintMainhouseFromSheet, MAINHOUSE_PERONA } from './art/maps/mainhouse-art.js';
 import { paintMainhouseInsideFromSheet } from './art/maps/mainhouse-inside-art.js';
-import { paintVillageSideFromSheet, VILLAGE_ELARA, VILLAGE_BLACKSMITH, villageSideGuardsAt } from './art/maps/village-side-art.js';
+import { paintVillageSideFromSheet, VILLAGE_ELARA, villageSideGuardsAt } from './art/maps/village-side-art.js';
 import { paintForrestSideFromSheet } from './art/maps/forrest-side-art.js';
-import { paintCitySideFromSheet } from './art/maps/city-side-art.js';
-import { paintBarFromSheet, drawBarCharacters } from './art/maps/bar-art.js';
+import { paintCitySideFromSheet, CITY_BLACKSMITH, CITY_PRISON_GATE } from './art/maps/city-side-art.js';
+import { paintCityEastFromSheet, CITY_COLOSSEUM_GATE } from './art/maps/city-east-art.js';
+import { paintColosseumSideFromSheet } from './art/maps/colosseum-side-art.js';
+import { paintPrisonSideFromSheet, PRISON_SADI } from './art/maps/prison-side-art.js';
+import { paintBarFromSheet, drawBarCharacters, drawBarSideCharacters, BAR_SIDE_ACTORS } from './art/maps/bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './art/maps/prison-art.js';
 import { paintDojoFromSheet, drawDojoFighter, dojoFightersAt } from './art/maps/dojo-art.js';
 import { drawKnight, drawShield } from './art/chars/hero-art.js';
@@ -755,7 +761,7 @@ export class Renderer {
       }
       const state = appearance.attackAnim > 0 ? 'attack' : time ? 'walk' : 'idle';
       const ranged = ['ranged', 'shotgun'].includes(WEAPONS[weapon]?.style);
-      const costumeDrawn = drawWardrobeSkin(c, x, y, time, facing, appearance.equippedGear?.skin, appearance.attackAnim, ranged);
+      const costumeDrawn = drawWardrobeSkin(c, x, y, time, facing, appearance.equippedGear?.skin, appearance.attackAnim, ranged, appearance.sprinting, appearance.attackAnimDuration);
       if (costumeDrawn || this.drawSheetChar(c, 2, 0, x, y, facing, state, time || 0, 76)) {
         const equipped = appearance.equippedGear || {};
         if (GEAR[equipped.shield]) {
@@ -766,7 +772,8 @@ export class Renderer {
         if (weapon && weapon !== 'unarmed') {
           const kind = WEAPONS[weapon]?.kind;
           const idle = ['sword', 'dagger'].includes(kind) ? 1.65 : kind === 'spear' ? .18 : .35;
-          const angle = ranged ? 0 : appearance.attackAnim > 0 ? idle - Math.min(1, appearance.attackAnim / .25) * 2.5 : idle;
+          const attackMax = appearance.attackAnimDuration || 0.5;
+          const angle = ranged ? 0 : appearance.attackAnim > 0 ? idle - Math.min(1, appearance.attackAnim / attackMax) * 2.5 : idle;
           c.save();
           c.translate(Math.round(x + facing * 12), Math.round(y - 20));
           c.scale(facing, 1);
@@ -1194,7 +1201,7 @@ export class Renderer {
     }
     const c = this.ctx;
     const scene=game.p.scene;
-    const bounds=scene==='home'?(game.p.homeId==='street'?{w:720,h:340}:(game.p.homeId==='mainhouse'||game.p.homeId==='village_side'||game.p.homeId==='forrest_side'||game.p.homeId==='city_side')?{w:720,h:380}:game.p.homeId==='mainhouse_inside'?{w:660,h:360}:game.p.homeId==='modern'||game.p.homeId==='hall'?{w:640,h:330}:{w:HOME.width,h:HOME.height}):scene==='arena'?{w:ARENA.width,h:ARENA.height}:mapAt(game.p);
+    const bounds=scene==='home'?((game.p.homeId==='street'||game.p.homeId==='street_bar')?{w:720,h:340}:(game.p.homeId==='mainhouse'||game.p.homeId==='village_side'||game.p.homeId==='forrest_side'||game.p.homeId==='city_side'||game.p.homeId==='city_east'||game.p.homeId==='prison_side'||game.p.homeId==='colosseum_side'||game.p.homeId==='roof')?{w:720,h:380}:game.p.homeId==='mainhouse_inside'?{w:660,h:360}:(game.p.homeId==='modern'||game.p.homeId==='hall'||game.p.homeId==='bar_side')?{w:640,h:330}:{w:HOME.width,h:HOME.height}):scene==='arena'?{w:ARENA.width,h:ARENA.height}:mapAt(game.p);
     const viewport=mapViewport(bounds,w,h);
     w=viewport.w;h=viewport.h;this.viewW=w;this.viewH=h;this.zoom=viewport.zoom;
     c.setTransform(dpr*this.zoom,0,0,dpr*this.zoom,0,0);
@@ -1464,7 +1471,7 @@ export class Renderer {
         }
         c.save();c.strokeStyle='#d5ead0cc';c.lineWidth=1.5;c.fillStyle='#122b3c55';
         c.beginPath();c.ellipse(p.x,p.y+3,p.mounted?28:23,9,0,0,Math.PI*2);c.fill();c.stroke();c.restore();
-        this.rider(c,{...p,attackAnim:game.attackAnim},'#518ca3',game.walking?game.time:0);
+        this.rider(c,{...p,attackAnim:game.attackAnim,attackAnimDuration:game.attackAnimDuration,whirling:game.whirling,sprinting:game.sprinting},'#518ca3',game.walking?game.time:0);
         drawEnergyShield(c, p.x, p.y - (p.mounted ? 50 : 35), game.shield, p.mounted || p.carMounted ? 138 : 114);
         c.font = 'bold 11px sans-serif';
         c.textAlign = 'center';
@@ -1480,7 +1487,7 @@ export class Renderer {
     for (const other of (game.others || []).filter(o => (o.scene || 'world') === (p.scene || 'world'))) entities.push({
       y: other.y,
       draw: () => {
-        this.rider(c,other,'#c69aab',game.time);
+        this.rider(c,other,'#c69aab',other.walking?game.time:0);
         drawEnergyShield(c, other.x, other.y - (other.mounted ? 50 : 35), other.shield, other.mounted || other.carMounted ? 138 : 114);
         c.font = '9px sans-serif';
         c.textAlign = 'center';
@@ -1678,7 +1685,7 @@ export class Renderer {
     const fighters = [{ ...p, self: true, shield: game.shield }, ...(game.others || []).filter(o => o.scene === 'arena')];
     fighters.sort((a, b) => a.y - b.y);
     for (const f of fighters) {
-      this.person(c, f.x, f.y, f.self ? '#81b5bc' : '#d66b78', f.self ? (game.walking ? game.time : 0) : game.time, f.facing || 1, true, weaponId(f));
+      this.person(c, f.x, f.y, f.self ? '#81b5bc' : '#d66b78', f.self ? (game.walking ? game.time : 0) : (f.walking ? game.time : 0), f.facing || 1, true, weaponId(f), { ...f, attackAnim: f.self ? game.attackAnim : f.attackAnim, sprinting: f.self ? game.sprinting : f.sprinting });
       drawEnergyShield(c, f.x, f.y - 35, f.shield);
       c.textAlign = 'center';
       c.font = 'bold 10px sans-serif';
@@ -1736,21 +1743,37 @@ export class Renderer {
   renderHome(c,game,w,h) {
     const isModern=game.p.homeId==='modern';
     const isHall=game.p.homeId==='hall';
+    const isRoof=game.p.homeId==='roof';
     const isStreet=game.p.homeId==='street';
+    const isStreetBar=game.p.homeId==='street_bar';
+    const isBarSide=game.p.homeId==='bar_side';
     const isMainhouse=game.p.homeId==='mainhouse';
     const isInside=game.p.homeId==='mainhouse_inside';
     const isVillageSide=game.p.homeId==='village_side';
     const isForrestSide=game.p.homeId==='forrest_side';
     const isCitySide=game.p.homeId==='city_side';
-    const isSide=isModern||isHall||isStreet||isMainhouse||isInside||isVillageSide||isForrestSide||isCitySide;
-    const roomW=isCitySide?CITY_SIDE_ROOM.width:isForrestSide?FORREST_SIDE_ROOM.width:isVillageSide?VILLAGE_SIDE_ROOM.width:isInside?MAINHOUSE_INSIDE_ROOM.width:isMainhouse?MAINHOUSE_ROOM.width:isStreet?STREET_ROOM.width:isHall?HALL_ROOM.width:isModern?MODERN_ROOM.width:HOME.width;
-    const roomH=isCitySide?CITY_SIDE_ROOM.height:isForrestSide?FORREST_SIDE_ROOM.height:isVillageSide?VILLAGE_SIDE_ROOM.height:isInside?MAINHOUSE_INSIDE_ROOM.height:isMainhouse?MAINHOUSE_ROOM.height:isStreet?STREET_ROOM.height:isHall?HALL_ROOM.height:isModern?MODERN_ROOM.height:HOME.height;
+    const isCityEast=game.p.homeId==='city_east';
+    const isPrisonSide=game.p.homeId==='prison_side';
+    const isColosseumSide=game.p.homeId==='colosseum_side';
+    const isSide=isModern||isHall||isRoof||isStreet||isStreetBar||isBarSide||isMainhouse||isInside||isVillageSide||isForrestSide||isCitySide||isCityEast||isPrisonSide||isColosseumSide;
+    const roomW=isBarSide?BAR_SIDE_ROOM.width:isStreetBar?STREET_BAR_ROOM.width:isColosseumSide?COLOSSEUM_SIDE_ROOM.width:isPrisonSide?PRISON_SIDE_ROOM.width:isCityEast?CITY_EAST_ROOM.width:isCitySide?CITY_SIDE_ROOM.width:isForrestSide?FORREST_SIDE_ROOM.width:isVillageSide?VILLAGE_SIDE_ROOM.width:isInside?MAINHOUSE_INSIDE_ROOM.width:isMainhouse?MAINHOUSE_ROOM.width:isStreet?STREET_ROOM.width:isRoof?ROOF_ROOM.width:isHall?HALL_ROOM.width:isModern?MODERN_ROOM.width:HOME.width;
+    const roomH=isBarSide?BAR_SIDE_ROOM.height:isStreetBar?STREET_BAR_ROOM.height:isColosseumSide?COLOSSEUM_SIDE_ROOM.height:isPrisonSide?PRISON_SIDE_ROOM.height:isCityEast?CITY_EAST_ROOM.height:isCitySide?CITY_SIDE_ROOM.height:isForrestSide?FORREST_SIDE_ROOM.height:isVillageSide?VILLAGE_SIDE_ROOM.height:isInside?MAINHOUSE_INSIDE_ROOM.height:isMainhouse?MAINHOUSE_ROOM.height:isStreet?STREET_ROOM.height:isRoof?ROOF_ROOM.height:isHall?HALL_ROOM.height:isModern?MODERN_ROOM.height:HOME.height;
     if(!this.homeTerrain || this.homeTerrainId!==(game.p.homeId||'player')) {
       this.homeTerrainId=game.p.homeId||'player';
       this.homeTerrain=document.createElement('canvas');
       this.homeTerrain.width=roomW;this.homeTerrain.height=roomH;
       const hc=this.homeTerrain.getContext('2d');
-      if(isCitySide) {
+      if(isBarSide) {
+        paintBarSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isStreetBar) {
+        paintStreetBarFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isColosseumSide) {
+        paintColosseumSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isPrisonSide) {
+        paintPrisonSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isCityEast) {
+        paintCityEastFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isCitySide) {
         paintCitySideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isForrestSide) {
         paintForrestSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
@@ -1762,6 +1785,8 @@ export class Renderer {
         paintMainhouseFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isStreet) {
         paintStreetFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isRoof) {
+        paintRoofFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isHall) {
         paintHallFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isModern) {
@@ -1783,39 +1808,20 @@ export class Renderer {
     this.cam.x=roomW>w?Math.max(0,Math.min(roomW-w,p.x-w/2)):(roomW-w)/2;
     this.cam.y=roomH>h?Math.max(0,Math.min(roomH-h,p.y-h/2)):(roomH-h)/2;
     c.fillStyle=isSide?'#151c24':'#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
-    if ((p.homeId || 'player') === 'player') {
+    const activeWardrobe = (p.homeId || 'player') === 'player' ? HOME_WARDROBE : p.homeId === 'modern' ? MODERN_WARDROBE : p.homeId === 'mainhouse_inside' ? INSIDE_WARDROBE : null;
+    if (activeWardrobe) {
       c.textAlign = 'center';
       c.font = 'bold 12px sans-serif';
       c.lineWidth = 3;
       c.strokeStyle = '#352820';
       c.fillStyle = '#fff1cf';
-      const label = `${HOME_WARDROBE.name} · E`;
-      c.strokeText(label, HOME_WARDROBE.x, HOME_WARDROBE.y);
-      c.fillText(label, HOME_WARDROBE.x, HOME_WARDROBE.y);
+      const label = `${activeWardrobe.name} · E`;
+      c.strokeText(label, activeWardrobe.x, activeWardrobe.y);
+      c.fillText(label, activeWardrobe.x, activeWardrobe.y);
     }
     const sidePillar = isSide ? SIDE_PILLARS[p.homeId] : null;
     if (sidePillar) {
-      const px = sidePillar.x, py = sidePillar.y;
-      const pulse = 0.72 + Math.sin(game.time * 4) * 0.22;
-      c.save();
-      const glow = c.createRadialGradient(px, py - 34, 4, px, py - 34, 38);
-      glow.addColorStop(0, `rgba(116, 232, 255, ${0.42 * pulse})`);
-      glow.addColorStop(1, 'rgba(116, 232, 255, 0)');
-      c.fillStyle = glow;
-      c.beginPath(); c.arc(px, py - 34, 38, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#3b4a59';
-      c.fillRect(px - 14, py - 8, 28, 10);
-      c.fillStyle = '#4e6375';
-      c.fillRect(px - 10, py - 58, 20, 50);
-      c.fillStyle = '#7ce8ff';
-      c.fillRect(px - 5, py - 50, 10, 34);
-      c.fillStyle = '#e6fbff';
-      c.beginPath(); c.arc(px, py - 64, 7, 0, Math.PI * 2); c.fill();
-      c.textAlign = 'center'; c.font = 'bold 11px sans-serif'; c.lineWidth = 3; c.strokeStyle = '#142532';
-      c.strokeText('Trụ dịch chuyển · E', px, py - 78);
-      c.fillStyle = '#9ef2ff';
-      c.fillText('Trụ dịch chuyển · E', px, py - 78);
-      c.restore();
+      drawWaypoint(c, { ...sidePillar, name: 'Trụ dịch chuyển · E' }, true, game.time, 88);
     }
     if (isHall) drawModernNeighbor(c, game.time);
     if (isStreet) {
@@ -1853,15 +1859,17 @@ export class Renderer {
       c.fillStyle = '#ffe29a';
       c.fillText(VILLAGE_ELARA.name, VILLAGE_ELARA.x, VILLAGE_ELARA.y - 88);
       c.restore();
-      drawBlacksmith(c, VILLAGE_BLACKSMITH, game.time);
+    }
+    if (isCitySide) {
+      drawBlacksmith(c, CITY_BLACKSMITH, game.time);
       c.save();
       c.textAlign = 'center';
       c.font = 'bold 12px sans-serif';
       c.lineWidth = 3;
       c.strokeStyle = '#142532';
-      c.strokeText(VILLAGE_BLACKSMITH.name, VILLAGE_BLACKSMITH.x, VILLAGE_BLACKSMITH.y - 84);
+      c.strokeText(CITY_BLACKSMITH.name, CITY_BLACKSMITH.x, CITY_BLACKSMITH.y - 84);
       c.fillStyle = '#ffb87a';
-      c.fillText(VILLAGE_BLACKSMITH.name, VILLAGE_BLACKSMITH.x, VILLAGE_BLACKSMITH.y - 84);
+      c.fillText(CITY_BLACKSMITH.name, CITY_BLACKSMITH.x, CITY_BLACKSMITH.y - 84);
       c.restore();
     }
     if (isForrestSide) {
@@ -1897,31 +1905,78 @@ export class Renderer {
       c.restore();
     }
     if (p.homeId === 'bar') drawBarCharacters(c, game.time);
+    if (isBarSide) drawBarSideCharacters(c, game.time);
     if (p.homeId === 'prison') drawWardenSadi(c, game.time);
+    if (isPrisonSide) {
+      drawWardenSadi(c, game.time, PRISON_SADI.x, PRISON_SADI.y, 1.12, PRISON_SADI.facing);
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#142532';
+      c.strokeText(PRISON_SADI.name, PRISON_SADI.x, PRISON_SADI.y - 84);
+      c.fillStyle = '#ffb3dc';
+      c.fillText(PRISON_SADI.name, PRISON_SADI.x, PRISON_SADI.y - 84);
+      c.restore();
+    }
+    if (isSide && game.colosseumActors) {
+      const drawArenaActor = (actor) => {
+        const fn = actor.fighterId === 'rebecca' ? drawRebecca : actor.fighterId === 'mino' ? drawMino : drawMarl;
+        c.save();
+        c.translate(actor.x, actor.y);
+        c.scale(1.12, 1.12);
+        fn(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
+        c.restore();
+        c.save();
+        c.textAlign = 'center';
+        c.font = 'bold 12px sans-serif';
+        c.lineWidth = 3;
+        c.strokeStyle = '#142532';
+        const label = actor.spar ? `${actor.name} · Đấu tập` : actor.active ? `${actor.name} · Đồng hành` : actor.name;
+        c.strokeText(label, actor.x, actor.y - 92);
+        c.fillStyle = actor.spar ? '#ff8b78' : actor.color || '#ffe28a';
+        c.fillText(label, actor.x, actor.y - 92);
+        if (actor.spar && actor.maxHp) {
+          const bw = 54;
+          const bx = Math.round(actor.x - bw / 2);
+          const by = Math.round(actor.y - 108);
+          c.fillStyle = '#14191d';
+          c.fillRect(bx - 1, by - 1, bw + 2, 6);
+          c.fillStyle = '#e04f44';
+          c.fillRect(bx, by, Math.max(0, Math.round(bw * (actor.hp / actor.maxHp))), 4);
+        }
+        c.restore();
+      };
+      for (const actor of game.colosseumActors) {
+        if (isColosseumSide && game.colosseumSpar?.fighterId === actor.fighterId) continue;
+        if (isColosseumSide || actor.active) drawArenaActor(actor);
+      }
+      if (isColosseumSide && game.colosseumSpar) drawArenaActor(game.colosseumSpar);
+    }
     const fighters = p.homeId === 'dojo' ? dojoFightersAt(game.time, game.dojoFighter) : [];
     const people = [p, ...fighters].sort((a, b) => a.y - b.y);
     for (const person of people) {
       if (person === p) {
         if (isSide) {
-          const heroScale = isInside ? 1.35 : (isMainhouse || isVillageSide || isForrestSide || isCitySide) ? 1.15 : isStreet ? 1.12 : 2.0;
+          const heroScale = (isInside || isBarSide || isRoof) ? 1.35 : (isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isColosseumSide) ? 1.15 : (isStreet || isStreetBar) ? 1.12 : 2.0;
           c.save();
           c.translate(p.x, p.y);
           c.scale(heroScale, heroScale);
-          this.person(c, 0, 0, '#518ca3', game.walking && game.grounded ? game.time : 0, p.facing, true, weaponId(p), { ...p, attackAnim: game.attackAnim, sprinting: game.sprinting });
+          this.person(c, 0, 0, '#518ca3', game.walking && (game.grounded || game.sprinting) ? game.time : 0, p.facing, true, weaponId(p), { ...p, attackAnim: game.attackAnim, attackAnimDuration: game.attackAnimDuration, whirling: game.whirling, sprinting: game.sprinting });
           drawEnergyShield(c, 0, -35, game.shield);
           c.restore();
         } else {
-          this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),{...p,attackAnim:game.attackAnim,sprinting:game.sprinting});
+          this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),{...p,attackAnim:game.attackAnim,attackAnimDuration:game.attackAnimDuration,whirling:game.whirling,sprinting:game.sprinting});
           drawEnergyShield(c, p.x, p.y - 35, game.shield);
         }
       } else {
         drawDojoFighter(c, person, game.time);
       }
     }
-    const nameY = isInside ? p.y - 108 : (isStreet || isMainhouse || isVillageSide || isForrestSide || isCitySide) ? p.y - 92 : isSide ? p.y - 156 : p.y - 85;
+    const nameY = (isInside || isBarSide || isRoof) ? p.y - 108 : (isStreet || isStreetBar || isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isColosseumSide) ? p.y - 92 : isSide ? p.y - 156 : p.y - 85;
     c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,nameY);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,nameY);
-    if (p.homeId === 'dojo' || isForrestSide) {
-      drawSkillEffects(c, game, this.reducedMotion, (...args) => this.rect(...args));
+    drawSkillEffects(c, game, this.reducedMotion, (...args) => this.rect(...args));
+    if (game.effects.length) {
       c.font = 'bold 14px Georgia';
       for (const effect of game.effects) {
         c.globalAlpha = Math.min(1, effect.life * 2);
@@ -1932,7 +1987,7 @@ export class Renderer {
       c.globalAlpha = 1;
     }
     c.restore();
-    if (isStreet || isMainhouse || isVillageSide || isForrestSide || isCitySide) {
+    if (isRoof || isStreet || isStreetBar || isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isColosseumSide) {
       const sky = daylight(worldSeconds(game));
       if (sky.nightAmount > 0) {
         c.save();
@@ -1959,9 +2014,16 @@ export class Renderer {
             { x: HALL_ROOM.elevator.x, y: HALL_ROOM.elevator.y, col: '#7ce8ff' },
             { x: HALL_ROOM.stairExit.x, y: HALL_ROOM.stairExit.y, col: '#86e2a5' }
           ]
+        : isRoof ? [{ x: ROOF_ROOM.exit.x, y: ROOF_ROOM.exit.y, col: '#86e2a5' }]
         : isStreet ? [{ x: STREET_ROOM.elevator.x, y: STREET_ROOM.elevator.y, col: '#7ce8ff' }]
+        : isStreetBar ? [{ x: STREET_BAR_ROOM.barDoor.x, y: STREET_BAR_ROOM.barDoor.y, col: '#7ce8ff' }]
+        : isBarSide ? [{ x: BAR_SIDE_ROOM.exit.x, y: BAR_SIDE_ROOM.exit.y, col: '#7ce8ff' }]
         : isMainhouse ? [{ x: MAINHOUSE_ROOM.door.x, y: MAINHOUSE_ROOM.door.y, col: '#7ce8ff' }]
         : isInside ? [{ x: MAINHOUSE_INSIDE_ROOM.exit.x, y: MAINHOUSE_INSIDE_ROOM.exit.y, col: '#7ce8ff' }]
+        : isCitySide ? [{ x: CITY_PRISON_GATE.x, y: CITY_PRISON_GATE.y, col: '#ffb3dc' }]
+        : isCityEast ? [{ x: CITY_COLOSSEUM_GATE.x, y: CITY_COLOSSEUM_GATE.y, col: '#ffd27a' }]
+        : isPrisonSide ? [{ x: PRISON_SIDE_ROOM.exit.x, y: PRISON_SIDE_ROOM.exit.y, col: '#7ce8ff' }]
+        : isColosseumSide ? [{ x: COLOSSEUM_SIDE_ROOM.exit.x, y: COLOSSEUM_SIDE_ROOM.exit.y, col: '#7ce8ff' }]
         : [];
 
       for (const pt of portals) {
@@ -1996,15 +2058,40 @@ export class Renderer {
           mini.fillStyle='#ffe29a';
           mini.beginPath(); mini.arc(ex, ey-3, 3, 0, Math.PI*2); mini.fill();
         }
-        const bx=(VILLAGE_BLACKSMITH.x-sx)/srcW*mw, by=dy+VILLAGE_BLACKSMITH.y/roomH*drawH;
-        if (VILLAGE_BLACKSMITH.x >= sx && VILLAGE_BLACKSMITH.x <= sx + srcW) {
-          mini.fillStyle='#ffb87a';
-          mini.beginPath(); mini.arc(bx, by-3, 3, 0, Math.PI*2); mini.fill();
-        }
         for (const vg of villageSideGuardsAt(game.time)) {
           if (vg.x >= sx && vg.x <= sx + srcW) {
             mini.fillStyle='#8fd0ff';
             mini.beginPath(); mini.arc((vg.x-sx)/srcW*mw, dy+vg.y/roomH*drawH-3, 2.5, 0, Math.PI*2); mini.fill();
+          }
+        }
+      }
+      if (isCitySide) {
+        const bx=(CITY_BLACKSMITH.x-sx)/srcW*mw, by=dy+CITY_BLACKSMITH.y/roomH*drawH;
+        if (CITY_BLACKSMITH.x >= sx && CITY_BLACKSMITH.x <= sx + srcW) {
+          mini.fillStyle='#ffb87a';
+          mini.beginPath(); mini.arc(bx, by-3, 3, 0, Math.PI*2); mini.fill();
+        }
+      }
+      if (isPrisonSide) {
+        const wx=(PRISON_SADI.x-sx)/srcW*mw, wy=dy+PRISON_SADI.y/roomH*drawH;
+        if (PRISON_SADI.x >= sx && PRISON_SADI.x <= sx + srcW) {
+          mini.fillStyle='#ffb3dc';
+          mini.beginPath(); mini.arc(wx, wy-3, 3, 0, Math.PI*2); mini.fill();
+        }
+      }
+      if (game.colosseumActors) {
+        for (const actor of game.colosseumActors) {
+          if ((isColosseumSide || actor.active) && actor.x >= sx && actor.x <= sx + srcW) {
+            mini.fillStyle=actor.color || '#ffe28a';
+            mini.beginPath(); mini.arc((actor.x-sx)/srcW*mw, dy+actor.y/roomH*drawH-3, 3, 0, Math.PI*2); mini.fill();
+          }
+        }
+      }
+      if (isBarSide) {
+        for (const actor of BAR_SIDE_ACTORS) {
+          if (actor.x >= sx && actor.x <= sx + srcW) {
+            mini.fillStyle=actor.color;
+            mini.beginPath(); mini.arc((actor.x-sx)/srcW*mw, dy+actor.y/roomH*drawH-3, 3, 0, Math.PI*2); mini.fill();
           }
         }
       }
@@ -2015,26 +2102,7 @@ export class Renderer {
           mini.beginPath(); mini.arc(wx, wy-3, 3, 0, Math.PI*2); mini.fill();
         }
       }
-      if (isForrestSide) {
-      for (const w of game.forrestWolves || []) {
-        if (w.dead) continue;
-        drawWolfEnemy(c, w, game.time, p);
-        c.fillStyle = '#222b26';
-        c.fillRect(w.x - 20, w.y - 54, 40, 5);
-        c.fillStyle = '#e06458';
-        c.fillRect(w.x - 20, w.y - 54, Math.max(0, 40 * (w.hp / w.maxHp)), 5);
-      }
-      if (game.forrestBoudica) {
-        drawBoudica(c, game.forrestBoudica, game.time);
-        c.save();
-        c.textAlign = 'center'; c.font = 'bold 12px sans-serif'; c.lineWidth = 3; c.strokeStyle = '#142532';
-        c.strokeText(game.forrestBoudica.name, game.forrestBoudica.x, game.forrestBoudica.y - 84);
-        c.fillStyle = '#a8f0c6';
-        c.fillText(game.forrestBoudica.name, game.forrestBoudica.x, game.forrestBoudica.y - 84);
-        c.restore();
-      }
-    }
-    if (isStreet || isMainhouse) {
+      if (isStreet || isMainhouse) {
         const peronaNpc = isMainhouse ? MAINHOUSE_PERONA : STREET_PERONA;
         const nx=(peronaNpc.x-sx)/srcW*mw, ny=dy+peronaNpc.y/roomH*drawH;
         if (peronaNpc.x >= sx && peronaNpc.x <= sx + srcW) {

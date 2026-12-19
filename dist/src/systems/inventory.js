@@ -101,7 +101,7 @@ export function changePlayerSkin(game, skin) {
   if (
     skin !== null &&
     !(typeof skin === 'string' && Object.hasOwn(WARDROBE_SKINS, skin)) &&
-    !(skin === 'ninja_skin' && game.p.gear.includes(skin))
+    skin !== 'ninja_skin'
   ) {
     return false;
   }

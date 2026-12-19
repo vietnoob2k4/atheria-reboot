@@ -23,7 +23,7 @@ export function wardrobeSkinImage(id) {
   return sheets.get(id);
 }
 
-export function drawWardrobeSkin(c, x, y, time, facing, id, attackAnim, ranged) {
+export function drawWardrobeSkin(c, x, y, time, facing, id, attackAnim, ranged, sprinting = false, attackDuration = 0.5) {
   const image = wardrobeSkinImage(id);
   if (!image?.naturalWidth) return false;
   let row = 34;
@@ -31,11 +31,11 @@ export function drawWardrobeSkin(c, x, y, time, facing, id, attackAnim, ranged) 
   let feet = 187;
   if (attackAnim > 0) {
     row = ranged ? 873 : 663;
-    const progress = Math.max(0, Math.min(0.999, 1 - attackAnim / 0.25));
+    const progress = Math.max(0, Math.min(0.999, 1 - attackAnim / (attackDuration || 0.5)));
     frame = Math.floor(progress * 6);
   } else if (time) {
     row = 242;
-    frame = Math.floor(time * 10) % 6;
+    frame = Math.floor(time * (sprinting ? 14 : 10)) % 6;
     feet = 190;
   }
   c.save();

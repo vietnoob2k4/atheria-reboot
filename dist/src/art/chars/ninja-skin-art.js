@@ -102,11 +102,14 @@ export function drawNinjaSkin(c, x, y, time = 0, facing = 1, appearance = {}) {
   const nowSec = typeof performance !== 'undefined' ? performance.now() / 1000 : time;
   let frame = FRAMES.idle[Math.floor(nowSec * 2.6) % FRAMES.idle.length];
 
-  if (appearance?.whirling) {
-    frame = FRAMES.tornado[Math.floor(nowSec * 14) % FRAMES.tornado.length];
-  } else if (appearance?.attackAnim > 0) {
-    const progress = Math.max(0, Math.min(0.999, 1 - appearance.attackAnim / 0.35));
-    frame = FRAMES.attack[Math.floor(progress * FRAMES.attack.length)];
+  if (appearance?.attackAnim > 0) {
+    if (appearance?.whirling) {
+      frame = FRAMES.tornado[Math.floor(nowSec * 9) % FRAMES.tornado.length];
+    } else {
+      const attackMax = appearance?.attackAnimDuration || 0.5;
+      const progress = Math.max(0, Math.min(0.999, 1 - appearance.attackAnim / attackMax));
+      frame = FRAMES.attack[Math.floor(progress * FRAMES.attack.length)];
+    }
   } else if (time > 0) {
     frame = FRAMES.run[Math.floor(time * 10) % FRAMES.run.length];
   }

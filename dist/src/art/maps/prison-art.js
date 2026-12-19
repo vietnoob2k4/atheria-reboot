@@ -132,33 +132,39 @@ export function paintPrisonFromSheet(c, width = 800, height = 600, onReady) {
   return true;
 }
 
-export function drawWardenSadi(c, time = 0) {
+export function drawWardenSadi(c, time = 0, x = 400, y = 355, actorScale = 1, facing = 1) {
   const sheet = getSheet('sadi', SADI_SHEET_SRC);
-  const x = 400;
-  const y = 355;
+  const scale = SADI_SCALE * actorScale;
 
   c.save();
   c.fillStyle = 'rgba(18, 14, 22, 0.38)';
   c.beginPath();
-  c.ellipse(x, y + 2, 16, 5, 0, 0, Math.PI * 2);
+  c.ellipse(x, y + 2, 16 * actorScale, 5 * actorScale, 0, 0, Math.PI * 2);
   c.fill();
 
   if (!sheet) {
     c.fillStyle = '#d14b8f';
     c.beginPath();
-    c.arc(x, y - 22, 13, 0, Math.PI * 2);
+    c.arc(x, y - 22 * actorScale, 13 * actorScale, 0, Math.PI * 2);
     c.fill();
   } else {
     const idx = Math.floor(time * 2.5) % SADI_IDLE_FRAMES.length;
     const [sx, sy, sw, sh, ax, ay] = SADI_IDLE_FRAMES[idx];
-    const dw = sw * SADI_SCALE;
-    const dh = sh * SADI_SCALE;
-    c.drawImage(sheet, sx, sy, sw, sh, Math.round(x - ax * SADI_SCALE), Math.round(y - ay * SADI_SCALE + 4), dw, dh);
+    const dw = sw * scale;
+    const dh = sh * scale;
+    c.save();
+    c.translate(Math.round(x), Math.round(y));
+    c.scale(facing < 0 ? -1 : 1, 1);
+    c.drawImage(sheet, sx, sy, sw, sh, -ax * scale, -ay * scale + 4 * actorScale, dw, dh);
+    c.restore();
   }
 
   c.textAlign = 'center';
-  c.font = 'bold 9px sans-serif';
+  c.font = `bold ${actorScale > 1 ? 12 : 9}px sans-serif`;
+  c.lineWidth = 3;
+  c.strokeStyle = '#18101c';
+  c.strokeText('Quản Ngục Sadi', x, y - 76 * actorScale - 4);
   c.fillStyle = '#ffb3dc';
-  c.fillText('Quản Ngục Sadi', x, y - 76);
+  c.fillText('Quản Ngục Sadi', x, y - 76 * actorScale - 4);
   c.restore();
 }

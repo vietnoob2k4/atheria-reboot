@@ -1,4 +1,5 @@
 import { SKILLS, maxHp, maxMp } from '../dist/src/engine.js';
+import { isSideView, homeBlocked } from '../dist/src/home.js';
 import { PublicError } from '../lib/store.mjs';
 import { finishDuel, inviteDuel, respondDuel } from './duel.mjs';
 
@@ -6,9 +7,13 @@ const HOME_ACTIONS = Object.freeze({
   'enter-home': 'player',
   'enter-yuna-home': 'yuna',
   'enter-modern': 'modern',
+  'enter-roof': 'roof',
   'enter-mainhouse-inside': 'mainhouse_inside',
+  'enter-bar-side': 'bar_side',
   'enter-bar': 'bar',
   'enter-prison': 'prison',
+  'enter-prison-side': 'prison_side',
+  'enter-colosseum-side': 'colosseum_side',
   'enter-dojo': 'dojo'
 });
 
@@ -53,13 +58,26 @@ const SIMPLE_GAME_METHODS = Object.freeze({
   'invite-2b': (g) => g.invite2B(),
   'invite-vampirella': (g) => g.inviteVampirella(),
   'spar-yamato': (g) => g.startYamatoSpar(),
-  'spar-rebecca': (g) => g.startRebeccaSpar()
+  'spar-rebecca': (g) => g.startRebeccaSpar(),
+  'colosseum-spar': (g, d) => g.startColosseumSpar(d.fighter),
+  'toggle-colosseum-follow': (g, d) => g.toggleColosseumFollow(d.fighter, d.follow)
 });
 
 export function transactAction({ s, action, data = {}, sessions, devCheatsAllowed }) {
   if (typeof action !== 'string') throw new PublicError(400, 'Kỹ năng không hợp lệ.');
   const g = s.game;
   const p = g.p;
+
+  const sp = data?.sidePos;
+  if (sp && isSideView(g.p) && typeof sp.homeId === 'string' && Number.isFinite(sp.x) && Number.isFinite(sp.y)) {
+    const candidate = { scene: 'home', homeId: sp.homeId };
+    if (isSideView(candidate) && !homeBlocked(sp.x, sp.y, sp.homeId)) {
+      p.scene = 'home';
+      p.homeId = sp.homeId;
+      p.x = sp.x;
+      p.y = sp.y;
+    }
+  }
 
   if (action === 'exit-home') {
     if (!s.duel) g.changeHome(false, 'player');

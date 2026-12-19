@@ -1,4 +1,5 @@
 import {sameMap} from './maps.js';
+import { isSideView } from './home.js';
 import { MOVEMENT_KEYS } from './controls.js';
 /** Authoritative 20 Hz WebSocket transport. PostgreSQL identity stays in an HttpOnly cookie. */
 export class Network {
@@ -19,27 +20,51 @@ export class Network {
     if(['name','chat'].includes(path)) return this.rpc(path,data);
     return this.http(path,data);
   }
-  apply(state) {
+  apply(state, authoritative = false) {
     // Keep an immutable snapshot for presentation interpolation only.
+    const sameSideView = isSideView(this.game.p) && isSideView(state.player);
+    const sameSideRoom = sameSideView && this.game.p.homeId === state.player.homeId;
+    if (!authoritative && sameSideView) {
+      this.game.others = state.players;
+      this.game.devCheats = state.devCheats === true;
+      this.game.worldTime = Number.isFinite(state.worldTime) ? state.worldTime : 0;
+      this.game.snapshotAt = 0;
+      this.sessionChecked = true;
+      this.account = state.account;
+      this.persistence = state.persistence;
+      this.room = state.room;
+      for (const e of state.events) this.game.emit(e.type, e.text);
+      return;
+    }
     this.previous={dojoFighter:this.game.dojoFighter,player:{...this.game.p},enemies:(this.game.enemies || []).map(e=>({...e})),players:(this.game.others || []).map(p=>({...p}))};
     if((this.game.p.scene||'world')!==(state.player.scene||'world') || !sameMap(this.game.p,state.player)) {
       this.previous.player={...state.player};this.game.keys.clear();this.game.analog=null;this.game.target=null;
     }
+    const keepLocalVfx = sameSideRoom && ((this.game.vfx && this.game.vfx.length > 0) || this.game.attackAnim > 0);
+    const prevTime = this.game.time;
+    const prevVfx = this.game.vfx;
+    const prevEffects = this.game.effects;
+    const prevAttackAnim = this.game.attackAnim;
+    const prevAttackDur = this.game.attackAnimDuration;
+    const prevWhirling = this.game.whirling;
     Object.assign(this.game.p,state.player);
-    Object.assign(this.game.cool,state.cool);
+    if (!sameSideRoom) Object.assign(this.game.cool,state.cool);
     if(this.game.combatTargetId!==null && !(state.enemies || []).some(e=>e.id===this.game.combatTargetId && !e.dead && e.hp>0 && Math.hypot(e.x-state.player.x,e.y-state.player.y)<=600)) this.game.combatTargetId=null;
-    this.game.enemies=state.enemies;this.game.time=state.time;this.game.others=state.players;
+    this.game.enemies=state.enemies;this.game.time=keepLocalVfx ? prevTime : state.time;this.game.others=state.players;
     this.game.dojoFighter=state.dojoFighter || null;
-    this.game.attackAnim=state.attackAnim;this.game.whirling=state.whirling;
-    this.game.shield=state.shield || null;
+    this.game.attackAnim=keepLocalVfx ? prevAttackAnim : state.attackAnim;
+    if (keepLocalVfx) this.game.attackAnimDuration = prevAttackDur;
+    else if (Number.isFinite(state.attackAnimDuration)) this.game.attackAnimDuration=state.attackAnimDuration;
+    this.game.whirling=keepLocalVfx ? prevWhirling : state.whirling;
+    if (!sameSideRoom) this.game.shield=state.shield || null;
     this.game.invulnerable=Math.max(0,Number.isFinite(state.invulnerable)?state.invulnerable:0);
-    this.game.effects=state.effects;this.game.vfx=state.vfx || [];this.game.walking=state.walking;
+    this.game.effects=keepLocalVfx ? prevEffects : state.effects;this.game.vfx=keepLocalVfx ? prevVfx : (state.vfx || []);this.game.walking=state.walking;this.game.sprinting=!!state.sprinting;
     this.game.devCheats=state.devCheats===true;
     this.game.sawOrbits=state.sawOrbits || [];
     this.game.petFollowers=state.petFollowers || [];
     this.game.companions=state.companions || [];this.game.guards=state.guards || [];
     this.game.worldTime=Number.isFinite(state.worldTime)?state.worldTime:0;
-    this.game.snapshotAt=performance.now();
+    this.game.snapshotAt=sameSideView ? 0 : performance.now();
     this.sessionChecked=true;
     this.account=state.account;this.persistence=state.persistence;this.room=state.room;
     for(const e of state.events) this.game.emit(e.type,e.text);
@@ -58,7 +83,7 @@ export class Network {
     if(!this.managed) {if(mode==='online')throw Error('Cần kết nối máy chủ để chơi online.');this.room={mode:'solo',online:1,capacity:1};return;}
     const state=await this.http('join',{name:this.game.p.name,mode});
     this.game.keys.clear();this.game.analog=null;this.game.target=null;
-    this.apply(state);this.previous=null;
+    this.apply(state, true);this.previous=null;
     if(!this.online && this.phase!=='connecting') {
       this.status('connecting');
       try { await this.openSocket(); } catch { this.reconnect(); }
@@ -67,7 +92,7 @@ export class Network {
   async join() {
     const previousAccount=this.account;
     const state=await this.http('join',{name:this.game.p.name});
-    this.apply(state);
+    this.apply(state, true);
     if(previousAccount && !state.account) {
       this.status('signed-out');
       this.game.emit('toast','Phiên đăng nhập đã hết hạn. Đăng nhập lại để tải nhân vật DB.');
@@ -96,7 +121,7 @@ export class Network {
           this.lastMessage=performance.now();
           if(data.type==='state') this.apply(data.state);
           else if(data.type==='ack' || data.type==='error') {
-            if(data.state) this.apply(data.state);
+            if(data.state) this.apply(data.state, true);
             const pending=this.pending.get(data.id);
             if(pending) {clearTimeout(pending.timeout);this.pending.delete(data.id);
               if(data.type==='error') pending.reject(Error(data.message));else pending.resolve({ok:true});}
@@ -138,7 +163,7 @@ export class Network {
     this.changingIdentity=true;
     try {
       const state=await this.http(`auth/${mode}`,{username,password});
-      this.disconnect();this.apply(state);this.managed=true;this.status('connecting');
+      this.disconnect();this.apply(state, true);this.managed=true;this.status('connecting');
       try {await this.openSocket();} catch {this.reconnect();}
     } finally {this.changingIdentity=false;}
   }
@@ -164,11 +189,14 @@ export class Network {
   }
   rpc(type,data) {
     if(!this.online || this.socket?.readyState!==WebSocket.OPEN) return Promise.reject(Error('Đang mất kết nối với máy chủ.'));
+    const payload = (type === 'action' && isSideView(this.game.p) && !data?.sidePos)
+      ? { ...data, sidePos: { homeId: this.game.p.homeId, x: Math.round(this.game.p.x), y: Math.round(this.game.p.y) } }
+      : data;
     const id=++this.sequence;
     return new Promise((resolve,reject)=>{
       const timeout=setTimeout(()=>{this.pending.delete(id);reject(Error('Chưa nhận được xác nhận. Kiểm tra trạng thái trước khi thử lại.'));},12000);
       this.pending.set(id,{resolve,reject,timeout});
-      this.socket.send(JSON.stringify({type,...data,id}));
+      this.socket.send(JSON.stringify({type,...payload,id}));
     });
   }
   async send(action,data={}) {

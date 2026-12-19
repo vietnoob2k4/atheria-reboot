@@ -78,6 +78,25 @@ function getHeroSheet() {
   return heroReady ? heroSheet : null;
 }
 
+export function knightAnimState(time = 0, weapon = 'unarmed', appearance = {}) {
+  let anim = 'idle';
+  let frameIdx = Math.floor((typeof performance !== 'undefined' ? performance.now() / 180 : time * 6)) % FRAMES.idle.length;
+
+  if (appearance?.hp !== undefined && appearance.hp <= 0) {
+    anim = 'hurt';
+    frameIdx = FRAMES.hurt.length - 1;
+  } else if (appearance?.attackAnim > 0) {
+    anim = weapon === 'ak' || weapon === 'shotgun' ? 'ranged' : 'attack';
+    const attackMax = appearance?.attackAnimDuration || 0.5;
+    const progress = Math.max(0, Math.min(0.999, 1 - appearance.attackAnim / attackMax));
+    frameIdx = Math.floor(progress * FRAMES[anim].length);
+  } else if (time > 0) {
+    anim = appearance?.sprinting ? 'run' : 'walk';
+    frameIdx = Math.floor(time * (appearance?.sprinting ? 15 : 10)) % FRAMES[anim].length;
+  }
+  return { anim, frameIdx };
+}
+
 export function drawKnight(c, x, y, time = 0, facing = 1, weapon = 'unarmed', color = '#518ca3', appearance = {}) {
   if (!c) return;
   const img = getHeroSheet();
@@ -93,20 +112,7 @@ export function drawKnight(c, x, y, time = 0, facing = 1, weapon = 'unarmed', co
     return;
   }
 
-  let anim = 'idle';
-  let frameIdx = Math.floor((typeof performance !== 'undefined' ? performance.now() / 180 : time * 6)) % FRAMES.idle.length;
-
-  if (appearance?.hp !== undefined && appearance.hp <= 0) {
-    anim = 'hurt';
-    frameIdx = FRAMES.hurt.length - 1;
-  } else if (appearance?.attackAnim > 0) {
-    anim = weapon === 'ak' || weapon === 'shotgun' ? 'ranged' : 'attack';
-    const progress = Math.max(0, Math.min(0.999, 1 - appearance.attackAnim / 0.35));
-    frameIdx = Math.floor(progress * FRAMES[anim].length);
-  } else if (time > 0) {
-    anim = appearance?.sprinting ? 'run' : 'walk';
-    frameIdx = Math.floor(time * (appearance?.sprinting ? 13 : 10)) % FRAMES[anim].length;
-  }
+  const { anim, frameIdx } = knightAnimState(time, weapon, appearance);
 
   const [sx, sy, sw, sh] = FRAMES[anim][frameIdx] || FRAMES.idle[0];
   const targetH = 72;
@@ -119,8 +125,10 @@ export function drawKnight(c, x, y, time = 0, facing = 1, weapon = 'unarmed', co
   c.scale(dir, 1);
   c.drawImage(img, sx, sy, sw, sh, -dw / 2, -dh + 4, dw, dh);
   if (weapon && weapon !== 'unarmed') {
+    const attackMax = appearance?.attackAnimDuration || 0.5;
+    const attackProgress = Math.max(0, Math.min(0.999, 1 - (appearance?.attackAnim || 0) / attackMax));
     const swing = appearance?.attackAnim > 0
-      ? -0.9 + (1 - Math.min(1, appearance.attackAnim / 0.25)) * 1.9
+      ? -0.9 + attackProgress * 1.9
       : Math.sin((time || 0) * 8) * 0.08;
     c.save();
     c.translate(10, -28);
@@ -128,10 +136,9 @@ export function drawKnight(c, x, y, time = 0, facing = 1, weapon = 'unarmed', co
     drawWeapon(c, weapon, 0, 0, 1.1, 1);
     c.restore();
     if (weapon === 'ironSword' && appearance?.attackAnim > 0) {
-      const progress = Math.max(0, Math.min(0.999, 1 - appearance.attackAnim / 0.28));
       c.save();
       c.translate(16, -26);
-      drawIronSwordSlash(c, progress, 1, 0.72);
+      drawIronSwordSlash(c, attackProgress, 1, 0.72);
       c.restore();
     }
   }

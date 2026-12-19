@@ -21,14 +21,6 @@ export const VILLAGE_ELARA = Object.freeze({
   facing: -1
 });
 
-export const VILLAGE_BLACKSMITH = Object.freeze({
-  id: 'blacksmith',
-  name: 'Thợ rèn',
-  x: 460,
-  y: 352,
-  facing: 1
-});
-
 const GUARD_PATROLS = Object.freeze([
   { id: 'vguard-1', name: 'Lính canh', minX: 240, maxX: 540, speed: 52, phase: 0.2 },
   { id: 'vguard-2', name: 'Lính canh', minX: 860, maxX: 1240, speed: 48, phase: 2.1 },

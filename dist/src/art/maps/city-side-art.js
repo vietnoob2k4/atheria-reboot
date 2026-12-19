@@ -12,6 +12,19 @@ export const CITY_SIDE_ROOM = Object.freeze({
   spawn: { x: 85, y: 348 }
 });
 
+export const CITY_BLACKSMITH = Object.freeze({
+  id: 'blacksmith',
+  name: 'Thợ rèn',
+  x: 900,
+  y: CITY_SIDE_ROOM.floorY,
+  facing: -1
+});
+
+export const CITY_PRISON_GATE = Object.freeze({
+  x: 1810,
+  y: CITY_SIDE_ROOM.floorY
+});
+
 // One-way platforms: arch, wooden balconies, battlements, market stall + cobblestone road
 export const CITY_SIDE_PLATFORMS = Object.freeze([
   { x1: 185, x2: 315, y: 224, passThrough: true },   // Stone arch

@@ -1,11 +1,15 @@
 import { HALLOWEEN } from './art/maps/halloween-art.js';
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
-import { HOME, MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, SIDE_WAYPOINTS, SIDE_PILLARS, isSideView, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { HOME, MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, ROOF_ROOM, ROOF_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, STREET_BAR_ROOM, STREET_BAR_PLATFORMS, BAR_SIDE_ROOM, BAR_SIDE_PLATFORMS, PRISON_SIDE_ROOM, PRISON_SIDE_PLATFORMS, COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, CITY_EAST_ROOM, CITY_EAST_PLATFORMS, SIDE_WAYPOINTS, SIDE_PILLARS, isSideView, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { STREET_PERONA, STREET_WEAPON_DEALER } from './art/maps/street-art.js';
 import { MAINHOUSE_PERONA } from './art/maps/mainhouse-art.js';
-import { VILLAGE_ELARA, VILLAGE_BLACKSMITH } from './art/maps/village-side-art.js';
+import { VILLAGE_ELARA } from './art/maps/village-side-art.js';
+import { CITY_BLACKSMITH, CITY_PRISON_GATE } from './art/maps/city-side-art.js';
+import { CITY_COLOSSEUM_GATE } from './art/maps/city-east-art.js';
+import { PRISON_SADI } from './art/maps/prison-side-art.js';
 import { FORREST_BOUDICA_SPAWN, makeForrestWolves } from './art/maps/forrest-side-art.js';
+import { COLOSSEUM_FIGHTERS } from './art/maps/colosseum-side-art.js';
 import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './art/maps/dojo-art.js';
 import { GEAR, WARDROBE_SKINS, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
@@ -39,6 +43,17 @@ export class Game {
     this.enemies = makeEnemies();
     this.forrestWolves = makeForrestWolves();
     this.forrestBoudica = { ...FORREST_BOUDICA_SPAWN, active: false, walking: false, cooldown: 0, attackAnim: 0 };
+    this.colosseumActors = COLOSSEUM_FIGHTERS.map(f => ({
+      ...f,
+      homeX: f.x,
+      homeY: f.y,
+      active: false,
+      walking: false,
+      running: false,
+      cooldown: 0,
+      attackAnim: 0
+    }));
+    this.colosseumSpar = null;
     this.dojoFighter = null;
     this.shield = null;
     this.effects = [];
@@ -64,6 +79,7 @@ export class Game {
     this.worldTime = 0;
     this.orbitSaws=null;
     this.attackAnim = 0;
+    this.attackAnimDuration = 0.5;
     this.invulnerable = 0;
     this.walking = false;
     this.paused = false;
@@ -167,18 +183,52 @@ export class Game {
   action(type, options={}) {
     if (this.paused) return;
     const p = this.p;
-    if (isSideView(p) && type === 'attack') {
-      if (this.cool.attack > 0) return;
+    if (isSideView(p) && (type === 'attack' || SKILLS[type])) {
+      if (type === 'attack') {
+        if (this.cool.attack > 0) return;
+        const w = equippedWeapon(p);
+        this.cool.attack = w.cooldown;
+        this.attackAnim = this.attackAnimDuration = Math.max(0.5, Math.min(0.65, w.cooldown || 0.5));
+        this.vfx.push({ type: 'weapon', weapon: weaponId(p), x: p.x + p.facing * 18, y: p.y - 16, facing: p.facing, tx: p.x + p.facing * Math.max(72, w.range), ty: p.y - 16, radius: Math.max(72, w.range), start: this.time, duration: 0.45 });
+        this.emit('sound', 'attack');
+        if (p.homeId === 'forrest_side') {
+          const reach = Math.max(88, w.range + 28);
+          const wolf = this.forrestWolves
+            .filter(e => !e.dead && Math.abs(e.x - p.x) <= reach && Math.abs(e.y - p.y) <= 72)
+            .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+          if (wolf) this.hitForrestWolf(wolf, attackDamage(p));
+        } else if (p.homeId === 'colosseum_side' && this.colosseumSpar && !this.colosseumSpar.dead) {
+          this.hitColosseumSpar(attackDamage(p), Math.max(88, w.range + 28));
+        }
+        return;
+      }
+      const skill = SKILLS[type];
       const w = equippedWeapon(p);
-      this.cool.attack = w.cooldown;
-      this.attackAnim = 0.28;
+      if (skill.weaponKind && w.kind !== skill.weaponKind) return this.emit('toast', 'Trang bị kiếm để dùng Loạn Trảm.');
+      if (skill.weapon && weaponId(p) !== skill.weapon) return this.emit('toast', `Trang bị ${WEAPONS[skill.weapon].name} để dùng ${skill.name}.`);
+      if (skill.skin && p.equippedGear?.skin !== skill.skin) return this.emit('toast', `Trang bị trang phục phù hợp để dùng ${skill.name}.`);
+      if (this.cool[type] > 0) return;
+      if (!this.devCheats && p.mp < skill.mp) return this.emit('toast', `Cần ${skill.mp} MP để dùng ${skill.name}.`);
+      if (!this.devCheats) p.mp -= skill.mp;
+      this.cool[type] = skill.cooldown;
+      this.emit('sound', 'attack');
+      if (skill.shieldHp) {
+        this.shield = { hp: skill.shieldHp, maxHp: skill.shieldHp, remaining: skill.duration };
+        return;
+      }
+      const skillLv = p.skillLevels?.[type] || 0;
+      const skillDamage = skill.damage + p.level * 4 + skillLv * 12 + w.skillBonus + attributeBonus(p, 'attack');
+      this.attackAnim = this.attackAnimDuration = Math.max(0.85, Math.min(1.3, skill.duration || 1.15));
+      this.whirling = type === 'ninjitsuTornado' || type === 'whirl';
+      this.vfx.push({ type, x: p.x, y: p.y, facing: p.facing, aim: p.facing > 0 ? 0 : Math.PI, radius: skill.radius, start: this.time, duration: skill.duration });
       if (p.homeId === 'forrest_side') {
-        this.vfx.push({ type: 'weapon', weapon: weaponId(p), x: p.x + p.facing * 18, y: p.y - 16, facing: p.facing, tx: p.x + p.facing * 72, ty: p.y - 16, start: this.time, duration: 0.22 });
-        const reach = Math.max(88, w.range + 28);
-        const wolf = this.forrestWolves
-          .filter(e => !e.dead && Math.abs(e.x - p.x) <= reach && Math.abs(e.y - p.y) <= 72)
-          .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-        if (wolf) this.hitForrestWolf(wolf, attackDamage(p));
+        for (const wolf of this.forrestWolves) {
+          if (!wolf.dead && Math.abs(wolf.x - p.x) <= skill.radius && Math.abs(wolf.y - p.y) <= 90) {
+            this.hitForrestWolf(wolf, skillDamage);
+          }
+        }
+      } else if (p.homeId === 'colosseum_side' && this.colosseumSpar && !this.colosseumSpar.dead) {
+        this.hitColosseumSpar(skillDamage, skill.radius);
       }
       return;
     }
@@ -187,7 +237,7 @@ export class Game {
       if (this.cool.attack > 0) return;
       const w = equippedWeapon(p);
       this.cool.attack = w.cooldown;
-      this.attackAnim = 0.25;
+      this.attackAnim = this.attackAnimDuration = Math.max(0.5, Math.min(0.65, w.cooldown || 0.5));
       this.hitDojoFighter(attackDamage(p), w.range + 22);
       return;
     }
@@ -246,7 +296,7 @@ export class Game {
       return;
     }
     if (skill?.weapon && weaponId(p)!==skill.weapon) return this.emit('toast', `Trang bị ${WEAPONS[skill.weapon].name} để dùng ${skill.name}.`);
-    if (skill?.skin && p.equippedGear?.skin !== skill.skin) return this.emit('toast', `Trang bị Trang Phục Ninja để dùng ${skill.name}.`);
+    if (skill?.skin && p.equippedGear?.skin !== skill.skin) return this.emit('toast', `Trang bị trang phục phù hợp để dùng ${skill.name}.`);
     if ((skill?.shieldHp || !p.demonAlly) && this.cool[type] > 0) return;
     if (skill && !this.devCheats && p.mp < skill.mp) return this.emit('toast', `Cần ${skill.mp} MP để dùng ${skill.name}.`);
     if (skill?.shieldHp) {
@@ -297,7 +347,7 @@ export class Game {
       this.cool.attack = weapon.cooldown;
       this.weaponCombo++;
     }
-    this.attackAnim = (type === 'whirl' || type === 'ninjitsuTornado') ? .55 : type === 'flurrySlash' ? .38 : Math.min(.25, weapon.cooldown);
+    this.attackAnim = this.attackAnimDuration = skill ? Math.max(0.85, Math.min(1.3, skill.duration || 1.15)) : Math.max(0.5, Math.min(0.65, weapon.cooldown || 0.5));
     this.whirling = type === 'whirl' || type === 'ninjitsuTornado';
     this.emit('sound', 'attack');
     if (p.scene === 'home' && type === 'flurrySlash') {
@@ -325,7 +375,7 @@ export class Game {
       const target=candidates[0];
       this.vfx.push({type:'weapon',weapon:weaponId(p),x:p.x,y:p.y,facing:p.facing,
         tx:target?target.x:p.x+p.facing*weapon.range,ty:target?target.y:p.y,aim:weapon.style==='shotgun'?aim:undefined,
-        start:this.time,duration:Math.min(.4,weapon.cooldown),radius:weapon.range});
+        start:this.time,duration:Math.max(0.45,Math.min(.65,weapon.cooldown||0.45)),radius:weapon.range});
     }
     let hits = 0;
     for (const e of candidates) {
@@ -399,6 +449,8 @@ export class Game {
       Object.assign(this.p, sideWp.spawn);
       this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
       this.keys.clear(); this.analog = null; this.target = null; this.combatTargetId = null;
+      this.colosseumSpar = null;
+      this.syncColosseumFollowers();
       this.emit('toast', `Đã dịch chuyển tới ${sideWp.name}.`);
       return true;
     }
@@ -569,38 +621,216 @@ export class Game {
   }
   changeHome(enter,homeId='player') {
     const inHallToModern = enter && homeId==='modern' && this.p.scene==='home' && this.p.homeId==='hall';
+    const inHallToRoof = enter && homeId==='roof' && this.p.scene==='home' && this.p.homeId==='hall';
     const inMainhouseToInside = enter && homeId==='mainhouse_inside' && this.p.scene==='home' && this.p.homeId==='mainhouse';
-    if(enter && !inHallToModern && !inMainhouseToInside && (this.p.scene||'world')!=='world') return false;
-    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='prison' ? 'prison-entry' : homeId==='dojo' ? 'dojo-entry' : homeId==='yuna' ? 'yuna-home-entry' : homeId==='modern' ? 'modern-entry' : homeId==='mainhouse_inside' ? 'mainhouse-inside-entry' : 'home-entry') : 'home-exit';
-    if((!inHallToModern && !inMainhouseToInside && (this.p.scene==='home')===enter) || homePortal(this.p)?.id!==expectedPortal) return false;
+    const inStreetToBar = enter && homeId==='bar_side' && this.p.scene==='home' && this.p.homeId==='street_bar';
+    const inCityToPrison = enter && homeId==='prison_side' && this.p.scene==='home' && this.p.homeId==='city_side';
+    const inCityEastToColosseum = enter && homeId==='colosseum_side' && this.p.scene==='home' && this.p.homeId==='city_east';
+    if(enter && !inHallToModern && !inHallToRoof && !inMainhouseToInside && !inStreetToBar && !inCityToPrison && !inCityEastToColosseum && (this.p.scene||'world')!=='world') return false;
+    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='bar_side' ? 'bar-side-entry' : homeId==='prison' ? 'prison-entry' : homeId==='prison_side' ? 'prison-side-entry' : homeId==='colosseum_side' ? 'colosseum-side-entry' : homeId==='dojo' ? 'dojo-entry' : homeId==='yuna' ? 'yuna-home-entry' : homeId==='modern' ? 'modern-entry' : homeId==='roof' ? 'roof-entry' : homeId==='mainhouse_inside' ? 'mainhouse-inside-entry' : 'home-entry') : 'home-exit';
+    if((!inHallToModern && !inHallToRoof && !inMainhouseToInside && !inStreetToBar && !inCityToPrison && !inCityEastToColosseum && (this.p.scene==='home')===enter) || homePortal(this.p)?.id!==expectedPortal) return false;
     if(enter && this.p.mounted) this.toggleMount();
     const prevHome = this.p.homeId;
-    const exitToHall = !enter && (prevHome==='modern' || prevHome==='street');
+    const exitToHall = !enter && (prevHome==='modern' || prevHome==='street' || prevHome==='roof');
     const exitToStreet = !enter && prevHome==='hall' && Math.hypot(this.p.x - HALL_ROOM.elevator.x, this.p.y - HALL_ROOM.elevator.y) <= 72;
     const exitToMainhouse = !enter && prevHome==='mainhouse_inside';
+    const exitToStreetBar = !enter && prevHome==='bar_side';
+    const exitToCitySide = !enter && prevHome==='prison_side';
+    const exitToCityEast = !enter && prevHome==='colosseum_side';
     const destination=prevHome==='bar'?BAR_PORTAL.outside:prevHome==='prison'?PRISON_PORTAL.outside:prevHome==='dojo'?DOJO_PORTAL.outside:prevHome==='yuna'?YUNA_CABIN.outside:prevHome==='hall'?WORLD.spawn:HOME.outside;
     if (exitToStreet) {
       this.p.scene='home';this.p.homeId='street';Object.assign(this.p,STREET_ROOM.spawn);this.p.facing=1;
     } else if (exitToMainhouse) {
       this.p.scene='home';this.p.homeId='mainhouse';Object.assign(this.p,MAINHOUSE_ROOM.door);this.p.facing=1;
+    } else if (exitToStreetBar) {
+      this.p.scene='home';this.p.homeId='street_bar';Object.assign(this.p,STREET_BAR_ROOM.barDoor);this.p.facing=1;
+    } else if (exitToCitySide) {
+      this.p.scene='home';this.p.homeId='city_side';Object.assign(this.p,CITY_PRISON_GATE);this.p.facing=-1;
+    } else if (exitToCityEast) {
+      this.p.scene='home';this.p.homeId='city_east';Object.assign(this.p,CITY_COLOSSEUM_GATE);this.p.facing=-1;
     } else if (exitToHall) {
       this.p.scene='home';this.p.homeId='hall';
-      Object.assign(this.p, prevHome==='street' ? { x: HALL_ROOM.elevator.x, y: HALL_ROOM.floorY } : HALL_ROOM.spawn);
-      this.p.facing=1;
+      Object.assign(this.p, prevHome==='street' ? { x: HALL_ROOM.elevator.x, y: HALL_ROOM.floorY } : prevHome==='roof' ? HALL_ROOM.stairLanding : HALL_ROOM.spawn);
+      this.p.facing = prevHome==='roof' ? -1 : 1;
     } else {
       this.p.scene=enter?'home':'world';this.p.homeId=enter?homeId:null;
-      Object.assign(this.p,enter?(homeId==='modern'?(inHallToModern?MODERN_ROOM.exit:MODERN_ROOM.spawn):homeId==='mainhouse_inside'?MAINHOUSE_INSIDE_ROOM.spawn:HOME.spawn):destination);
-      if (inHallToModern) this.p.facing=1;
+      Object.assign(this.p,enter?(homeId==='modern'?(inHallToModern?MODERN_ROOM.exit:MODERN_ROOM.spawn):homeId==='roof'?ROOF_ROOM.spawn:homeId==='prison_side'?PRISON_SIDE_ROOM.spawn:homeId==='colosseum_side'?COLOSSEUM_SIDE_ROOM.spawn:homeId==='mainhouse_inside'?MAINHOUSE_INSIDE_ROOM.spawn:homeId==='bar_side'?BAR_SIDE_ROOM.spawn:HOME.spawn):destination);
+      if (inHallToModern || inHallToRoof || inCityToPrison || inCityEastToColosseum) this.p.facing=1;
       if (inMainhouseToInside) this.p.facing=-1;
+      if (inStreetToBar) this.p.facing=1;
     }
     this.vy = 0; this.grounded = true; this.flying = false;
     this.dismissVampirellaIfLeftHalloween(true);
     this.dojoFighter = null;
+    this.colosseumSpar = null;
+    this.syncColosseumFollowers();
     this.shield = null;
     this.keys.clear();this.analog=null;this.target=null;this.combatTargetId=null;
     this.orbitSaws=null;this.vfx=[];this.effects=[];this.attackAnim=0;
     for(const ally of [this.companion,this.healer,this.samuraiAlly,this.rebeccaAlly,this.minoAlly,this.saintressAlly,this.yamatoAlly,this.margueriteAlly,this.spearAlly,this.demonAlly,this.rifleAlly,this.petFollower]) if(ally) {ally.x=this.p.x;ally.y=this.p.y;ally.path=[];}
-    this.emit('toast',exitToStreet?'Bạn đã đi thang máy xuống Phố.':exitToMainhouse?'Bạn đã ra ngoài nhà gỗ.':exitToHall?(prevHome==='street'?'Bạn đã đi thang máy lên hành lang.':'Bạn đã ra hành lang căn hộ.'):enter?(homeId==='bar'?'Bạn đã vào Quán Bar.':homeId==='prison'?'Bạn đã vào Nhà Tù.':homeId==='dojo'?'Bạn đã vào Võ Đường.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':homeId==='modern'?'Bạn đã vào căn hộ 1202.':homeId==='mainhouse_inside'?'Bạn đã bước vào bên trong ngôi nhà.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
+    this.emit('toast',exitToStreet?'Bạn đã đi thang máy xuống Phố.':exitToMainhouse?'Bạn đã ra ngoài nhà gỗ.':exitToStreetBar?'Bạn đã ra khỏi Quán Bar.':exitToCitySide?'Bạn đã ra khỏi Nhà Tù Trung Cổ.':exitToCityEast?'Bạn đã ra khỏi Đấu Trường.':exitToHall?(prevHome==='street'?'Bạn đã đi thang máy lên hành lang.':prevHome==='roof'?'Bạn đã xuống cầu thang hành lang.':'Bạn đã ra hành lang căn hộ.'):enter?(homeId==='bar'||homeId==='bar_side'?'Bạn đã vào Quán Bar.':homeId==='prison'||homeId==='prison_side'?'Bạn đã vào Nhà Tù.':homeId==='colosseum_side'?'Bạn đã bước vào bên trong Đấu Trường.':homeId==='dojo'?'Bạn đã vào Võ Đường.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':homeId==='modern'?'Bạn đã vào căn hộ 1202.':homeId==='roof'?'Bạn đã lên mái nhà chung cư.':homeId==='mainhouse_inside'?'Bạn đã bước vào bên trong ngôi nhà.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
+  }
+  syncColosseumFollowers() {
+    if (!this.colosseumActors) return;
+    let idx = 0;
+    for (const actor of this.colosseumActors) {
+      if (actor.active) {
+        actor.x = this.p.x - (this.p.facing || 1) * (54 + idx * 42);
+        actor.y = this.p.y;
+        actor.facing = this.p.facing || 1;
+        idx++;
+      } else if (this.p.scene === 'home' && this.p.homeId === 'colosseum_side') {
+        actor.x = actor.homeX;
+        actor.y = actor.homeY;
+        actor.facing = actor.fighterId === 'rebecca' ? -1 : 1;
+      }
+      actor.walking = false;
+      actor.running = false;
+      actor.attackAnim = 0;
+    }
+  }
+  toggleColosseumFollow(fighterId, follow) {
+    const actor = this.colosseumActors?.find(a => a.fighterId === fighterId);
+    if (!actor) return false;
+    const nearActor = Math.hypot(this.p.x - actor.x, this.p.y - actor.y) <= 120;
+    if (this.p.scene !== 'home' || (!actor.active && this.p.homeId !== 'colosseum_side') || !nearActor) {
+      this.emit('toast', `Hãy đến gần ${actor.name} trước.`);
+      return false;
+    }
+    const next = follow === undefined ? !actor.active : !!follow;
+    if (next && this.colosseumSpar?.fighterId === fighterId) this.colosseumSpar = null;
+    actor.active = next;
+    actor.walking = false;
+    actor.running = false;
+    this.emit('toast', actor.active ? `${actor.name} đã đi theo đồng hành cùng bạn!` : `${actor.name} sẽ đứng chờ tại đây.`);
+    return true;
+  }
+  startColosseumSpar(fighterId) {
+    if (this.p.scene !== 'home' || this.p.homeId !== 'colosseum_side' || this.colosseumSpar) return false;
+    const actor = this.colosseumActors?.find(a => a.fighterId === fighterId);
+    if (!actor || Math.hypot(this.p.x - actor.x, this.p.y - actor.y) > 120) {
+      if (actor) this.emit('toast', `Hãy đến gần ${actor.name} để đấu tập.`);
+      return false;
+    }
+    actor.active = false;
+    actor.walking = false;
+    actor.running = false;
+    this.target = null;
+    this.colosseumSpar = {
+      ...actor,
+      maxHp: actor.hp,
+      hp: actor.hp,
+      cooldown: 0.6,
+      windup: 0,
+      hit: 0,
+      walking: false,
+      running: false,
+      attackAnim: 0,
+      spar: true
+    };
+    this.emit('toast', `⚔ Đấu tập với ${actor.name} bắt đầu!`);
+    return true;
+  }
+  hitColosseumSpar(damage, range) {
+    const fighter = this.colosseumSpar;
+    const p = this.p;
+    if (!fighter || fighter.dead || Math.hypot(fighter.x - p.x, fighter.y - p.y) > range) return;
+    fighter.hp = Math.max(0, fighter.hp - damage);
+    fighter.hit = 0.2;
+    this.effects.push({ x: fighter.x, y: fighter.y - 44, text: `−${damage}`, color: '#ffe4a3', life: 0.7 });
+    if (fighter.hp === 0) {
+      fighter.dead = true;
+      p.gold += fighter.gold;
+      this.gainXp(fighter.xp);
+      this.emit('toast', `🏆 Bạn đã thắng ${fighter.name}! +${fighter.gold} vàng · +${fighter.xp} EXP`);
+      this.colosseumSpar = null;
+    }
+  }
+  updateColosseumSpar(dt) {
+    const p = this.p;
+    const fighter = this.colosseumSpar;
+    if (!fighter) return;
+    fighter.hit = Math.max(0, fighter.hit - dt);
+    fighter.cooldown = Math.max(0, fighter.cooldown - dt);
+    fighter.attackAnim = Math.max(0, (fighter.attackAnim || 0) - dt);
+
+    const dx = p.x - fighter.x;
+    const dist = Math.abs(dx);
+    fighter.walking = false;
+    fighter.running = false;
+
+    if (fighter.windup > 0) {
+      fighter.windup = Math.max(0, fighter.windup - dt);
+      if (fighter.windup > 0) return;
+      fighter.cooldown = 1.45;
+      fighter.attackAnim = 0.42;
+      if (Math.hypot(p.x - fighter.x, p.y - fighter.y) > 74 || this.invulnerable > 0) return;
+      const damage = this.absorbShieldDamage(Math.max(3, fighter.damage - gearDefense(p) - attributeBonus(p, 'defense')));
+      if (damage === 0) return;
+      p.hp = Math.max(0, p.hp - damage);
+      this.effects.push({ x: p.x, y: p.y - 38, text: `−${damage}`, color: '#ff8a7a', life: 0.7 });
+      if (p.hp <= 0) {
+        this.colosseumSpar = null;
+        p.hp = maxHp(p);
+        this.emit('toast', `Bạn đã thất bại trước ${fighter.name} trong Đấu Trường!`);
+      }
+      return;
+    }
+
+    if (dx) fighter.facing = dx > 0 ? 1 : -1;
+    if (dist > 56) {
+      const step = Math.min(dist - 48, 130 * dt);
+      const nx = fighter.x + fighter.facing * step;
+      if (!this.isBlocked(nx, fighter.y)) fighter.x = nx;
+      fighter.walking = true;
+    } else if (fighter.cooldown === 0) {
+      fighter.windup = 0.55;
+    }
+  }
+  updateColosseumActors(dt) {
+    const p = this.p;
+    if (!this.colosseumActors) return;
+    let followIdx = 0;
+    for (const actor of this.colosseumActors) {
+      actor.cooldown = Math.max(0, (actor.cooldown || 0) - dt);
+      actor.attackAnim = Math.max(0, (actor.attackAnim || 0) - dt);
+      if (this.colosseumSpar?.fighterId === actor.fighterId) {
+        actor.walking = false;
+        actor.running = false;
+        continue;
+      }
+      if (!actor.active) {
+        actor.walking = false;
+        actor.running = false;
+        continue;
+      }
+      const targetWolf = p.homeId === 'forrest_side'
+        ? this.forrestWolves.filter(w => !w.dead && Math.abs(w.x - actor.x) <= 185).sort((a, b) => Math.abs(a.x - actor.x) - Math.abs(b.x - actor.x))[0]
+        : null;
+      const goalX = targetWolf ? targetWolf.x - Math.sign(targetWolf.x - actor.x || 1) * 44 : p.x - (p.facing || 1) * (54 + followIdx * 42);
+      const goalY = targetWolf ? targetWolf.y : p.y;
+      followIdx++;
+      const dx = goalX - actor.x;
+      if (Math.abs(dx) > 8) {
+        actor.facing = dx > 0 ? 1 : -1;
+        const fast = Math.abs(dx) > 150;
+        const step = Math.min(Math.abs(dx), (fast ? 235 : 150) * dt);
+        const nx = actor.x + actor.facing * step;
+        if (!this.isBlocked(nx, actor.y)) actor.x = nx;
+        actor.running = fast;
+        actor.walking = !fast;
+      } else {
+        actor.walking = false;
+        actor.running = false;
+      }
+      actor.y += (goalY - actor.y) * Math.min(1, dt * 8);
+      if (targetWolf && Math.abs(targetWolf.x - actor.x) <= 60 && actor.cooldown === 0) {
+        actor.facing = targetWolf.x >= actor.x ? 1 : -1;
+        actor.cooldown = 1.05;
+        actor.attackAnim = 0.4;
+        this.hitForrestWolf(targetWolf, actor.allyDmg || actor.damage || 15);
+      }
+    }
   }
   startDojoSpar(fighterId) {
     const npc = this.nearestNPC();
@@ -678,7 +908,19 @@ export class Game {
     }
   }
   nearestNPC() {
-    const portal=homePortal(this.p);if(portal) return portal;
+    const portal=homePortal(this.p);
+    if (this.p.scene === 'home' && this.p.homeId === 'forrest_side' && this.forrestBoudica) {
+      const bd = Math.hypot(this.p.x - this.forrestBoudica.x, this.p.y - this.forrestBoudica.y);
+      const pd = portal ? Math.hypot(this.p.x - portal.x, this.p.y - portal.y) : Infinity;
+      if (bd <= 78 && bd <= pd) {
+        return {
+          ...this.forrestBoudica,
+          id: 'forrest-boudica',
+          role: this.forrestBoudica.active ? 'Nhấn E để nói chuyện (Đang đồng hành)' : 'Nhấn E để mời đồng hành'
+        };
+      }
+    }
+    if(portal) return portal;
     if (this.p.scene === 'home') {
       if (nearHomeWardrobe(this.p)) return HOME_WARDROBE;
       if (this.p.homeId === 'street') {
@@ -696,8 +938,44 @@ export class Game {
         if (Math.hypot(this.p.x - VILLAGE_ELARA.x, this.p.y - VILLAGE_ELARA.y) <= 84) {
           return { ...VILLAGE_ELARA, id: 'village-elara', role: 'Nhấn E để nói chuyện' };
         }
-        if (Math.hypot(this.p.x - VILLAGE_BLACKSMITH.x, this.p.y - VILLAGE_BLACKSMITH.y) <= 84) {
-          return { ...VILLAGE_BLACKSMITH, id: 'blacksmith', role: 'Nhấn E để rèn & mua vũ khí' };
+      }
+      if (this.p.homeId === 'forrest_side' && this.forrestBoudica && Math.hypot(this.p.x - this.forrestBoudica.x, this.p.y - this.forrestBoudica.y) <= 84) {
+        return {
+          ...this.forrestBoudica,
+          id: 'forrest-boudica',
+          role: this.forrestBoudica.active ? 'Nhấn E để nói chuyện (Đang đồng hành)' : 'Nhấn E để mời đồng hành'
+        };
+      }
+      if (this.p.homeId === 'city_side') {
+        if (Math.hypot(this.p.x - CITY_BLACKSMITH.x, this.p.y - CITY_BLACKSMITH.y) <= 84) {
+          return { ...CITY_BLACKSMITH, role: 'Nhấn E để rèn & mua vũ khí' };
+        }
+      }
+      if (this.p.homeId === 'prison_side') {
+        if (Math.hypot(this.p.x - PRISON_SADI.x, this.p.y - PRISON_SADI.y) <= 84) {
+          return { ...PRISON_SADI, role: 'Nhấn E để nói chuyện' };
+        }
+      }
+      if (this.p.homeId === 'colosseum_side' && !this.colosseumSpar) {
+        const nearest = this.colosseumActors
+          ?.filter(a => Math.hypot(a.x - this.p.x, a.y - this.p.y) <= 84)
+          .sort((a, b) => Math.hypot(a.x - this.p.x, a.y - this.p.y) - Math.hypot(b.x - this.p.x, b.y - this.p.y))[0];
+        if (nearest) {
+          return {
+            ...nearest,
+            role: nearest.active ? 'Nhấn E để đấu tập hoặc cho đứng chờ' : 'Nhấn E để rủ đi theo hoặc đấu tập'
+          };
+        }
+      }
+      if (this.p.homeId !== 'colosseum_side') {
+        const activeFollower = this.colosseumActors
+          ?.filter(a => a.active && Math.hypot(a.x - this.p.x, a.y - this.p.y) <= 78)
+          .sort((a, b) => Math.hypot(a.x - this.p.x, a.y - this.p.y) - Math.hypot(b.x - this.p.x, b.y - this.p.y))[0];
+        if (activeFollower) {
+          return {
+            ...activeFollower,
+            role: 'Nhấn E để nói chuyện (Đang đồng hành)'
+          };
         }
       }
       if (this.p.homeId !== 'dojo' || this.dojoFighter) return null;
@@ -752,6 +1030,7 @@ export class Game {
     if(!this.combatTarget()) this.combatTargetId=null;
     for (const k of Object.keys(this.cool)) this.cool[k] = Math.max(0, this.cool[k] - dt);
     this.attackAnim = Math.max(0, this.attackAnim - dt);
+    if (this.attackAnim === 0) this.whirling = false;
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     if (this.shield) {
       this.shield.remaining -= dt;
@@ -760,13 +1039,14 @@ export class Game {
     if (p.mp < maxMp(p)) p.mp = Math.min(maxMp(p), p.mp + dt * 2.5);
     if (isSideView(p)) {
       this.updateSideView(dt);
+      this.updateColosseumActors(dt);
       if (p.homeId === 'forrest_side') {
         this.updateForrestCombat(dt);
-        for (const f of this.effects) { f.life -= dt; f.y -= dt * 23; }
-        this.effects = this.effects.filter(f => f.life > 0);
-      } else {
-        this.effects = [];
+      } else if (p.homeId === 'colosseum_side' && this.colosseumSpar) {
+        this.updateColosseumSpar(dt);
       }
+      for (const f of this.effects) { f.life -= dt; f.y -= dt * 23; }
+      this.effects = this.effects.filter(f => f.life > 0);
       return;
     }
     let dx = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0),
@@ -784,7 +1064,7 @@ export class Game {
     this.sprinting = this.walking && this.keys.has('shift');
     if (this.walking) {
       const n = Math.hypot(dx, dy),
-        step = moveSpeed(p) * (this.sprinting ? 1.6 : 1) * dt * (this.analog && !this.keys.size && !this.target ? Math.min(1, n) : 1);
+        step = moveSpeed(p) * (this.sprinting ? 2.15 : 1) * dt * (this.analog && !this.keys.size && !this.target ? Math.min(1, n) : 1);
       if (dx) p.facing = dx > 0 ? 1 : -1;
       const x = p.x + dx / n * step,
         y = p.y + dy / n * step;
@@ -875,7 +1155,7 @@ export class Game {
     this.sprinting = !!(dx && this.keys.has('shift'));
     if (dx) {
       p.facing = dx > 0 ? 1 : -1;
-      const speed = moveSpeed(p) * (this.sprinting ? 1.6 : 1) * (this.analog && !this.keys.size && !this.target ? Math.min(1, Math.abs(dx)) : 1);
+      const speed = moveSpeed(p) * (this.sprinting ? 2.15 : 1) * (this.analog && !this.keys.size && !this.target ? Math.min(1, Math.abs(dx)) : 1);
       const nx = p.x + Math.sign(dx) * speed * dt;
       if (p.homeId === 'mainhouse' && dx > 0 && nx >= MAINHOUSE_ROOM.width - 52) {
         p.homeId = 'village_side';
@@ -883,6 +1163,7 @@ export class Game {
         p.facing = 1;
         this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
         this.target = null;
+        this.syncColosseumFollowers();
         this.emit('toast', 'Bạn đã đi sang Làng Ánh Dương.');
         return;
       }
@@ -892,6 +1173,7 @@ export class Game {
         p.facing = -1;
         this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
         this.target = null;
+        this.syncColosseumFollowers();
         this.emit('toast', 'Bạn đã quay lại khu rừng Aetheria.');
         return;
       }
@@ -901,6 +1183,7 @@ export class Game {
         p.facing = 1;
         this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
         this.target = null;
+        this.syncColosseumFollowers();
         this.emit('toast', 'Bạn đã tiến vào Khu Rừng Sói.');
         return;
       }
@@ -910,6 +1193,7 @@ export class Game {
         p.facing = -1;
         this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
         this.target = null;
+        this.syncColosseumFollowers();
         this.emit('toast', 'Bạn đã quay lại Làng Ánh Dương.');
         return;
       }
@@ -919,6 +1203,7 @@ export class Game {
         p.facing = 1;
         this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
         this.target = null;
+        this.syncColosseumFollowers();
         this.emit('toast', 'Bạn đã đặt chân tới Thành Phố Trung Cổ.');
         return;
       }
@@ -928,7 +1213,46 @@ export class Game {
         p.facing = -1;
         this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
         this.target = null;
+        this.syncColosseumFollowers();
         this.emit('toast', 'Bạn đã quay lại Khu Rừng Sói.');
+        return;
+      }
+      if (p.homeId === 'city_side' && dx > 0 && nx >= CITY_SIDE_ROOM.width - 42) {
+        p.homeId = 'city_east';
+        Object.assign(p, CITY_EAST_ROOM.spawn);
+        p.facing = 1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.syncColosseumFollowers();
+        this.emit('toast', 'Bạn đã đi sang Khu Phố Đông · Nhà Thờ & Đấu Trường.');
+        return;
+      }
+      if (p.homeId === 'city_east' && dx < 0 && nx <= 50) {
+        p.homeId = 'city_side';
+        Object.assign(p, { x: CITY_SIDE_ROOM.width - 96, y: CITY_SIDE_ROOM.floorY });
+        p.facing = -1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.syncColosseumFollowers();
+        this.emit('toast', 'Bạn đã quay lại Thành Phố Trung Cổ.');
+        return;
+      }
+      if (p.homeId === 'street' && dx > 0 && nx >= STREET_ROOM.width - 42) {
+        p.homeId = 'street_bar';
+        Object.assign(p, STREET_BAR_ROOM.spawn);
+        p.facing = 1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.emit('toast', 'Bạn đã đi sang Khu Phố Đêm · Quán Bar.');
+        return;
+      }
+      if (p.homeId === 'street_bar' && dx < 0 && nx <= 42) {
+        p.homeId = 'street';
+        Object.assign(p, { x: STREET_ROOM.width - 80, y: STREET_ROOM.sidewalkY });
+        p.facing = -1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.emit('toast', 'Bạn đã quay lại Khu Phố.');
         return;
       }
       if (!this.isBlocked(nx, p.y)) p.x = nx;
@@ -937,8 +1261,18 @@ export class Game {
     const jumpPressed = jumpHeld && !this.jumpWasHeld;
     this.jumpWasHeld = jumpHeld;
 
-    const platforms = p.homeId === 'hall' ? HALL_PLATFORMS : p.homeId === 'street' ? STREET_PLATFORMS : p.homeId === 'mainhouse' ? MAINHOUSE_PLATFORMS : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_PLATFORMS : p.homeId === 'village_side' ? VILLAGE_SIDE_PLATFORMS : p.homeId === 'forrest_side' ? FORREST_SIDE_PLATFORMS : p.homeId === 'city_side' ? CITY_SIDE_PLATFORMS : MODERN_PLATFORMS;
-    const floorY = p.homeId === 'hall' ? HALL_ROOM.floorY : p.homeId === 'street' ? STREET_ROOM.floorY : p.homeId === 'mainhouse' ? MAINHOUSE_ROOM.floorY : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.floorY : p.homeId === 'village_side' ? VILLAGE_SIDE_ROOM.floorY : p.homeId === 'forrest_side' ? FORREST_SIDE_ROOM.floorY : p.homeId === 'city_side' ? CITY_SIDE_ROOM.floorY : MODERN_ROOM.floorY;
+    const platforms = p.homeId === 'hall' ? HALL_PLATFORMS : p.homeId === 'roof' ? ROOF_PLATFORMS : p.homeId === 'prison_side' ? PRISON_SIDE_PLATFORMS : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_PLATFORMS : p.homeId === 'street' ? STREET_PLATFORMS : p.homeId === 'street_bar' ? STREET_BAR_PLATFORMS : p.homeId === 'bar_side' ? BAR_SIDE_PLATFORMS : p.homeId === 'mainhouse' ? MAINHOUSE_PLATFORMS : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_PLATFORMS : p.homeId === 'village_side' ? VILLAGE_SIDE_PLATFORMS : p.homeId === 'forrest_side' ? FORREST_SIDE_PLATFORMS : p.homeId === 'city_east' ? CITY_EAST_PLATFORMS : p.homeId === 'city_side' ? CITY_SIDE_PLATFORMS : MODERN_PLATFORMS;
+    const floorY = p.homeId === 'hall' ? HALL_ROOM.floorY : p.homeId === 'roof' ? ROOF_ROOM.floorY : p.homeId === 'prison_side' ? PRISON_SIDE_ROOM.floorY : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_ROOM.floorY : p.homeId === 'street' ? STREET_ROOM.floorY : p.homeId === 'street_bar' ? STREET_BAR_ROOM.floorY : p.homeId === 'bar_side' ? BAR_SIDE_ROOM.floorY : p.homeId === 'mainhouse' ? MAINHOUSE_ROOM.floorY : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.floorY : p.homeId === 'village_side' ? VILLAGE_SIDE_ROOM.floorY : p.homeId === 'forrest_side' ? FORREST_SIDE_ROOM.floorY : p.homeId === 'city_east' ? CITY_EAST_ROOM.floorY : p.homeId === 'city_side' ? CITY_SIDE_ROOM.floorY : MODERN_ROOM.floorY;
+    // Auto-step up stone stairs on the left side of prison_side when walking left
+    if (p.homeId === 'prison_side' && this.grounded && !downHeld && dx < 0 && p.x >= 220 && p.x <= 380) {
+      const nextStep = platforms
+        .filter(pl => p.x >= pl.x1 && p.x <= pl.x2 && pl.y < p.y && p.y - pl.y <= 34)
+        .sort((a, b) => a.y - b.y)[0];
+      if (nextStep) {
+        p.y = nextStep.y;
+        this.vy = 0;
+      }
+    }
     const platformAt = (x, y) => platforms.find(pl => x >= pl.x1 && x <= pl.x2 && Math.abs(y - pl.y) <= 4);
     if (this.grounded) {
       const standing = platformAt(p.x, p.y);
@@ -961,7 +1295,7 @@ export class Game {
       this.flying = false;
       const prevY = p.y;
       let nextY = prevY + this.vy * dt;
-      const minY = p.homeId === 'street' ? 110 : (p.homeId === 'mainhouse' || p.homeId === 'village_side' || p.homeId === 'forrest_side' || p.homeId === 'city_side') ? 96 : p.homeId === 'mainhouse_inside' ? 124 : 196;
+      const minY = p.homeId === 'roof' ? 60 : p.homeId === 'prison_side' ? 64 : p.homeId === 'colosseum_side' ? 56 : (p.homeId === 'street' || p.homeId === 'street_bar') ? 110 : p.homeId === 'bar_side' ? 140 : (p.homeId === 'mainhouse' || p.homeId === 'village_side' || p.homeId === 'forrest_side' || p.homeId === 'city_side' || p.homeId === 'city_east') ? 96 : p.homeId === 'mainhouse_inside' ? 124 : 196;
       if (nextY < minY) { nextY = minY; if (this.vy < 0) this.vy = 0; }
       if (p.homeId === 'modern' && p.x >= 352 && p.x <= 386 && nextY < 240) { nextY = 240; if (this.vy < 0) this.vy = 0; }
       if (this.vy >= 0) {
@@ -996,6 +1330,8 @@ export class Game {
     this.effects.push({ x: wolf.x, y: wolf.y - 36, text: `−${amount}`, color: '#ffe082', life: 0.7 });
     if (wolf.hp <= 0) {
       wolf.dead = true;
+      wolf.moving = false;
+      wolf.attackAnim = 0;
       wolf.respawn = 10;
       this.p.gold += wolf.gold;
       this.p.kills = (this.p.kills || 0) + 1;
@@ -1006,25 +1342,25 @@ export class Game {
   updateForrestCombat(dt) {
     const p = this.p;
     const b = this.forrestBoudica;
-    if (!b.active && Math.abs(p.x - b.x) <= 95) {
-      b.active = true;
-      this.emit('toast', 'Boudica đã đồng hành cùng bạn trong khu rừng!');
-    }
     if (b.active) {
       b.cooldown = Math.max(0, b.cooldown - dt);
       b.attackAnim = Math.max(0, b.attackAnim - dt);
       const targetWolf = this.forrestWolves
         .filter(w => !w.dead && Math.abs(w.x - b.x) <= 180)
         .sort((a, c) => Math.abs(a.x - b.x) - Math.abs(c.x - b.x))[0];
-      const goalX = targetWolf ? targetWolf.x - Math.sign(targetWolf.x - b.x || 1) * 42 : p.x - p.facing * 56;
-      const goalY = targetWolf ? targetWolf.y : p.y;
+      const goalX = targetWolf ? targetWolf.x - Math.sign(targetWolf.x - b.x || 1) * 42 : p.x - (p.facing || 1) * 56;
+      const goalY = targetWolf ? targetWolf.y : (p.y ?? b.y);
       const dx = goalX - b.x;
       if (Math.abs(dx) > 8) {
         b.facing = dx > 0 ? 1 : -1;
-        b.x += b.facing * Math.min(Math.abs(dx), 145 * dt);
-        b.walking = true;
+        const fast = Math.abs(dx) > 150;
+        const speed = fast ? 235 : 150;
+        b.x += b.facing * Math.min(Math.abs(dx), speed * dt);
+        b.running = fast;
+        b.walking = !fast;
       } else {
         b.walking = false;
+        b.running = false;
       }
       b.y += (goalY - b.y) * Math.min(1, dt * 8);
       if (targetWolf && Math.abs(targetWolf.x - b.x) <= 56 && b.cooldown === 0) {
@@ -1033,6 +1369,9 @@ export class Game {
         b.attackAnim = 0.28;
         this.hitForrestWolf(targetWolf, 14);
       }
+    } else {
+      b.walking = false;
+      b.running = false;
     }
     for (const w of this.forrestWolves) {
       if (w.dead) {
@@ -1042,29 +1381,42 @@ export class Game {
       }
       w.hit = Math.max(0, w.hit - dt);
       w.cooldown = Math.max(0, w.cooldown - dt);
+      w.attackAnim = Math.max(0, (w.attackAnim || 0) - dt);
       const dist = Math.abs(p.x - w.x);
       if (dist <= 240) {
         w.facing = p.x >= w.x ? 1 : -1;
-        if (dist > 38) w.x += w.facing * 92 * dt;
-        else if (Math.abs(p.y - w.y) <= 48 && w.cooldown === 0) {
-          w.cooldown = 1.25;
-          const dmg = this.absorbShieldDamage(Math.max(2, w.attack - gearDefense(p) - attributeBonus(p, 'defense')));
-          if (dmg > 0) {
-            p.hp = Math.max(0, p.hp - dmg);
-            this.effects.push({ x: p.x, y: p.y - 44, text: `−${dmg}`, color: '#ff8a7a', life: 0.7 });
-            if (p.hp <= 0) {
-              p.hp = maxHp(p);
-              p.homeId = 'village_side';
-              Object.assign(p, { x: VILLAGE_SIDE_ROOM.width - 120, y: VILLAGE_SIDE_ROOM.floorY });
-              this.emit('toast', 'Bạn đã bị sói hạ gục và được đưa về Làng Ánh Dương.');
-              return;
+        if (dist > 38) {
+          w.x += w.facing * 92 * dt;
+          w.moving = true;
+        } else {
+          w.moving = false;
+          if (Math.abs(p.y - w.y) <= 56 && w.cooldown === 0) {
+            w.cooldown = 1.25;
+            w.attackAnim = 0.4;
+            const dmg = this.absorbShieldDamage(Math.max(2, w.attack - gearDefense(p) - attributeBonus(p, 'defense')));
+            if (dmg > 0) {
+              p.hp = Math.max(0, p.hp - dmg);
+              this.effects.push({ x: p.x, y: p.y - 44, text: `−${dmg}`, color: '#ff8a7a', life: 0.7 });
+              if (p.hp <= 0) {
+                p.hp = maxHp(p);
+                p.homeId = 'village_side';
+                Object.assign(p, { x: VILLAGE_SIDE_ROOM.width - 120, y: VILLAGE_SIDE_ROOM.floorY });
+                this.emit('toast', 'Bạn đã bị sói hạ gục và được đưa về Làng Ánh Dương.');
+                return;
+              }
             }
           }
         }
       } else {
         const patrolX = w.homeX + Math.sin(this.time * 0.9 + w.phase) * 44;
         const pdx = patrolX - w.x;
-        if (Math.abs(pdx) > 1) { w.facing = pdx > 0 ? 1 : -1; w.x += pdx * Math.min(1, dt * 3); }
+        if (Math.abs(pdx) > 1.5) {
+          w.facing = pdx > 0 ? 1 : -1;
+          w.x += pdx * Math.min(1, dt * 3);
+          w.moving = true;
+        } else {
+          w.moving = false;
+        }
       }
     }
   }

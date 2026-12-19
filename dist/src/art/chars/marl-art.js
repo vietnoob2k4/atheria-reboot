@@ -12,6 +12,14 @@ const FRAMES = Object.freeze({
     [1427, 60, 263, 202, 188, 202],
     [1690, 62, 265, 203, 187, 203],
     [1955, 62, 254, 203, 188, 203]
+  ],
+  attack: [
+    [723, 290, 194, 229, 85, 229],
+    [956, 293, 205, 225, 85, 225],
+    [1190, 288, 241, 230, 102, 230],
+    [1484, 282, 151, 234, 72, 234],
+    [1682, 290, 271, 227, 92, 227],
+    [1994, 291, 174, 228, 84, 228]
   ]
 });
 
@@ -85,9 +93,13 @@ export function drawMarl(c, npc, time = 0) {
   }
 
   const nowSec = typeof performance !== 'undefined' ? performance.now() / 1000 : time;
-  const list = npc.patrol ? FRAMES.run : FRAMES.idle;
-  const idx = Math.floor((time || nowSec) * (npc.patrol ? 9 : 3)) % list.length;
-  const [sx, sy, sw, sh, ax, ay] = list[idx];
+  let [sx, sy, sw, sh, ax, ay] = FRAMES.idle[Math.floor(nowSec * 3) % FRAMES.idle.length];
+  if (npc.attackAnim > 0) {
+    const t = 1 - Math.min(1, npc.attackAnim / 0.4);
+    [sx, sy, sw, sh, ax, ay] = FRAMES.attack[Math.floor(Math.max(0, Math.min(0.999, t)) * FRAMES.attack.length)];
+  } else if (npc.patrol || npc.walking || npc.running) {
+    [sx, sy, sw, sh, ax, ay] = FRAMES.run[Math.floor((time || nowSec) * 9) % FRAMES.run.length];
+  }
   const dw = sw * SCALE;
   const dh = sh * SCALE;
   const dx = -ax * SCALE;

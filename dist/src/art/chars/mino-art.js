@@ -1,11 +1,14 @@
-// Mino (Axe Warrior) sprite renderer using assets/tilemap/char/mino/Gemini_Generated_Image.png
+// Mino (Axe Warrior) sprite renderer
+// Idle uses assets/tilemap/char/mino/Gemini_Generated_Image (17).png; run/attack use Gemini_Generated_Image.png
 const MINO_SHEET_SRC = './assets/tilemap/char/mino/Gemini_Generated_Image.png';
+const MINO_IDLE_SRC = './assets/tilemap/char/mino/Gemini_Generated_Image (17).png';
 
 const FRAMES = Object.freeze({
   idle: [
-    [577, 20, 178, 229, 98, 229],
-    [838, 22, 148, 228, 68, 228],
-    [1021, 19, 209, 231, 115, 231]
+    [560, 20, 164, 227, 92, 227],
+    [725, 20, 166, 227, 91, 227],
+    [890, 20, 166, 227, 95, 227],
+    [1056, 20, 170, 227, 94, 227]
   ],
   run: [
     [1250, 38, 260, 205, 183, 205],
@@ -25,7 +28,9 @@ const FRAMES = Object.freeze({
 const MINO_SCALE = 78 / 231;
 
 let minoCanvas = null;
+let minoIdleCanvas = null;
 let minoLoading = false;
+let minoIdleLoading = false;
 
 function stripWhiteBackdrop(img) {
   const cv = document.createElement('canvas');
@@ -59,22 +64,32 @@ function stripWhiteBackdrop(img) {
   return cv;
 }
 
-function getMinoSheet() {
-  if (typeof Image === 'undefined' || typeof document === 'undefined') return null;
+function loadStripped(src, onDone) {
+  const img = new Image();
+  img.onload = () => {
+    let out = img;
+    try { out = stripWhiteBackdrop(img); } catch {}
+    onDone(out);
+  };
+  img.src = src;
+}
+
+function getMinoSheets() {
+  if (typeof Image === 'undefined' || typeof document === 'undefined') return { main: null, idle: null };
   if (!minoLoading) {
     minoLoading = true;
-    const img = new Image();
-    img.onload = () => {
-      try { minoCanvas = stripWhiteBackdrop(img); } catch { minoCanvas = img; }
-    };
-    img.src = MINO_SHEET_SRC;
+    loadStripped(MINO_SHEET_SRC, cv => { minoCanvas = cv; });
   }
-  return minoCanvas;
+  if (!minoIdleLoading) {
+    minoIdleLoading = true;
+    loadStripped(MINO_IDLE_SRC, cv => { minoIdleCanvas = cv; });
+  }
+  return { main: minoCanvas, idle: minoIdleCanvas };
 }
 
 export function drawMino(c, entity, time = 0) {
   if (!c || !entity) return;
-  const sheet = getMinoSheet();
+  const { main, idle } = getMinoSheets();
   const dir = (entity.facing ?? 1) < 0 ? -1 : 1;
 
   c.save();
@@ -82,6 +97,10 @@ export function drawMino(c, entity, time = 0) {
   c.beginPath();
   c.ellipse(entity.x, entity.y + 2, 16, 6, 0, 0, Math.PI * 2);
   c.fill();
+
+  const isAttacking = entity.attackAnim > 0;
+  const isMoving = !!(entity.walking || entity.running);
+  const sheet = (isAttacking || isMoving) ? main : idle;
 
   if (!sheet) {
     c.fillStyle = '#c47b4a';
@@ -93,12 +112,12 @@ export function drawMino(c, entity, time = 0) {
   }
 
   const nowSec = typeof performance !== 'undefined' ? performance.now() / 1000 : time;
-  let frame = FRAMES.idle[Math.floor(nowSec * 2.8) % FRAMES.idle.length];
+  let frame = FRAMES.idle[Math.floor(nowSec * 3) % FRAMES.idle.length];
 
-  if (entity.attackAnim > 0) {
+  if (isAttacking) {
     const t = 1 - Math.min(1, entity.attackAnim / 0.42);
     frame = FRAMES.attack[Math.floor(Math.max(0, Math.min(0.999, t)) * FRAMES.attack.length)];
-  } else if (entity.walking || entity.running) {
+  } else if (isMoving) {
     frame = FRAMES.run[Math.floor((time || nowSec) * 9) % FRAMES.run.length];
   }
 

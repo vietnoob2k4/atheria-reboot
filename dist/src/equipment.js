@@ -31,8 +31,7 @@ export function normalizeGear(p) {
     armor: null, helmet: null, cape: null, boots: null, shield: null, skin: null,
     ...(p?.equippedGear && typeof p.equippedGear === 'object' ? p.equippedGear : {})
   };
-  if (!Object.hasOwn(WARDROBE_SKINS, equippedGear.skin) &&
-      !(equippedGear.skin === 'ninja_skin' && gear.includes('ninja_skin'))) {
+  if (!Object.hasOwn(WARDROBE_SKINS, equippedGear.skin) && equippedGear.skin !== 'ninja_skin') {
     equippedGear.skin = null;
   }
   return { gear, equippedGear };

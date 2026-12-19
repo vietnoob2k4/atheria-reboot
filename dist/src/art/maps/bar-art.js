@@ -151,45 +151,60 @@ export function paintBarFromSheet(c, width = 800, height = 600, onReady) {
   return true;
 }
 
-function drawBarActor(c, key, src, name, x, y, facing, walking, time) {
+function drawBarActor(c, key, src, name, x, y, facing, walking, time, actorScale = 1) {
   const sheet = getSheet(key, src);
   const spec = CHAR_FRAMES[key];
+  const scale = spec.scale * actorScale;
 
   c.save();
   c.fillStyle = 'rgba(18, 14, 22, 0.38)';
   c.beginPath();
-  c.ellipse(x, y + 2, 15, 5, 0, 0, Math.PI * 2);
+  c.ellipse(x, y + 2, 15 * actorScale, 5 * actorScale, 0, 0, Math.PI * 2);
   c.fill();
 
   if (!sheet) {
     c.fillStyle = key === 'c18' ? '#f5d26b' : '#4ec9c0';
     c.beginPath();
-    c.arc(x, y - 22, 13, 0, Math.PI * 2);
+    c.arc(x, y - 22 * actorScale, 13 * actorScale, 0, Math.PI * 2);
     c.fill();
   } else {
     const frames = walking ? spec.walk : spec.idle;
     const idx = Math.floor(time * (walking ? 7 : 2.5)) % frames.length;
     const [sx, sy, sw, sh, ax, ay] = frames[idx];
-    const dw = sw * spec.scale;
-    const dh = sh * spec.scale;
+    const dw = sw * scale;
+    const dh = sh * scale;
     c.save();
     c.translate(Math.round(x), Math.round(y));
     c.scale(facing < 0 ? -1 : 1, 1);
-    c.drawImage(sheet, sx, sy, sw, sh, -ax * spec.scale, -ay * spec.scale + 4, dw, dh);
+    c.drawImage(sheet, sx, sy, sw, sh, -ax * scale, -ay * scale + 4 * actorScale, dw, dh);
     c.restore();
   }
 
   c.textAlign = 'center';
-  c.font = 'bold 9px sans-serif';
+  c.font = `bold ${actorScale > 1 ? 12 : 9}px sans-serif`;
+  c.lineWidth = 3;
+  c.strokeStyle = '#14101c';
+  c.strokeText(name, x, y - 72 * actorScale - 4);
   c.fillStyle = '#ffe7b3';
-  c.fillText(name, x, y - 72);
+  c.fillText(name, x, y - 72 * actorScale - 4);
   c.restore();
 }
 
+export const BAR_SIDE_ACTORS = Object.freeze([
+  { key: 'c18', src: C18_SHEET_SRC, name: 'Android 18', x: 460, y: 342, facing: 1, color: '#f5d26b' },
+  { key: 'bulma', src: BULMA_SHEET_SRC, name: 'Bulma', x: 1140, y: 342, facing: -1, color: '#4ec9c0' }
+]);
+
 export function drawBarCharacters(c, time = 0) {
-  // Android 18 stands in front of the bar counter
+  // Android 18 stands idle in front of the bar counter
   drawBarActor(c, 'c18', C18_SHEET_SRC, 'Android 18', 330, 285, 1, false, time);
 
-  // Bulma stands near the lounge & stage
+  // Bulma stands idle near the lounge & stage
   drawBarActor(c, 'bulma', BULMA_SHEET_SRC, 'Bulma', 520, 355, -1, false, time);
+}
+
+export function drawBarSideCharacters(c, time = 0) {
+  for (const actor of BAR_SIDE_ACTORS) {
+    drawBarActor(c, actor.key, actor.src, actor.name, actor.x, actor.y, actor.facing, false, time, 1.35);
+  }
 }

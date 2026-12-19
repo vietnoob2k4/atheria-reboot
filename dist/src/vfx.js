@@ -1,6 +1,7 @@
 import { WEAPONS } from './weapons.js';
 import { drawCrossedHammerSickle, drawIronSwordSlash } from './art/items/weapon-art.js';
 import { SKILLS } from './engine.js';
+import { isSideView } from './home.js';
 import { hash } from './world.js';
 import { drawFlurrySlash } from './art/items/flurry-slash-art.js';
 const SKILL_VFX_SHEET = {
@@ -61,7 +62,7 @@ export function drawWeaponEffect(c, v, t, r) {
 }
 
 export function drawSkillEffects(c, game, reducedMotion, r) {
-  const now = game.time + (game.snapshotAt ? Math.min(.15, (performance.now() - game.snapshotAt) / 1000) : 0);
+  const now = game.time + (game.snapshotAt && !isSideView(game.p) ? Math.min(.15, (performance.now() - game.snapshotAt) / 1000) : 0);
   for (const v of game.vfx || []) {
     const progress = Math.max(0, (now - v.start) / v.duration);
     if (progress >= 1) continue;

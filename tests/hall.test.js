@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, freshPlayer, readSave } from '../dist/src/engine.js';
-import { WORLD } from '../dist/src/world.js';
-import { HALL_ROOM, MODERN_ROOM, homeBlocked, homePortal, isSideView } from '../dist/src/home.js';
+import { HALL_ROOM, MODERN_ROOM, ROOF_ROOM, STREET_ROOM, homeBlocked, homePortal, isSideView } from '../dist/src/home.js';
 import { transactAction } from '../server/actions.mjs';
 
 test('exiting modern apartment enters the apartment hallway and allows returning inside', () => {
@@ -31,63 +30,66 @@ test('exiting modern apartment enters the apartment hallway and allows returning
   assert.equal(g.p.y, MODERN_ROOM.exit.y);
 });
 
-test('hallway saves position and exits to village via elevator or stairwell', () => {
+test('hallway stairs go up to rooftop and rooftop door returns to hallway stairs', () => {
   const g = new Game(freshPlayer());
-  Object.assign(g.p, MODERN_ROOM.exit);
-  assert.equal(g.changeHome(false), true);
+  Object.assign(g.p, { scene: 'home', homeId: 'hall', ...HALL_ROOM.stairExit });
+  assert.equal(homePortal(g.p)?.id, 'roof-entry');
+  assert.equal(g.changeHome(true, 'roof'), true);
 
-  // Move to stairwell exit and persist save
-  Object.assign(g.p, HALL_ROOM.stairExit);
+  assert.equal(g.p.scene, 'home');
+  assert.equal(g.p.homeId, 'roof');
+  assert.equal(g.p.x, ROOF_ROOM.spawn.x);
+  assert.equal(g.p.y, ROOF_ROOM.spawn.y);
+  assert.equal(isSideView(g.p), true);
+  assert.equal(homeBlocked(g.p.x, g.p.y, 'roof'), false);
+
+  // Save & restore on rooftop lounge deck
+  Object.assign(g.p, { x: 1000, y: ROOF_ROOM.floorY });
   const store = new Map();
   g.save({ setItem: (k, v) => store.set(k, v) });
   const loaded = readSave({ getItem: k => store.get(k) });
   assert.equal(loaded.scene, 'home');
-  assert.equal(loaded.homeId, 'hall');
-  assert.equal(loaded.x, HALL_ROOM.stairExit.x);
-  assert.equal(loaded.y, HALL_ROOM.stairExit.y);
+  assert.equal(loaded.homeId, 'roof');
+  assert.equal(loaded.x, 1000);
+  assert.equal(loaded.y, ROOF_ROOM.floorY);
 
-  // Exit via stairwell to village spawn
+  // Exit rooftop via doorhouse back down to hallway stair landing
+  Object.assign(g.p, ROOF_ROOM.exit);
   assert.equal(homePortal(g.p)?.id, 'home-exit');
   assert.equal(g.changeHome(false), true);
-  assert.equal(g.p.scene, 'world');
-  assert.equal(g.p.homeId, null);
-  assert.equal(g.p.x, WORLD.spawn.x);
-  assert.equal(g.p.y, WORLD.spawn.y);
+  assert.equal(g.p.scene, 'home');
+  assert.equal(g.p.homeId, 'hall');
+  assert.equal(g.p.x, HALL_ROOM.stairLanding.x);
+  assert.equal(g.p.y, HALL_ROOM.stairLanding.y);
 
-  // Also verify elevator exit works from hall
-  Object.assign(g.p, { scene: 'home', homeId: 'hall', ...HALL_ROOM.elevator });
+  // Elevator goes down to street
+  Object.assign(g.p, HALL_ROOM.elevator);
   assert.equal(homePortal(g.p)?.id, 'home-exit');
   assert.equal(g.changeHome(false), true);
-  assert.equal(g.p.scene, 'world');
-  assert.equal(g.p.x, WORLD.spawn.x);
+  assert.equal(g.p.scene, 'home');
+  assert.equal(g.p.homeId, 'street');
+  assert.equal(g.p.x, STREET_ROOM.spawn.x);
 });
 
-test('hallway side-view bounds and stair platforms work and server actions route transitions', () => {
+test('rooftop platforms support pergola/terrace physics and server actions route hall <-> roof', () => {
   const g = new Game(freshPlayer());
-  Object.assign(g.p, { scene: 'home', homeId: 'hall', x: 2375, y: 155 });
+  Object.assign(g.p, { scene: 'home', homeId: 'roof', x: 1050, y: 90 });
   g.grounded = false;
   g.vy = 0;
   for (let i = 0; i < 20; i++) g.update(0.05);
   assert.equal(g.grounded, true);
-  assert.equal(g.p.y, 174); // Landed on upper stairwell landing
-  assert.equal(homePortal(g.p)?.id, 'home-exit');
+  assert.equal(g.p.y, 112); // Landed on wooden pergola roof
 
-  // Server action test: modern -> hall -> modern -> hall -> world
+  // Server action test: hall stairs -> roof -> hall
   const sg = new Game(freshPlayer());
   const session = { game: sg, duel: null };
-  Object.assign(sg.p, MODERN_ROOM.exit);
+  Object.assign(sg.p, { scene: 'home', homeId: 'hall', ...HALL_ROOM.stairLanding });
+  transactAction({ s: session, action: 'enter-roof', sessions: new Map(), devCheatsAllowed: false });
+  assert.equal(sg.p.scene, 'home');
+  assert.equal(sg.p.homeId, 'roof');
+
   transactAction({ s: session, action: 'exit-home', sessions: new Map(), devCheatsAllowed: false });
   assert.equal(sg.p.scene, 'home');
   assert.equal(sg.p.homeId, 'hall');
-
-  transactAction({ s: session, action: 'enter-modern', sessions: new Map(), devCheatsAllowed: false });
-  assert.equal(sg.p.homeId, 'modern');
-
-  transactAction({ s: session, action: 'exit-home', sessions: new Map(), devCheatsAllowed: false });
-  assert.equal(sg.p.homeId, 'hall');
-
-  Object.assign(sg.p, HALL_ROOM.elevator);
-  transactAction({ s: session, action: 'exit-home', sessions: new Map(), devCheatsAllowed: false });
-  assert.equal(sg.p.scene, 'world');
-  assert.equal(sg.p.x, WORLD.spawn.x);
+  assert.equal(sg.p.x, HALL_ROOM.stairLanding.x);
 });
