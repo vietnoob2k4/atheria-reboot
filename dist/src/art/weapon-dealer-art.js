@@ -1,4 +1,4 @@
-import { cutMapSprite } from './map-sprite.js';
+import { cutMapSprite } from '../map-sprite.js';
 
 const SHEET_URL = './assets/tilemap/char/weapondealer/Gemini_Generated_Image (10).png';
 let dealerSprite = null;

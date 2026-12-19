@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, readSave } from '../dist/src/engine.js';
 import { NPCS, blocked } from '../dist/src/world.js';
 import { mapAt } from '../dist/src/maps.js';
-import { HALLOWEEN } from '../dist/src/halloween-art.js';
+import { HALLOWEEN } from '../dist/src/art/halloween-art.js';
 
 test('Vampirella NPC stands in the Halloween map and is not blocked', () => {
   const npc = NPCS.find((n) => n.id === 'vampirella');

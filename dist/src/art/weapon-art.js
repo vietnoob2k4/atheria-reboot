@@ -1,4 +1,4 @@
-import { cutMapSprite } from './map-sprite.js';
+import { cutMapSprite } from '../map-sprite.js';
 
 // Sword & knife item renderer
 const ITEM_SHEET_SRC = './assets/tilemap/item/Gemini_Generated_Image (1).png';

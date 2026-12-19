@@ -1,7 +1,7 @@
 // Three connected map regions: West Forest (Hero's House), Village Center, East River
 import { NORTH_FIELD, WEST_FOREST, WORLD } from './world.js';
-import { HALLOWEEN } from './halloween-art.js';
-import { CAVE_MAP, CAVE_ENTRANCE } from './cave-art.js';
+import { HALLOWEEN } from './art/halloween-art.js';
+import { CAVE_MAP, CAVE_ENTRANCE } from './art/cave-art.js';
 
 export const MAPS = Object.freeze([
   { id: 'hell', name: 'Địa Ngục', x: -2400, y: 0, w: 1200, h: WORLD.height },

@@ -1,8 +1,8 @@
 import { WEAPONS } from './weapons.js';
-import { drawCrossedHammerSickle } from './weapon-art.js';
+import { drawCrossedHammerSickle } from './art/weapon-art.js';
 import { SKILLS } from './engine.js';
 import { hash } from './world.js';
-import { drawFlurrySlash } from './flurry-slash-art.js';
+import { drawFlurrySlash } from './art/flurry-slash-art.js';
 const SKILL_VFX_SHEET = {
   whirl: [0, 6], flame: [1, 4], frost: [2, 6], thunder: [3, 6], nova: [4, 6],
   radiance: [5, 6], orbitSaw: [6, 6], tramKich: [7, 6], hellSlash: [8, 7], meteorRain: [9, 7], infernoNova: [10, 7]

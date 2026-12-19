@@ -1,12 +1,12 @@
 // Village map world definition using assets/tilemap/map/village/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
-import { CITY_COLLIDERS } from './city-art.js';
-import { COLOSSEUM_COLLIDERS } from './colosseum-art.js';
-import { HELL_COLLIDERS, HELL_GATE_POS } from './hell-art.js';
-import { JAPAN_COLLIDERS, JAPAN_BOSS_COLLIDERS } from './japan-art.js';
-import { JUNGLE_COLLIDERS } from './jungle-art.js';
-import { HALLOWEEN, HALLOWEEN_SOLIDS } from './halloween-art.js';
-import { CAVE_MAP, CAVE_COLLIDERS } from './cave-art.js';
-import { HERO_POND } from './terrain-art.js';
+import { CITY_COLLIDERS } from './art/city-art.js';
+import { COLOSSEUM_COLLIDERS } from './art/colosseum-art.js';
+import { HELL_COLLIDERS, HELL_GATE_POS } from './art/hell-art.js';
+import { JAPAN_COLLIDERS, JAPAN_BOSS_COLLIDERS } from './art/japan-art.js';
+import { JUNGLE_COLLIDERS } from './art/jungle-art.js';
+import { HALLOWEEN, HALLOWEEN_SOLIDS } from './art/halloween-art.js';
+import { CAVE_MAP, CAVE_COLLIDERS } from './art/cave-art.js';
+import { HERO_POND } from './art/terrain-art.js';
 export const WORLD = Object.freeze({
   width: 1920,
   height: 1080,

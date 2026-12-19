@@ -1,4 +1,4 @@
-import { cutMapSprite } from './map-sprite.js';
+import { cutMapSprite } from '../map-sprite.js';
 
 const SHEET = './assets/tilemap/skill/slash/Gemini_Generated_Image (1).png';
 const FRAMES = [
