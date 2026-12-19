@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, freshPlayer, readSave, SAVE_KEY } from '../dist/src/engine.js';
-import { DOJO_PORTAL, HOME, homeBlocked } from '../dist/src/home.js';
+import { DOJO_PORTAL, HOME, HOME_WARDROBE, homeBlocked } from '../dist/src/home.js';
 
 test('player can enter and exit their house in the village and save persists scene', () => {
   const g = new Game(freshPlayer());
@@ -64,4 +64,34 @@ test('dojo opponent telegraphs attacks, misses when dodged and recovers between 
   const hpAfterHit = game.p.hp;
   for (let tick = 0; tick < 30; tick++) game.update(0.05);
   assert.equal(game.p.hp, hpAfterHit);
+});
+
+test('the wardrobe lets players change and save skins in their own home', () => {
+  const game = new Game();
+  assert.equal(game.changeSkin('aodai'), false);
+  Object.assign(game.p, HOME.outside);
+  assert.equal(game.changeHome(true), true);
+  assert.equal(game.changeSkin('aodai'), false);
+
+  const besideWardrobe = { x: HOME_WARDROBE.x - 60, y: HOME_WARDROBE.y };
+  assert.equal(homeBlocked(besideWardrobe.x, besideWardrobe.y), false);
+  Object.assign(game.p, besideWardrobe);
+  assert.equal(game.nearestNPC().id, HOME_WARDROBE.id);
+  assert.equal(game.changeSkin('ninja_skin'), false);
+  assert.equal(game.changeSkin('invalid'), false);
+  assert.equal(game.changeSkin('fullarmor'), true);
+  assert.equal(game.p.equippedGear.skin, 'fullarmor');
+  assert.equal(game.p.armor, 0);
+
+  const store = new Map();
+  game.save({ setItem: (key, value) => store.set(key, value) });
+  const restored = new Game(readSave({ getItem: key => store.get(key) }));
+  assert.equal(restored.p.equippedGear.skin, 'fullarmor');
+  Object.assign(restored.p, besideWardrobe, { homeId: 'yuna' });
+  assert.equal(restored.changeSkin('soldier'), false);
+  restored.p.homeId = 'player';
+  restored.p.gear.push('ninja_skin');
+  assert.equal(restored.changeSkin('ninja_skin'), true);
+  assert.equal(restored.changeSkin(null), true);
+  assert.equal(restored.p.equippedGear.skin, null);
 });

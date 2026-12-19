@@ -1,8 +1,9 @@
 import { drawGearIcon } from './hero-art.js';
 import { WEAPONS, ownedWeapons, weaponId } from './weapons.js';
-import { GEAR, GEAR_SLOTS } from './equipment.js';
+import { GEAR, GEAR_SLOTS, WARDROBE_SKINS } from './equipment.js';
 import { PETS } from './pets.js';
-import { drawWeapon } from './weapon-art.js';
+import { drawWeapon, loadAkSprite } from './weapon-art.js';
+import { paintHealthPotionIcons } from './potion-art.js';
 import { drawPet } from './pet-art.js';
 export function statIcon(kind) {
  const paths={health:'M12 21 3 12C-3 4 7-1 12 6c5-7 15-2 9 6Z',attack:'m14 3 7-2-2 7-9 9-3-3Zm-9 9 7 7M3 21l5-5',defense:'M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6Z',mana:'M12 2S4 11 4 16a8 8 0 0 0 16 0c0-5-8-14-8-14Z'};
@@ -21,14 +22,24 @@ export function inventoryView(root,p,{portrait,act,gold}) {
  ...(p.gear || []).filter(id=>GEAR[id]).map(id=>({id:'gear:'+id,kind:'equipment',name:GEAR[id].name,gear:id,slot:GEAR[id].slot,icon:{armor:'⬡',helmet:'♜',cape:'◈',boots:'♟',shield:'⛨',skin:'🥷'}[GEAR[id].slot],equipped:p.equippedGear?.[GEAR[id].slot]===id,description:GEAR[id].description})),
  ...(p.pets || []).map(id=>({id:'pet:'+id,kind:'pets',name:PETS[id].name,description:PETS[id].description,pet:id,equipped:p.pet===id})),
  ...(p.horse?[{id:'horse',kind:'equipment',name:'Ngựa đồng hành',icon:'♞',equipped:p.mounted,description:'Khi cưỡi: +80 máu tối đa, tốc độ di chuyển tăng 50%.'}]:[])];
- root.innerHTML=`<div class="inventory-heading"><div><div class="eyebrow">HÀNH TRANG CÁ NHÂN</div><h2>Túi của hiệp sĩ</h2></div><span class="coin-purse">◈ ${gold} vàng</span></div><div class="rpg-inventory"><section class="equipment-pane"><div class="eyebrow">ĐANG TRANG BỊ</div><div class="paper-doll"><canvas id="bag-portrait" width="220" height="280" aria-label="Nhân vật và vũ khí đang trang bị"></canvas><button class="gear-slot weapon-slot" title="Vũ khí đang cầm" data-select="weapon:${weaponId(p)}">⚔<small>Vũ khí</small></button><button class="gear-slot armor-slot" title="Giáp đang mặc" ${p.equippedGear?.armor?`data-select="gear:${p.equippedGear.armor}"`:'disabled'}>⬡<small>${p.armor?'Giáp '+p.armor:'Chưa có giáp'}</small></button><button class="gear-slot pet-slot" ${p.pet?`data-select="pet:${p.pet}"`:'disabled'}>✿<small>${p.pet?PETS[p.pet].name:'Ô thú cưng'}</small></button></div><div class="gear-accessories">${['helmet','cape','boots','shield','skin'].map(slot=>`<button class="gear-slot accessory-slot" ${p.equippedGear?.[slot]?`data-select="gear:${p.equippedGear[slot]}"`:"disabled"}>${{helmet:"♜",cape:"◈",boots:"♟",shield:"⛨",skin:"🥷"}[slot]}<small>${GEAR_SLOTS[slot]}</small></button>`).join('')}</div><p class="equipment-note">Vũ khí · Mũ · Giáp · Áo choàng · Giày · Khiên · Thú cưng</p></section><section class="bag-pane"><div class="bag-filters" role="group" aria-label="Lọc hành trang">${[['all','Tất cả'],['weapons','Vũ khí'],['equipment','Trang bị'],['supplies','Vật phẩm'],['pets','Thú cưng']].map(([id,name])=>`<button data-filter="${id}" aria-pressed="${id==='all'}">${name}</button>`).join('')}</div><div id="bag-grid" class="bag-grid"></div><p class="bag-note">Chọn một ô để xem chi tiết · Chỉ hiển thị đồ đã sở hữu</p></section><section id="item-detail" class="item-detail" aria-live="polite"></section></div>`;
+ root.innerHTML=`<div class="inventory-heading"><div><div class="eyebrow">HÀNH TRANG CÁ NHÂN</div><h2>Túi của hiệp sĩ</h2></div><span class="coin-purse">◈ ${gold} vàng</span></div><div class="rpg-inventory"><section class="equipment-pane"><div class="eyebrow">ĐANG TRANG BỊ</div><div class="paper-doll"><canvas id="bag-portrait" width="220" height="280" aria-label="Nhân vật và vũ khí đang trang bị"></canvas><button class="gear-slot weapon-slot" title="Vũ khí đang cầm" data-select="weapon:${weaponId(p)}">⚔<small>Vũ khí</small></button><button class="gear-slot armor-slot" title="Giáp đang mặc" ${p.equippedGear?.armor?`data-select="gear:${p.equippedGear.armor}"`:'disabled'}>⬡<small>${p.armor?'Giáp '+p.armor:'Chưa có giáp'}</small></button><button class="gear-slot pet-slot" ${p.pet?`data-select="pet:${p.pet}"`:'disabled'}>✿<small>${p.pet?PETS[p.pet].name:'Ô thú cưng'}</small></button></div><div class="gear-accessories">${['helmet','cape','boots','shield','skin'].map(slot=>`<button class="gear-slot accessory-slot" ${GEAR[p.equippedGear?.[slot]]?`data-select="gear:${p.equippedGear[slot]}"`:"disabled"}>${{helmet:"♜",cape:"◈",boots:"♟",shield:"⛨",skin:"🥷"}[slot]}<small>${slot === 'skin' ? WARDROBE_SKINS[p.equippedGear?.skin] || GEAR_SLOTS[slot] : GEAR_SLOTS[slot]}</small></button>`).join('')}</div><p class="equipment-note">Vũ khí · Mũ · Giáp · Áo choàng · Giày · Khiên · Thú cưng</p></section><section class="bag-pane"><div class="bag-filters" role="group" aria-label="Lọc hành trang">${[['all','Tất cả'],['weapons','Vũ khí'],['equipment','Trang bị'],['supplies','Vật phẩm'],['pets','Thú cưng']].map(([id,name])=>`<button data-filter="${id}" aria-pressed="${id==='all'}">${name}</button>`).join('')}</div><div id="bag-grid" class="bag-grid"></div><p class="bag-note">Chọn một ô để xem chi tiết · Chỉ hiển thị đồ đã sở hữu</p></section><section id="item-detail" class="item-detail" aria-live="polite"></section></div>`;
  portrait(root.querySelector('#bag-portrait'));
  function art(scope) {
+  paintHealthPotionIcons(scope);
   scope.querySelectorAll('[data-gear-art]').forEach(canvas=>drawGearIcon(canvas,canvas.dataset.gearArt));
-  scope.querySelectorAll('[data-art]').forEach(canvas=>{const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.scale(.75,.75);drawWeapon(c,canvas.dataset.art,30,51);});
+  scope.querySelectorAll('[data-art]').forEach(canvas => {
+    const c = canvas.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    if (canvas.dataset.art === 'ak') {
+      loadAkSprite()?.then(() => { if (canvas.isConnected) drawWeapon(c, 'ak', 16, 37, 0.85); });
+    } else {
+      c.scale(.75, .75);
+      drawWeapon(c, canvas.dataset.art, 30, 51);
+    }
+  });
   scope.querySelectorAll('[data-pet]').forEach(canvas=>{const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.scale(.75,.75);drawPet(c,{kind:canvas.dataset.pet,x:36,y:55,facing:1},0,(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);});});
  }
- const icon=item=>item.gear?`<canvas width="64" height="64" data-gear-art="${item.gear}" aria-label="${item.name}"></canvas>`:item.art?`<canvas width="62" height="52" data-art="${item.art}" aria-label="${item.name}"></canvas>`:item.pet?`<canvas width="62" height="52" data-pet="${item.pet}" aria-label="${item.name}"></canvas>`:`<span class="bag-glyph ${item.id}">${item.icon}</span>`;
+ const icon=item=>item.id==='potion'?'<canvas class="health-potion-art" width="32" height="32" data-health-potion aria-hidden="true"></canvas>':item.gear?`<canvas width="64" height="64" data-gear-art="${item.gear}" aria-label="${item.name}"></canvas>`:item.art?`<canvas width="62" height="52" data-art="${item.art}" aria-label="${item.name}"></canvas>`:item.pet?`<canvas width="62" height="52" data-pet="${item.pet}" aria-label="${item.name}"></canvas>`:`<span class="bag-glyph ${item.id}">${item.icon}</span>`;
  let selected=items[0].id;
  function select(id) {
   const item=items.find(i=>i.id===id);if(!item)return;selected=id;

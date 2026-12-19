@@ -1,19 +1,20 @@
 import { HALLOWEEN } from './halloween-art.js';
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
-import { HOME, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { HOME, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './dojo-art.js';
-import { GEAR, normalizeGear, gearDefense } from './equipment.js';
+import { GEAR, WARDROBE_SKINS, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
 import { PETS, normalizePets, updatePet } from './pets.js';
-import { WEAPONS, equippedWeapon, weaponId, ownedWeapons, normalizeEquipment, attackDamage, WORLD_UNITS_PER_METRE } from './weapons.js';
+import { WEAPONS, weaponSoldBy, equippedWeapon, weaponId, ownedWeapons, normalizeEquipment, attackDamage, WORLD_UNITS_PER_METRE } from './weapons.js';
 import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly, updateMinoAlly, updateSaintressAlly, updateYamatoAlly, updateMargueriteAlly, updateA2Ally, update2BAlly, updateVampirellaAlly } from './companion.js';
 import { frostPlan, frostImpact as applyFrostImpact, bossPlan, ogreImpact as applyOgreImpact, ogrePlan, samuraiPlan } from './boss-ai.js';
 import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, arenaBlocked, blocked, makeEnemies, KASSY_GATE_Y, COLOSSEUM_DUEL, duelBlocked } from './world.js';
 import { makeGuards, updateGuards } from './guards.js';
 export const dayKey = (now = Date.now()) => Math.floor((now + 7 * 3600000) / 86400000);
 export const SHOP = Object.freeze({
+  potion: { npc: 'merchant', price: 15, name: 'Bình máu' },
   potion5: { npc: 'alchemist', price: 65, name: '5 bình máu' },
   mana: { npc: 'alchemist', price: 12, name: 'Bình mana' },
   mana5: { npc: 'alchemist', price: 55, name: '5 bình mana' },
@@ -459,7 +460,7 @@ export class Game {
       this.emit('toast', 'Bạn đã đánh bại Nữ Quỷ Kassy! Bây giờ bạn có thể trò chuyện với cô ấy.');
       return;
     }
-    e.dead = e.spar ? 1e9 : e.type === 'samurai' ? 240 : e.boss ? 180 : e.raider ? 45 : 12;
+    e.dead = e.respawnDelay ?? (e.spar ? 1e9 : e.type === 'samurai' ? 240 : e.boss ? 180 : e.raider ? 45 : 12);
     const gold = e.goldReward || (e.type === 'samurai' ? 1200 : e.boss ? 500 : e.type === 'oni' ? 35 : e.type === 'kitsune' ? 28 : e.type === 'slime' ? 8 : 18);
     const xp = e.xpReward || (e.type === 'samurai' ? 3000 : e.boss ? 1200 : e.type === 'oni' ? 90 : e.type === 'kitsune' ? 70 : e.type === 'slime' ? 24 : 45);
     p.gold += gold;
@@ -519,6 +520,8 @@ export class Game {
       this.emit('toast', `Chưa mở khóa điểm dịch chuyển ${wp.name}. Hãy đến gần trụ dịch chuyển để mở.`);
       return false;
     }
+    this.keys.clear();
+    this.analog = null;
     this.p.scene = 'world';
     this.arriveAtMap({ x: wp.x, y: wp.y + 18 }, wp.name);
     return true;
@@ -831,6 +834,13 @@ export class Game {
     this.emit('toast', `Đến gần ${label} trước.`);
     return false;
   }
+  changeSkin(skin) {
+    if (!nearHomeWardrobe(this.p)) return false;
+    if (skin !== null && !(typeof skin === 'string' && Object.hasOwn(WARDROBE_SKINS, skin)) &&
+        !(skin === 'ninja_skin' && this.p.gear.includes(skin))) return false;
+    this.p.equippedGear.skin = skin;
+    return true;
+  }
   buyGear(id) {
     if(!Object.hasOwn(GEAR,id) || !this.nearNpc('smith','Gorn')) return false;
     if(this.p.gear.includes(id)) {this.emit('toast','Bạn đã sở hữu món này.');return false;}
@@ -845,13 +855,15 @@ export class Game {
   buyItem(id) {
     if (typeof id !== 'string' || !Object.hasOwn(SHOP, id)) return false;
     const item = SHOP[id], p = this.p;
-    if (!this.nearNpc(item.npc, item.npc === 'smith' ? 'Gorn' : 'Mira')) return false;
+    const vendor = item.npc === 'merchant' ? 'Orin' : item.npc === 'smith' ? 'Gorn' : 'Mira';
+    if (!this.nearNpc(item.npc, vendor)) return false;
     if (item.armor) {
       if ((p.armor || 0) >= item.armor) {this.emit('toast', 'Bạn đã có giáp này hoặc tốt hơn.'); return false;}
       if (item.armor !== (p.armor || 0) + 1) {this.emit('toast', 'Hãy mua giáp theo thứ tự: da, xích, thép.'); return false;}
     }
     if (!this.spendGold(item.price)) {this.emit('toast', `Cần ${item.price} vàng để mua ${item.name}.`); return false;}
-    if (id === 'potion5') p.potions += 5;
+    if (id === 'potion') p.potions++;
+    else if (id === 'potion5') p.potions += 5;
     else if (id === 'mana') p.mpPotions++;
     else if (id === 'mana5') p.mpPotions += 5;
     else {p.armor=item.armor;const id=['leather','chain','plate'][item.armor-1];if(!p.gear.includes(id))p.gear.push(id);p.equippedGear.armor=id;}
@@ -931,7 +943,10 @@ export class Game {
   buyWeapon(id) {
     if (typeof id!=='string' || !Object.hasOwn(WEAPONS,id) || WEAPONS[id].price<=0) return false;
     const npcId = this.nearestNPC()?.id;
-    if (npcId!=='merchant' && npcId!=='blacksmith') {this.emit('toast','Đến gần Thợ rèn để mua vũ khí.');return false;}
+    if (!weaponSoldBy(id, npcId)) {
+      this.emit('toast', id === 'ak' ? 'Đến gặp người buôn vũ khí ở Thành Phố Ánh Dương để mua AK.' : 'Đến gần Thợ rèn để mua vũ khí.');
+      return false;
+    }
     const owned=ownedWeapons(this.p), weapon=WEAPONS[id];
     if (owned.includes(id)) {this.emit('toast','Bạn đã sở hữu vũ khí này.');return false;}
     if (!this.canSpendGold(weapon.price)) {this.emit('toast',`Cần ${weapon.price} vàng để mua ${weapon.name}.`);return false;}
@@ -1087,6 +1102,7 @@ export class Game {
   nearestNPC() {
     const portal=homePortal(this.p);if(portal) return portal;
     if (this.p.scene === 'home') {
+      if (nearHomeWardrobe(this.p)) return HOME_WARDROBE;
       if (this.p.homeId !== 'dojo' || this.dojoFighter) return null;
       let nearest = null;
       let range = 84;
@@ -1243,6 +1259,7 @@ export class Game {
     const p = this.p;
     for (const e of enemies) {
       if(!sameMap(this.p,e)) continue;
+      const gateOgre = e.type === 'ogre' || e.type === 'ogreGuard';
       e.hit = Math.max(0, e.hit - dt);
       e.slow = Math.max(0, (e.slow || 0) - dt);
       e.stun = Math.max(0, (e.stun || 0) - dt);
@@ -1252,6 +1269,14 @@ export class Game {
           e.dead = 0;
           e.hp = e.maxHp;
           e.guardKill = false;
+          if (gateOgre) {
+            e.aggro = false;
+            e.returning = false;
+            e.ogreWindup = 0;
+            e.ogreSwing = 0;
+            e.walking = false;
+            e.attackTimer = 0;
+          }
           e.frostWind=0;e.frostCd=3;e.frostPulse=false;
           e.slamWind=0;e.slamBurst=0;e.slamPulse=false;e.slamCd=3;
           e.breathWind = 0;
@@ -1271,7 +1296,10 @@ export class Game {
         }
       }
       if (e.boss) e.stun = 0;
-      if(e.stun>0) continue;
+      if (e.stun > 0) {
+        if (gateOgre) e.walking = false;
+        continue;
+      }
       const distance = Math.hypot(e.x - p.x, e.y - p.y);
       let tx = e.homeX + Math.sin(this.time * .5 + e.phase) * 35,
         ty = e.homeY + Math.cos(this.time * .4 + e.phase) * 30;
@@ -1283,9 +1311,12 @@ export class Game {
         tx = p.x;
         ty = p.y;
       }
-      if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath','samurai_puppet'].includes(e.type)?(distance<420?{tx:p.x,ty:p.y}:{tx:e.homeX,ty:e.homeY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='ogre'?ogrePlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
-      if (['kassyBoss','kraken','mahoraga','sukuna','goliath','dragon','ogre','samurai','frostKing'].includes(e.type)) e.facing = p.x >= e.x ? 1 : -1;
+      const ogreMove = gateOgre ? this.ogrePlan(e, dt, p, distance) : null;
+      if (ogreMove) ({tx, ty} = ogreMove);
+      else if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath','samurai_puppet'].includes(e.type)?(distance<420?{tx:p.x,ty:p.y}:{tx:e.homeX,ty:e.homeY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
+      if (['kassyBoss','kraken','mahoraga','sukuna','goliath','dragon','samurai','frostKing'].includes(e.type)) e.facing = p.x >= e.x ? 1 : -1;
       const d = Math.hypot(tx - e.x, ty - e.y);
+      if (gateOgre) e.walking = false;
       if (d > 20) {
         const speed = (e.speed || (e.type==='kassyBoss'?76:e.type==='samurai'?64:e.type==='ogre'?58:e.type === 'dragon' ? 52 : e.type === 'kitsune' ? 72 : e.type === 'oni' ? 56 : e.type === 'wolf' ? 65 : 38)) * (e.slow > 0 ? .4 : 1);
         const nx = e.x + (tx - e.x) / d * dt * speed,
@@ -1293,15 +1324,19 @@ export class Game {
         if (!blocked(nx, ny)) {
           e.x = nx;
           e.y = ny;
+          if (gateOgre) {
+            e.walking = true;
+            if (tx !== e.x) e.facing = tx > e.x ? 1 : -1;
+          }
         }
       }
       e.attackTimer -= dt;
       if(e.type==='frostKing' && (e.frostWind>0 || e.returning))continue;
-      if(e.type==='ogre' && (e.slamWind>0 || e.slamPulse || e.returning)) continue;
-      if (distance < (e.reach || 31) && e.attackTimer <= 0 && this.invulnerable <= 0) {
+      const mayStrike = ogreMove ? ogreMove.strike && this.clearShot(p, e) : e.attackTimer <= 0;
+      if (distance < (e.reach || 31) && mayStrike && this.invulnerable <= 0) {
         const damage = Math.max(1, (e.damage || (e.type==='kassyBoss'?55:e.type==='samurai'?42:e.type==='ogre'?22:e.type === 'dragon' ? 30 : e.type === 'oni' ? 24 : e.type === 'kitsune' ? 20 : e.type === 'wolf' ? 14 : 8)) - gearDefense(p) - attributeBonus(p,'defense'));
         p.hp -= damage;
-        e.attackTimer = 1.2;
+        if (!gateOgre) e.attackTimer = 1.2;
         this.invulnerable = .45;
         this.effects.push({
           x: p.x,

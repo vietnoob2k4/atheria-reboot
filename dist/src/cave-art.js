@@ -1,3 +1,5 @@
+import { cutMapSprite } from './map-sprite.js';
+
 // Cave map, jungle cave entrance, and cave NPC sprite renderers (Elda, Delva, Misery).
 export const CAVE_MAP = Object.freeze({
   id: 'cave',
@@ -32,6 +34,36 @@ export const CAVE_CRYSTALS = Object.freeze([
   { x: CAVE_MAP.x + 225, y: CAVE_MAP.y + 615, color: '#64d8ff' },
   { x: CAVE_MAP.x + 975, y: CAVE_MAP.y + 615, color: '#b47cff' }
 ]);
+
+const CAVE_SHEET_URL = './assets/tilemap/map/cave/Gemini_Generated_Image (1).png';
+let caveSheetRequested = false;
+let caveArt;
+const caveReadyCallbacks = new Set();
+
+function getCaveArt(onReady) {
+  if (caveArt || typeof Image === 'undefined') return caveArt;
+  if (onReady) caveReadyCallbacks.add(onReady);
+  if (!caveSheetRequested) {
+    caveSheetRequested = true;
+    const image = new Image();
+    image.onload = () => {
+      caveArt = {
+        sheet: image,
+        entrance: cutMapSprite(image, 2169, 324, 139, 135),
+        crystals: [
+          cutMapSprite(image, 73, 923, 136, 121),
+          cutMapSprite(image, 226, 923, 136, 121),
+          cutMapSprite(image, 382, 923, 136, 121)
+        ]
+      };
+      for (const callback of caveReadyCallbacks) callback();
+      caveReadyCallbacks.clear();
+    };
+    image.onerror = () => caveReadyCallbacks.clear();
+    image.src = CAVE_SHEET_URL;
+  }
+  return caveArt;
+}
 
 // Sprite sheet definitions for the three characters inside the cave
 const CAVE_CHAR_SPECS = Object.freeze({
@@ -158,11 +190,13 @@ function hash(n) {
   return x - Math.floor(x);
 }
 
-export function buildCaveTerrain(w = 1200, h = 900) {
+export function buildCaveTerrain(w = 1200, h = 900, onReady) {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
   const c = cv.getContext('2d');
+
+  const art = getCaveArt(onReady);
 
   // Deep cavern stone base
   const bg = c.createRadialGradient(w / 2, h / 2, 80, w / 2, h / 2, w * 0.65);
@@ -171,6 +205,18 @@ export function buildCaveTerrain(w = 1200, h = 900) {
   bg.addColorStop(1, '#10121a');
   c.fillStyle = bg;
   c.fillRect(0, 0, w, h);
+
+  if (art) {
+    const size = 104;
+    c.globalAlpha = 0.42;
+    for (let y = 0; y < h; y += size) {
+      for (let x = 0; x < w; x += size) {
+        const tile = Math.floor(hash(x + y * 9) * 3);
+        c.drawImage(art.sheet, [71, 226, 382][tile], 176, 132, 128, x, y, size, size);
+      }
+    }
+    c.globalAlpha = 1;
+  }
 
   // Stone floor tiles / pebbles
   for (let i = 0; i < 180; i++) {
@@ -216,7 +262,7 @@ export function buildCaveTerrain(w = 1200, h = 900) {
   c.fillRect(w / 2 - 120, h - 120, 240, 120);
 
   // Crystal & rock clusters matching CAVE_COLLIDERS
-  for (const cr of CAVE_CRYSTALS) {
+  for (const [index, cr] of CAVE_CRYSTALS.entries()) {
     const lx = cr.x - CAVE_MAP.x;
     const ly = cr.y - CAVE_MAP.y;
     const glow = c.createRadialGradient(lx, ly, 4, lx, ly, 95);
@@ -232,6 +278,12 @@ export function buildCaveTerrain(w = 1200, h = 900) {
     c.beginPath();
     c.ellipse(lx, ly + 12, 52, 28, 0, 0, Math.PI * 2);
     c.fill();
+
+    if (art) {
+      const crystal = art.crystals[index % art.crystals.length];
+      c.drawImage(crystal, lx - 46, ly - 56, 92, 82);
+      continue;
+    }
 
     // Crystal shards
     c.fillStyle = cr.color;
@@ -253,6 +305,27 @@ export function buildCaveTerrain(w = 1200, h = 900) {
 export function drawCaveEntrance(c, x, y, time = 0) {
   if (!c) return;
   c.save();
+  const art = getCaveArt();
+  if (art) {
+    const width = CAVE_ENTRANCE.w + 26;
+    const height = width * art.entrance.height / art.entrance.width;
+    c.save();
+    c.beginPath();
+    c.roundRect(x - width / 2, y + 16 - height, width, height, [25, 25, 0, 0]);
+    c.clip();
+    c.drawImage(art.entrance, x - width / 2, y + 16 - height, width, height);
+    c.restore();
+    c.font = 'bold 11px sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = '#1a2221';
+    c.fillStyle = '#a8e6ff';
+    const label = 'Hang Động Rừng Rậm ↑';
+    c.strokeText(label, x, y + 7 - height);
+    c.fillText(label, x, y + 7 - height);
+    c.restore();
+    return;
+  }
 
   // Rocky mound
   c.fillStyle = '#3b3e46';

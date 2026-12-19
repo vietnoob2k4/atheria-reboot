@@ -57,3 +57,28 @@ test('raiders reach the plaza and take damage from guards in a full game', () =>
   for (let i = 0; i < 20 * 120 && raider.dead >= 0 && !(raider.hp < raider.maxHp || raider.dead > 1); i++) g.update(.05);
   assert.ok(raider.hp < raider.maxHp || raider.dead > 1, 'guards engaged the raider');
 });
+
+test('health potions can be bought from Orin or received from the Saintress', () => {
+  const g = new Game();
+  g.p.gold = 15;
+  g.p.potions = 0;
+  assert.equal(g.buyItem('potion'), false);
+  assert.equal(g.claimSaintressPotion(), false);
+
+  const orin = NPCS.find(npc => npc.id === 'merchant');
+  assert.equal(blocked(orin.x, orin.y), false);
+  near(g, 'merchant');
+  assert.equal(g.buyItem('potion'), true);
+  assert.equal(g.p.gold, 0);
+  assert.equal(g.p.potions, 1);
+  assert.equal(g.buyItem('potion'), false);
+
+  near(g, 'saintress');
+  assert.equal(g.claimSaintressPotion(), true);
+  assert.equal(g.p.potions, 3);
+  assert.equal(g.claimSaintressPotion(), false);
+  g.p.hp = 20;
+  g.action('potion');
+  assert.equal(g.p.hp, 100);
+  assert.equal(g.p.potions, 2);
+});

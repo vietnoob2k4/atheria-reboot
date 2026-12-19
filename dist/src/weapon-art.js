@@ -1,3 +1,5 @@
+import { cutMapSprite } from './map-sprite.js';
+
 // Sword & knife item renderer
 const ITEM_SHEET_SRC = './assets/tilemap/item/Gemini_Generated_Image (1).png';
 const KNIFE_SHEET_SRC = './assets/tilemap/item/knife/Gemini_Generated_Image (1).png';
@@ -76,6 +78,24 @@ function getKnifeSheet() {
   return knifeCanvas;
 }
 
+let akSprite;
+let akLoading;
+
+export function loadAkSprite() {
+  if (!akLoading && typeof Image !== 'undefined') {
+    akLoading = new Promise(resolve => {
+      const image = new Image();
+      image.onload = () => {
+        akSprite = cutMapSprite(image, 66, 97, 567, 198);
+        resolve();
+      };
+      image.onerror = () => resolve();
+      image.src = './assets/tilemap/item/ak/Gemini_Generated_Image (9).png';
+    });
+  }
+  return akLoading;
+}
+
 export function drawWeapon(c, id, x, y, scale = 1, facing = 1) {
   if (!c || !id || id === 'unarmed') return;
 
@@ -83,7 +103,13 @@ export function drawWeapon(c, id, x, y, scale = 1, facing = 1) {
   let rect = null;
   let size = 34 * scale;
 
-  if (id === 'knife') {
+  if (id === 'ak') {
+    loadAkSprite();
+    if (!akSprite) return;
+    img = akSprite;
+    rect = [0, 0, img.width, img.height];
+    size = 21 * scale;
+  } else if (id === 'knife') {
     img = getKnifeSheet();
     rect = KNIFE_RECT;
     size = 24 * scale; // smaller tactical knife

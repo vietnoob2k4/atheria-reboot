@@ -1373,3 +1373,29 @@ body.playing #message-banner { position:fixed !important; top:20px !important; l
 body.playing #interact-hint { position:fixed !important; left:50% !important; bottom:84px !important; transform:translateX(-50%) !important; z-index:36 !important; }
 body.playing #toast { position:fixed !important; left:50% !important; bottom:135px !important; transform:translateX(-50%) !important; z-index:38 !important; }
 body.playing #target-card { position:fixed !important; left:50% !important; top:60px !important; transform:translateX(-50%) !important; z-index:35 !important; }
+
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 10px;
+}
+.wardrobe-choice {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 5px;
+  color: #fff2d5;
+  border: 1px solid #829489;
+  border-radius: 9px;
+  background: #23383e;
+}
+.wardrobe-choice[aria-pressed="true"] {
+  border-color: #e4bd72;
+  background: #34463c;
+}
+.wardrobe-choice canvas { image-rendering: pixelated; }
+.wardrobe-choice small { color: #f2cf91; }
+
+.health-potion-art { width: 30px; height: 30px; vertical-align: middle; }
+.potion-item { display: inline-flex; align-items: center; gap: 8px; }
+.skill.potion .health-potion-art { width: 26px; height: 26px; }

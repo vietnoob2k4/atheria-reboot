@@ -10,6 +10,12 @@ export const GEAR = Object.freeze({
   })
 });
 
+export const WARDROBE_SKINS = Object.freeze({
+  aodai: 'Áo dài',
+  fullarmor: 'Giáp toàn thân',
+  soldier: 'Quân phục'
+});
+
 export const GEAR_SLOTS = Object.freeze({
   armor: 'Giáp',
   helmet: 'Mũ',
@@ -20,12 +26,16 @@ export const GEAR_SLOTS = Object.freeze({
 });
 
 export function normalizeGear(p) {
-  return {
-    gear: Array.isArray(p?.gear) ? p.gear.filter((id) => Object.hasOwn(GEAR, id)) : [],
-    equippedGear: p?.equippedGear && typeof p.equippedGear === 'object'
-      ? { armor: null, helmet: null, cape: null, boots: null, shield: null, skin: null, ...p.equippedGear }
-      : { armor: null, helmet: null, cape: null, boots: null, shield: null, skin: null }
+  const gear = Array.isArray(p?.gear) ? p.gear.filter(id => Object.hasOwn(GEAR, id)) : [];
+  const equippedGear = {
+    armor: null, helmet: null, cape: null, boots: null, shield: null, skin: null,
+    ...(p?.equippedGear && typeof p.equippedGear === 'object' ? p.equippedGear : {})
   };
+  if (!Object.hasOwn(WARDROBE_SKINS, equippedGear.skin) &&
+      !(equippedGear.skin === 'ninja_skin' && gear.includes('ninja_skin'))) {
+    equippedGear.skin = null;
+  }
+  return { gear, equippedGear };
 }
 
 export function gearDefense() {

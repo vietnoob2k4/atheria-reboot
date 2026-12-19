@@ -1,7 +1,7 @@
 // Village map world definition using assets/tilemap/map/village/1ee98504-dcb4-4345-ba63-9a647b029d8b.webp
 import { CITY_COLLIDERS } from './city-art.js';
 import { COLOSSEUM_COLLIDERS } from './colosseum-art.js';
-import { HELL_COLLIDERS } from './hell-art.js';
+import { HELL_COLLIDERS, HELL_GATE_POS } from './hell-art.js';
 import { JAPAN_COLLIDERS, JAPAN_BOSS_COLLIDERS } from './japan-art.js';
 import { JUNGLE_COLLIDERS } from './jungle-art.js';
 import { HALLOWEEN, HALLOWEEN_SOLIDS } from './halloween-art.js';
@@ -15,16 +15,23 @@ export const WORLD = Object.freeze({
 export const WEST_FOREST = Object.freeze({ x: -1200, east: 420 });
 
 export const SAMURAI_ARENA = Object.freeze({ x: 0, y: 0, radius: 0 });
-export const OGRE_CAMP = Object.freeze({ x: 0, y: 0, radius: 0, boss: { x: 0, y: 0 }, fires: [], rocks: [] });
+export const OGRE_CAMP = Object.freeze({
+  x: HELL_GATE_POS.x,
+  y: HELL_GATE_POS.y,
+  boss: { x: HELL_GATE_POS.x + 100, y: HELL_GATE_POS.y },
+  approach: { x: HELL_GATE_POS.x + 370, y: HELL_GATE_POS.y }
+});
 export const NPCS = Object.freeze([
   { id: 'chief', name: 'Trưởng làng Hyouri', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 602, color: '#e26c48' },
   { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 2520, y: 470, color: '#e5924a' },
   { id: 'twintail_ninja', name: 'Nữ Ninja', role: 'Đi bên cạnh Nữ Kiếm Sĩ', x: 2575, y: 474, facing: -1, color: '#c965b3' },
+  { id: 'merchant', name: 'Orin · Thương nhân', role: 'Nhấn E mua bình máu', x: 597, y: 657, color: '#c49560' },
   { id: 'blacksmith', name: 'Thợ rèn', role: 'Lò rèn · Nhấn E mua vũ khí', x: 535, y: 992, color: '#d47a44' },
   { id: 'rebecca', name: 'Rebecca · Đấu Sĩ', role: 'Cửa Đấu Trường · Nhấn E tương tác', x: 305, y: -1170, facing: -1, color: '#d4a348' },
   { id: 'marl', name: 'Marl · Võ Sĩ Đấu Trường', role: 'Đấu Trường · Nhấn E trò chuyện', x: -480, y: -1360, facing: 1, color: '#d14b5a', speed: 75, patrol: [[-480, -1360], [140, -1360], [140, -1000], [-480, -1000]] },
   { id: 'mino', name: 'Mino · Chiến Binh Búa', role: 'Cánh Đồng Phía Bắc · Nhấn E mời đi cùng', x: 760, y: -320, color: '#c47b4a' },
   { id: 'marguerite', name: 'Marguerite · Cung Thủ', role: 'Rừng Rậm · Nhấn E mời đi cùng', x: -1500, y: -1170, facing: 1, color: '#e2b95a' },
+  { id: 'weapondealer', name: 'Người buôn vũ khí', role: 'Nhấn E mở cửa hàng', x: 850, y: -1280, color: '#b0ad7c' },
   { id: 'saintress', name: 'Thánh Nữ', role: 'Thành Phố Ánh Dương · Nhấn E tương tác', x: 1320, y: -1450, color: '#f3d98b' },
   { id: 'a2', name: 'A2', role: 'Thành Phố Ánh Dương · Nhấn E mời đi cùng', x: 860, y: -1120, facing: 1, color: '#d46b78' },
   { id: 'b2', name: '2B', role: 'Thành Phố Ánh Dương · Nhấn E mời đi cùng', x: 1180, y: -1120, facing: -1, color: '#c7ccd4' },
@@ -412,5 +419,29 @@ export function makeEnemies() {
     dead: false,
     respawn: 0
   };
-  return [...wolves, ...robbers, puppetBoss];
+  const ogreGuardOffsets = [[48, -90], [145, -98], [241, -107], [334, -87],
+    [48, 92], [145, 102], [241, 105], [334, 87]];
+  const ogrePositions = [OGRE_CAMP.boss, ...ogreGuardOffsets.map(([dx, dy]) => ({
+    x: OGRE_CAMP.x + dx,
+    y: OGRE_CAMP.y + dy
+  }))];
+  const ogres = ogrePositions.map(({ x, y }, index) => {
+    const boss = index === 0;
+    const hp = boss ? 820 : 115;
+    return {
+      id: boss ? 'hell-ogre-boss' : `hell-ogre-guard-${index}`,
+      type: boss ? 'ogre' : 'ogreGuard',
+      name: boss ? 'Ogre Boss · Canh cổng Địa Ngục' : 'Ogre Canh Cổng',
+      boss, x, y, homeX: x, homeY: y, hp, maxHp: hp,
+      speed: boss ? 80 : 92,
+      reach: boss ? 66 : 46,
+      damage: boss ? 35 : 14,
+      attackCooldown: boss ? 1.8 : 1.4,
+      respawnDelay: boss ? 180 : 45,
+      goldReward: boss ? 500 : 26,
+      xpReward: boss ? 1200 : 50,
+      facing: 1, phase: index, hit: 0, attackTimer: 0, dead: 0
+    };
+  });
+  return [...wolves, ...robbers, puppetBoss, ...ogres];
 }

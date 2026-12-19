@@ -32,6 +32,18 @@ export const HOME = Object.freeze({
   ]
 });
 
+export const HOME_WARDROBE = Object.freeze({
+  id: 'home-wardrobe',
+  name: 'Tủ đồ',
+  x: 683,
+  y: 306
+});
+
+export function nearHomeWardrobe(p) {
+  return p.scene === 'home' && (p.homeId || 'player') === 'player' &&
+    Math.hypot(p.x - HOME_WARDROBE.x, p.y - HOME_WARDROBE.y) <= 72;
+}
+
 export const VILLAGE_HOUSES = Object.freeze([]);
 
 export function homeBlocked(x, y, homeId = 'player') {
@@ -118,10 +130,12 @@ export function paintHome(c) {
   r(103, 168, 112, 98, '#3f688a');
   r(103, 168, 112, 10, '#5a8ab0');
 
-  // Bookshelf (top-right)
-  r(590, 120, 120, 85, '#4b3222');
-  r(598, 130, 104, 26, '#8a4a3c');
-  r(598, 164, 104, 26, '#48765c');
+  // Wardrobe (top-right)
+  r(626, 128, 114, 154, '#412a20');
+  r(632, 135, 48, 139, '#794b31');
+  r(685, 135, 48, 139, '#794b31');
+  r(670, 201, 5, 10, '#e2bb67');
+  r(689, 201, 5, 10, '#e2bb67');
 
   // Dining table (center)
   r(330, 240, 140, 82, '#69462d');

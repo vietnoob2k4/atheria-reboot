@@ -5,7 +5,8 @@ import { WebSocket } from 'ws';
 import { PGlite } from '@electric-sql/pglite';
 import { createGameServer } from '../server.mjs';
 import { dojoFightersAt } from '../dist/src/dojo-art.js';
-import { HOME } from '../dist/src/home.js';
+import { HOME, HOME_WARDROBE } from '../dist/src/home.js';
+import { WAYPOINTS } from '../dist/src/world.js';
 import { PostgresStore, createStore, credentials, tokenHash } from '../lib/store.mjs';
 
 async function request(origin,path,data,cookie,headers={}) {
@@ -458,6 +459,69 @@ test('dojo spar opponent appears in online snapshots until the player leaves', a
     const exited = await client.next(message => message.type === 'ack' && message.id === 2);
     assert.equal(exited.state.player.scene, 'world');
     assert.equal(exited.state.dojoFighter, null);
+    client.ws.close();
+  } finally {
+    await app.close();
+  }
+});
+
+test('online waypoint travel keeps the destination separate from the request ID', async () => {
+  const app = await start(await createStore({}));
+  try {
+    const guest = await request(app.origin, 'join', { name: 'Lữ khách' });
+    const client = await connect(app.origin, guest.cookie);
+    const { game } = app.sessions.get(guest.cookie.split('=')[1]);
+    const action = (waypointId, id) => {
+      client.send({ type: 'action', action: 'teleport', waypointId, id });
+      return client.next(message => message.id === id);
+    };
+
+    const locked = await action('hell', 1);
+    assert.equal(locked.type, 'error');
+    assert.equal(locked.message, 'Không thể dịch chuyển đến điểm này.');
+
+    const hell = WAYPOINTS.find(waypoint => waypoint.id === 'hell');
+    Object.assign(game.p, { x: hell.x, y: hell.y });
+    await client.next(message => message.type === 'state' && message.state.player.waypoints.includes('hell'));
+    await sleep(85);
+    const village = await action('village', 2);
+    assert.equal(village.type, 'ack');
+    assert.equal(village.state.player.x, WAYPOINTS[0].x);
+
+    await sleep(85);
+    const unlocked = await action('hell', 3);
+    assert.equal(unlocked.type, 'ack');
+    assert.equal(unlocked.state.player.x, hell.x);
+    assert.equal(unlocked.state.player.y, hell.y + 18);
+
+    client.ws.close();
+  } finally {
+    await app.close();
+  }
+});
+
+test('online wardrobe validates access and broadcasts the selected skin', async () => {
+  const app = await start(await createStore({}));
+  try {
+    const guest = await request(app.origin, 'join', { name: 'Hiệp sĩ' });
+    const client = await connect(app.origin, guest.cookie);
+    const { game } = app.sessions.get(guest.cookie.split('=')[1]);
+
+    client.send({ type: 'action', action: 'change-skin', id: 1, skin: 'aodai' });
+    assert.equal((await client.next(message => message.id === 1)).type, 'error');
+    Object.assign(game.p, { scene: 'home', homeId: 'player', x: HOME_WARDROBE.x - 60, y: HOME_WARDROBE.y });
+
+    await sleep(85);
+    client.send({ type: 'action', action: 'change-skin', id: 2, skin: 'aodai' });
+    const result = await client.next(message => message.id === 2);
+    assert.equal(result.type, 'ack');
+    assert.equal(result.state.player.equippedGear.skin, 'aodai');
+
+    await sleep(85);
+    client.send({ type: 'action', action: 'change-skin', id: 3, skin: 'ninja_skin' });
+    assert.equal((await client.next(message => message.id === 3)).type, 'error');
+    assert.equal(game.p.equippedGear.skin, 'aodai');
+
     client.ws.close();
   } finally {
     await app.close();

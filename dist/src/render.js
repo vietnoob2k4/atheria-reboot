@@ -1,24 +1,28 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
-import { HOME, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { HOME, HOME_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { paintRoomFromSheet } from './home-art.js';
 import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './prison-art.js';
 import { paintDojoFromSheet, drawDojoFighter, dojoFightersAt } from './dojo-art.js';
 import { drawKnight, drawShield } from './hero-art.js';
 import { drawNinjaSkin } from './ninja-skin-art.js';
+import { drawWardrobeSkin } from './wardrobe-art.js';
 import { GEAR } from './equipment.js';
 import { drawSawOrbits } from './saw-orbit.js';
 import { drawPet } from './pet-art.js';
 import { PETS } from './pets.js';
-import { paintOgreCamp, drawOgre, campAmbience } from './ogre-art.js';
+import { drawOgre } from './ogre-art.js';
 import { paintSakuraLand, drawYokai, drawSamurai, drawFemaleSamurai } from './sakura-art.js';
 import { isTetSeason, drawTetDecorations } from './tet-art.js';
 import { drawWeapon } from './weapon-art.js';
+import { drawWeaponDealer } from './weapon-dealer-art.js';
+import { drawMerchant } from './merchant-art.js';
 import { weaponId, WEAPONS, ownedWeapons } from './weapons.js';
 import { daylight, worldSeconds } from './daylight.js';
 import { SKILLS, dayKey } from './engine.js';
 import { ALLIES } from './companion.js';
+import { drawWaypoint } from './waypoint-art.js';
 import { buildCave, drawCaveAmbience, CAVE_ENTRANCE, buildCaveTerrain, drawCaveEntrance, drawCaveChar } from './cave-art.js';
 import { drawSkillEffects } from './vfx.js';
 import { drawChief } from './chief-art.js';
@@ -43,10 +47,10 @@ import { drawVampirella } from './vampirella-art.js';
 import { buildJungleTerrain } from './jungle-art.js';
 import { buildHellTerrain, drawHellDemon, drawHellGate, HELL_GATE_POS } from './hell-art.js';
 import { drawTwintailNinja } from './ninja-art.js';
-import { NORTH_POND, WORLD, TREES, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
+import { NORTH_POND, WORLD, TREES, NPCS, WAYPOINTS, npcPosition, SAMURAI_ARENA, ARENA, hash, riverX, KASSY_GATE_Y, VILLAGE_BUILDINGS, VILLAGE_PROPS, VILLAGE_BRIDGE } from './world.js';
 const NPC_SHEET_MAP = {
   alchemist: [1, 0], daily: [1, 1], elara: [1, 2], gifter: [1, 3], healer: [1, 4],
-  mercenary: [1, 5], soldier: [1, 5], merchant: [1, 6], petkeeper: [1, 7], pham_duc: [1, 8], spear: [1, 8],
+  mercenary: [1, 5], soldier: [1, 5], petkeeper: [1, 7], pham_duc: [1, 8], spear: [1, 8],
   smith: [2, 1], stable: [2, 2], sakura_samurai: [2, 3], samurai: [2, 3], snow_ranger: [2, 4], riflewoman: [2, 4], guard: [2, 5]
 };
 const MON_SHEET_MAP = {
@@ -738,7 +742,9 @@ export class Renderer {
         return drawNinjaSkin(c, x, y, time, facing, appearance);
       }
       const state = appearance.attackAnim > 0 ? 'attack' : time ? 'walk' : 'idle';
-      if (this.drawSheetChar(c, 2, 0, x, y, facing, state, time || 0, 76)) {
+      const ranged = ['ranged', 'shotgun'].includes(WEAPONS[weapon]?.style);
+      const costumeDrawn = drawWardrobeSkin(c, x, y, time, facing, appearance.equippedGear?.skin, appearance.attackAnim, ranged);
+      if (costumeDrawn || this.drawSheetChar(c, 2, 0, x, y, facing, state, time || 0, 76)) {
         const equipped = appearance.equippedGear || {};
         if (GEAR[equipped.shield]) {
           c.save(); c.translate(Math.round(x - facing * 14), Math.round(y - 24));
@@ -746,9 +752,7 @@ export class Renderer {
           c.restore();
         }
         if (weapon && weapon !== 'unarmed') {
-          const w = WEAPONS[weapon];
-          const ranged = ['ranged', 'shotgun'].includes(w?.style);
-          const kind = w?.kind;
+          const kind = WEAPONS[weapon]?.kind;
           const idle = ['sword', 'dagger'].includes(kind) ? 1.65 : kind === 'spear' ? .18 : .35;
           const angle = ranged ? 0 : appearance.attackAnim > 0 ? idle - Math.min(1, appearance.attackAnim / .25) * 2.5 : idle;
           c.save();
@@ -959,6 +963,7 @@ export class Renderer {
     this.rect(c, bx - 1, by - 1, 122, 8, '#150a10'); this.rect(c, bx, by, Math.max(0, 120 * e.hp / e.maxHp), 6, '#d6422a'); this.rect(c, bx, by, Math.max(0, 120 * e.hp / e.maxHp), 2, '#ff8a6b');
   }
   enemy(c, e, t) {
+    if (e.type === 'ogre' || e.type === 'ogreGuard') return drawOgre(c, e, t);
     if (e.type === 'wolf') return drawWolfEnemy(c, e, t, this.player);
     if (e.type === 'robber') return drawRobberEnemy(c, e, t, this.player);
     if (e.type === 'rebecca_spar') return drawRebecca(c, e, t, this.player);
@@ -988,7 +993,6 @@ export class Renderer {
       }
     } else {
     if(['snowWolf','iceGolem','frostKing'].includes(e.type))return drawSnowEnemy(c,e,t);
-    if(e.type==='ogre') return drawOgre(c,e,t,(...args)=>this.rect(c,...args));
     if(e.type==='samurai') return drawSamurai(c,e,t,(...args)=>this.rect(c,...args));
     if (e.type === 'oni' || e.type === 'kitsune') { drawYokai(c, e, t, (...args) => this.rect(c, ...args)); } else {
     r(-17, -2, 35, 8, '#1e151855');
@@ -1229,7 +1233,7 @@ export class Renderer {
       c.drawImage(this.halloweenTerrain, region.x, region.y);
     } else if (region.id === 'cave') {
       if (!this.caveTerrain) {
-        this.caveTerrain = buildCaveTerrain(region.w, region.h);
+        this.caveTerrain = buildCaveTerrain(region.w, region.h, () => { this.caveTerrain = null; });
       }
       c.drawImage(this.caveTerrain, region.x, region.y);
     } else if (region.id === 'forest_west') {
@@ -1321,7 +1325,7 @@ export class Renderer {
       c.drawImage(this.halloweenTerrain, region.x, region.y);
     } else if (region.id === 'cave') {
       if (!this.caveTerrain) {
-        this.caveTerrain = buildCaveTerrain(region.w, region.h);
+        this.caveTerrain = buildCaveTerrain(region.w, region.h, () => { this.caveTerrain = null; });
       }
       c.drawImage(this.caveTerrain, region.x, region.y);
     } else if (region.id === 'forest_west') {
@@ -1333,7 +1337,6 @@ export class Renderer {
     }
     c.restore();
     if(region.id==='snow')drawYunaCampfire(c,game.time);
-    campAmbience(c,game.time,(...args)=>this.rect(c,...args));
     if (isTetSeason() && region.id === 'village') {
       drawTetDecorations(c, (...args) => this.rect(c, ...args), game.time);
     }
@@ -1382,6 +1385,8 @@ export class Renderer {
         else if(n.id==='mercenary') this.soldier(c,n,0);
         if(n.id==='chief') drawChief(c, n, game.time, !ownedWeapons(p).includes('soldierSword'));
         else if(n.id==='blacksmith') drawBlacksmith(c, n, game.time);
+        else if(n.id==='weapondealer') drawWeaponDealer(c, n.x, n.y);
+        else if(n.id==='merchant') drawMerchant(c, n.x, n.y);
         else if(n.id==='rebecca') drawRebecca(c, n, game.time);
         else if(n.id==='mino') drawMino(c, n, game.time);
         else if(n.id==='saintress') drawSaintress(c, n, game.time);
@@ -1409,10 +1414,11 @@ export class Renderer {
         c.textAlign = 'center';
         c.font = '9px sans-serif';
         c.fillStyle = '#e7dda7';
-        c.fillText(n.name, n.x, n.y - 62);
+        const shopkeeperOffset = n.id === 'merchant' || n.id === 'weapondealer' ? 34 : 0;
+        c.fillText(n.name, n.x, n.y - 62 - shopkeeperOffset);
         c.font = '7px sans-serif';
         c.fillStyle = '#e7e9d7';
-        c.fillText(n.role, n.x, n.y - 52);
+        c.fillText(n.role, n.x, n.y - 52 - shopkeeperOffset);
         const mark = n.id === 'gifter' && !p.gift ? '🎁' : n.id === 'daily' && p.daily?.day !== dayKey() ? '★' : '';
         if (mark) {
           c.font = 'bold 16px Georgia';
@@ -1522,19 +1528,10 @@ export class Renderer {
     if (region.id === 'forest_west' && vis(HELL_GATE_POS.x, HELL_GATE_POS.y)) {
       entities.push({ y: HELL_GATE_POS.y, draw: () => drawHellGate(c, HELL_GATE_POS.x, HELL_GATE_POS.y, game.time) });
     }
-    for (const wp of WAYPOINTS) if (vis(wp.x, wp.y)) entities.push({y: wp.y - 4, draw: () => {
-      const unlocked = (p.waypoints || ['village']).includes(wp.id);
-      c.save();
-      c.strokeStyle = unlocked ? '#6cf2ff' : '#6c7a82'; c.lineWidth = 2;
-      c.beginPath(); c.ellipse(wp.x, wp.y, 22, 9, 0, 0, Math.PI * 2); c.stroke();
-      this.rect(c, wp.x - 8, wp.y - 44, 16, 44, '#242938');
-      this.rect(c, wp.x - 6, wp.y - 42, 12, 40, unlocked ? '#496e8c' : '#4a4e58');
-      this.rect(c, wp.x - 4, wp.y - 36, 8, 12, unlocked ? (Math.sin(game.time * 4) > 0 ? '#9efaff' : '#5ad0f0') : '#757d85');
-      c.textAlign = 'center'; c.font = 'bold 8px sans-serif';
-      c.fillStyle = unlocked ? '#b8fbff' : '#b4bec4';
-      c.fillText(unlocked ? `✦ ${wp.name}` : `🔒 ${wp.name}`, wp.x, wp.y - 52);
-      c.restore();
-    }});
+    for (const wp of WAYPOINTS) if (vis(wp.x, wp.y)) entities.push({
+      y: wp.y - 4,
+      draw: () => drawWaypoint(c, wp, (p.waypoints || ['village']).includes(wp.id), game.time)
+    });
     entities.sort((a, b) => a.y - b.y);
     for (const e of entities) e.draw();
     const locked=game.enemies.find(e=>e.id===game.combatTargetId && !e.dead && e.hp>0);
@@ -1735,6 +1732,16 @@ export class Renderer {
     this.cam.x=HOME.width>w?Math.max(0,Math.min(HOME.width-w,p.x-w/2)):(HOME.width-w)/2;
     this.cam.y=HOME.height>h?Math.max(0,Math.min(HOME.height-h,p.y-h/2)):(HOME.height-h)/2;
     c.fillStyle='#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
+    if ((p.homeId || 'player') === 'player') {
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#352820';
+      c.fillStyle = '#fff1cf';
+      const label = `${HOME_WARDROBE.name} · E`;
+      c.strokeText(label, HOME_WARDROBE.x, HOME_WARDROBE.y);
+      c.fillText(label, HOME_WARDROBE.x, HOME_WARDROBE.y);
+    }
     if (p.homeId === 'bar') drawBarCharacters(c, game.time);
     if (p.homeId === 'prison') drawWardenSadi(c, game.time);
     const fighters = p.homeId === 'dojo' ? dojoFightersAt(game.time, game.dojoFighter) : [];
@@ -1803,7 +1810,7 @@ export class Renderer {
       c.drawImage(this.halloweenTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
     } else if (m.id === 'cave') {
       if (!this.caveTerrain) {
-        this.caveTerrain = buildCaveTerrain(m.w, m.h);
+        this.caveTerrain = buildCaveTerrain(m.w, m.h, () => { this.caveTerrain = null; });
       }
       c.drawImage(this.caveTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
     } else if (m.id === 'forest_west') {

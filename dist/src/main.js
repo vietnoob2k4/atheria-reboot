@@ -1,19 +1,23 @@
 import { MAPS, mapAt } from './maps.js';
 import { HOME } from './home.js';
 import { drawGearIcon } from './hero-art.js';
-import { GEAR, GEAR_SLOTS, gearDefense } from './equipment.js';
+import { GEAR, GEAR_SLOTS, WARDROBE_SKINS, gearDefense } from './equipment.js';
 import { inventoryView, drawPortrait, statIcon } from './profile-ui.js';
 import { ATTRIBUTES, attributeBonus } from './attributes.js';
 import { PETS } from './pets.js';
 import { drawPet } from './pet-art.js';
 import { WORLD, OGRE_CAMP, NPCS, WAYPOINTS } from './world.js';
 import { controlKey, pressControl, MOVEMENT_KEYS } from './controls.js';
-import { WEAPONS, equippedWeapon, weaponId, ownedWeapons, attackDamage } from './weapons.js';
-import { drawWeapon } from './weapon-art.js';
+import { WEAPONS, weaponSoldBy, equippedWeapon, weaponId, ownedWeapons, attackDamage } from './weapons.js';
+import { drawWeapon, loadAkSprite } from './weapon-art.js';
+import { drawWeaponDealer, loadWeaponDealer } from './weapon-dealer-art.js';
+import { drawMerchant, loadMerchantSprite } from './merchant-art.js';
+import { paintHealthPotionIcons } from './potion-art.js';
 import { Network } from './network.js';
 import { Game, readSave, maxHp, maxMp, nextXp, SKILLS, SHOP, dayKey } from './engine.js';
 import { daylight, worldSeconds } from './daylight.js';
 import { Renderer } from './render.js';
+import { wardrobeSkinImage } from './wardrobe-art.js';
 import { npcPortraitHtml } from './npc-portraits.js';
 const $ = id => document.getElementById(id),
   modal = $('modal'),
@@ -21,7 +25,7 @@ const $ = id => document.getElementById(id),
 let content = modalContent;
 let portraitKey = '';
 let npcDrawer = false, renderingShop = false, activeShopId = null;
-const SHOP_NPCS = { merchant: { name: "Orin", intro: "Vũ khí cho mọi phong cách chiến đấu." }, blacksmith: { name: "Thợ rèn", intro: "Rèn vũ khí sắc bén cho hành trình của bạn." }, smith: { name: "Gorn", intro: "Mũ, giáp, áo choàng và giày cho hành trình của bạn." }, alchemist: { name: "Mira", intro: "Chuẩn bị bình máu và mana trước khi lên đường." }, petkeeper: { name: "An", intro: "Tìm một người bạn nhỏ cùng khám phá thế giới." }, stable: { name: "Dũng", intro: "Thuê ngựa và chuẩn bị cho những chuyến đi xa." } };
+const SHOP_NPCS = { weapondealer: { name: "Người buôn vũ khí", intro: "Tôi có AK nếu bạn cần vũ khí tầm xa." }, merchant: { name: "Orin", intro: "Tôi có bình máu và kiếm cho chuyến đi của bạn." }, blacksmith: { name: "Thợ rèn", intro: "Rèn vũ khí sắc bén cho hành trình của bạn." }, smith: { name: "Gorn", intro: "Mũ, giáp, áo choàng và giày cho hành trình của bạn." }, alchemist: { name: "Mira", intro: "Chuẩn bị bình máu và mana trước khi lên đường." }, petkeeper: { name: "An", intro: "Tìm một người bạn nhỏ cùng khám phá thế giới." }, stable: { name: "Dũng", intro: "Thuê ngựa và chuẩn bị cho những chuyến đi xa." } };
 let activeScreen = 'lobby', profileTab = 'character', embeddedProfile = false;
 function showScreen(name) {
   resetStick();
@@ -133,7 +137,7 @@ for (const [id, skill] of Object.entries(SKILLS)) {
     button.innerHTML = `<kbd>${skill.key}</kbd>${iconHtml}<small>${skill.name}</small><span class="skill-cost">${skill.mp} MP</span><i id="cool-${id}"></i>`;
     skillsBar.insertBefore(button, document.querySelector('[data-action="potion"]'));
   } else if (id === 'blacksmith') {
-    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => wId !== 'unarmed' && WEAPONS[wId].price > 0).map(wId => weaponCard(wId, true)).join('')}</div>`);
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => weaponSoldBy(wId, 'blacksmith')).map(wId => weaponCard(wId, true)).join('')}</div>`);
     bindWeapons(() => npcPanel('blacksmith'));
   } else {
     button.innerHTML = `<kbd>${skill.key}</kbd>${iconHtml}<small>${skill.name}</small><span class="skill-cost">${skill.mp} MP</span><i id="cool-${id}"></i>`;
@@ -142,6 +146,7 @@ for (const [id, skill] of Object.entries(SKILLS)) {
   button.setAttribute('aria-label', `${button.title} · Phím ${skill.key}`);
 }
 $('viewport').appendChild(skillsBar);
+paintHealthPotionIcons(skillsBar);
 function positionMessageBanner() {
   if (activeScreen !== 'world') return;
   const viewport = $('viewport').getBoundingClientRect();
@@ -404,7 +409,7 @@ async function toggleDevCheats() {
     if (!network.config?.devCheats) return toast('Máy chủ này không bật chế độ phát triển.');
     await network.send('dev-cheats');
   } else if (id === 'blacksmith') {
-    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => wId !== 'unarmed' && WEAPONS[wId].price > 0).map(wId => weaponCard(wId, true)).join('')}</div>`);
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => weaponSoldBy(wId, 'blacksmith')).map(wId => weaponCard(wId, true)).join('')}</div>`);
     bindWeapons(() => npcPanel('blacksmith'));
   } else {
     const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -431,7 +436,13 @@ function bindWeapons(refresh) {
   modal.classList.add('arsenal-modal');
   content.querySelectorAll('[data-weapon-art]').forEach(canvas => {
     const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
-    drawWeapon(c, canvas.dataset.weaponArt, 26, 58);
+    if (canvas.dataset.weaponArt === 'ak') {
+      loadAkSprite()?.then(() => {
+        if (canvas.isConnected) drawWeapon(c, 'ak', 32, 50, 1.3);
+      });
+    } else {
+      drawWeapon(c, canvas.dataset.weaponArt, 26, 58);
+    }
   });
   content.querySelectorAll('[data-weapon-equip],[data-weapon-buy]').forEach(button => button.onclick = async () => {
     button.disabled = true;
@@ -440,7 +451,10 @@ function bindWeapons(refresh) {
     else { if (buy) game.buyWeapon(id); else game.equipWeapon(id); game.save(storage); }
     refresh(); sync();
   });
-  content.querySelectorAll('[data-weapon-find]').forEach(button => button.onclick = () => navigate(280, 620, 'Đến gặp Orin để mua vũ khí.'));
+  content.querySelectorAll('[data-weapon-find]').forEach(button => button.onclick = () => {
+    const vendor = NPCS.find(npc => npc.id === 'merchant');
+    navigate(vendor.x, vendor.y, 'Đến gặp Orin để mua vũ khí.');
+  });
 }
 function petSection(shop = false) {
   const ids = shop ? Object.keys(PETS) : (game.p.pets || []);
@@ -485,6 +499,18 @@ function decorateNpcDrawer(id) {
   const bust = document.createElement('div');
   bust.className = `npc-bust ${id === 'demon_queen' ? 'cutout' : 'framed'}`;
   bust.innerHTML = npcPortraitHtml(id);
+  if (id === 'weapondealer' || id === 'merchant') {
+    const portrait = document.createElement('canvas');
+    portrait.width = 100;
+    portrait.height = 100;
+    portrait.setAttribute('aria-label', npcObj.name);
+    bust.append(portrait);
+    const loadSprite = id === 'merchant' ? loadMerchantSprite : loadWeaponDealer;
+    const drawSprite = id === 'merchant' ? drawMerchant : drawWeaponDealer;
+    loadSprite()?.then(() => {
+      if (portrait.isConnected) drawSprite(portrait.getContext('2d'), 50, 92);
+    });
+  }
   const plate = document.createElement('div');
   plate.className = 'npc-nameplate';
   plate.textContent = npcObj?.name || id;
@@ -493,22 +519,83 @@ function decorateNpcDrawer(id) {
   content.append(stage);
 }
 function waypointPanel() {
+  game.target = null;
   const unlocked = game.p.waypoints || ['village'];
   const canTravel = (game.p.scene || 'world') === 'world' && !game.p.duel;
   const hint = canTravel
     ? 'Đến gần trụ dịch chuyển để mở khóa điểm đến.'
     : 'Chỉ có thể dịch chuyển khi ở ngoài trời và không trong trận đấu.';
-  open(`<div class="eyebrow">ĐIỂM DỊCH CHUYỂN</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>${hint}</p><div class="items">${WAYPOINTS.map(w => {
+  open(`<div class="eyebrow">ĐIỂM DỊCH CHUYỂN</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>${hint}</p><p id="waypoint-status" role="status" hidden></p><div class="items">${WAYPOINTS.map(w => {
     const ok = unlocked.includes(w.id);
     return `<div class="item"><b>${w.name}</b><button class="primary" data-wp="${w.id}" ${ok && canTravel ? '' : 'disabled'}>${ok ? 'Dịch chuyển' : 'Chưa mở khóa'}</button></div>`;
   }).join('')}</div>`);
-  content.querySelectorAll('[data-wp]').forEach(b => b.onclick = async () => {
-    if (network.managed) await network.send('teleport', { id: b.dataset.wp });
-    else { game.teleportTo(b.dataset.wp); game.save(storage); }
-    close();
-  });
+  const buttons = [...content.querySelectorAll('[data-wp]:enabled')];
+  const status = $('waypoint-status');
+  for (const button of buttons) button.onclick = async () => {
+    for (const choice of buttons) choice.disabled = true;
+    status.hidden = false;
+    status.textContent = 'Đang dịch chuyển…';
+    try {
+      if (network.managed) {
+        await network.rpc('action', { action: 'teleport', waypointId: button.dataset.wp });
+      } else if (!game.teleportTo(button.dataset.wp)) {
+        throw Error('Không thể dịch chuyển đến điểm này.');
+      }
+      if (status.isConnected && modal.open) close();
+    } catch (error) {
+      status.textContent = error.message;
+      for (const choice of buttons) choice.disabled = false;
+    }
+  };
+}
+function wardrobePanel() {
+  const p = game.p;
+  const selected = p.equippedGear.skin;
+  const choices = [[null, 'Mặc định'], ...Object.entries(WARDROBE_SKINS)];
+  if (p.gear.includes('ninja_skin')) choices.push(['ninja_skin', GEAR.ninja_skin.name]);
+  open(`<h2>Tủ đồ</h2><div class="wardrobe-grid">${choices.map(([id, name], index) => `
+    <button class="wardrobe-choice" data-skin-choice="${index}" aria-pressed="${id === selected}" type="button">
+      <canvas width="76" height="94" aria-hidden="true"></canvas>
+      <span>${name}</span>
+      <small>${id === selected ? 'Đang mặc' : 'Mặc trang phục'}</small>
+    </button>`).join('')}</div><p id="wardrobe-status" role="status" hidden></p>`);
+  const status = $('wardrobe-status');
+  const buttons = [...content.querySelectorAll('[data-skin-choice]')];
+  for (const [index, button] of buttons.entries()) {
+    const [skin] = choices[index];
+    const preview = button.querySelector('canvas');
+    const drawPreview = () => {
+      if (preview.isConnected) renderer.drawHudPortrait(preview, { ...p, equippedGear: { ...p.equippedGear, skin } });
+    };
+    drawPreview();
+    const image = wardrobeSkinImage(skin);
+    if (image && !image.naturalWidth) image.decode().then(drawPreview, () => {});
+    button.onclick = async () => {
+      if (game.p.equippedGear.skin === skin) return;
+      for (const choice of buttons) choice.disabled = true;
+      try {
+        if (network.managed) {
+          await network.rpc('action', { action: 'change-skin', skin });
+        } else {
+          if (!game.changeSkin(skin)) throw Error('Hãy đến gần tủ đồ để đổi trang phục.');
+          game.save(storage);
+        }
+        if (status.isConnected && modal.open) {
+          wardrobePanel();
+          const active = content.querySelector('[aria-pressed="true"]');
+          active?.focus();
+        }
+        sync();
+      } catch (error) {
+        status.hidden = false;
+        status.textContent = error.message;
+        for (const choice of buttons) choice.disabled = false;
+      }
+    };
+  }
 }
 function npcPanel(id) {
+  if (id === 'home-wardrobe') { wardrobePanel(); return; }
   if (id === 'home-entry' || id === 'home-exit' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
     game.keys.clear(); game.target = null; game.analog = null;
     if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : 'player'); game.save(storage); }
@@ -528,7 +615,7 @@ function npcPanel(id) {
   try {
     if (Object.hasOwn(SHOP_NPCS, id)) {
       const npc = SHOP_NPCS[id];
-      open(`<div class="shop-greeting"><div class="npc-seal">${{ merchant: '⚔', blacksmith: '⚒', smith: '⚒', alchemist: '⚗', petkeeper: '✿', stable: '♞' }[id]}</div><div><div class="eyebrow">NGƯỜI DÂN ÁNH DƯƠNG</div><h2>${npc.name}</h2><p>${npc.intro}</p></div><button class="primary" id="open-npc-shop">Mua đồ →</button></div>`);
+      open(`<div class="shop-greeting"><div class="npc-seal">${{ weapondealer: '⚔', merchant: '⚔', blacksmith: '⚒', smith: '⚒', alchemist: '⚗', petkeeper: '✿', stable: '♞' }[id]}</div><div><div class="eyebrow">NGƯỜI DÂN ÁNH DƯƠNG</div><h2>${npc.name}</h2><p>${npc.intro}</p></div><button class="primary" id="open-npc-shop">Mua đồ →</button></div>`);
       $('open-npc-shop').onclick = () => shopPage(id);
     } else renderNpcPanel(id);
     decorateNpcDrawer(id);
@@ -699,8 +786,10 @@ function renderNpcPanel(id) {
       } catch (error) { toast(error.message); button.disabled = false; }
     };
   } else if (id === 'saintress') {
-    open(`<div class="eyebrow">THÁNH NỮ THÀNH PHỐ ÁNH DƯƠNG</div><h2>Thánh Nữ</h2><p>Cô ấy ban phước lành cho các lữ khách tại quảng trường thành phố. Bạn có thể xin bình máu hoặc mời Thánh Nữ đi cùng để chiến đấu và trị thương theo thời gian.</p><div class="auth-actions"><button class="primary" id="claim-saintress-potion">♥ Nhận +2 bình máu</button><button class="primary" id="hire-saintress" ${p.saintressAlly ? 'disabled' : ''}>${p.saintressAlly ? 'Đang đồng hành' : '✦ Đồng hành & Trị thương'}</button></div>`);
+    open(`<div class="eyebrow">THÁNH NỮ THÀNH PHỐ ÁNH DƯƠNG</div><h2>Thánh Nữ</h2><p>Cô ấy ban phước lành cho các lữ khách tại quảng trường thành phố. Bạn có thể xin bình máu hoặc mời Thánh Nữ đi cùng để chiến đấu và trị thương theo thời gian.</p><div class="auth-actions"><button class="primary" id="claim-saintress-potion"><canvas class="health-potion-art" width="32" height="32" data-health-potion aria-hidden="true"></canvas> Nhận 2 bình máu</button><button class="primary" id="hire-saintress" ${p.saintressAlly ? 'disabled' : ''}>${p.saintressAlly ? 'Đang đồng hành' : '✦ Đồng hành & Trị thương'}</button></div>`);
+    paintHealthPotionIcons(content);
     $('claim-saintress-potion').onclick = async () => {
+      $('claim-saintress-potion').disabled = true;
       if (network.managed) await network.send('claim-saintress-potion');
       else { game.claimSaintressPotion(); game.save(storage); }
       npcPanel(id); sync();
@@ -790,23 +879,23 @@ function renderNpcPanel(id) {
       game.acceptQuest();
       close();
     };
+  } else if (id === 'weapondealer') {
+    const stock = Object.keys(WEAPONS).filter(weapon => weaponSoldBy(weapon, id));
+    open(`<h2>Vũ khí tầm xa</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>.</p><div class="items weapon-grid">${stock.map(weapon => weaponCard(weapon, true)).join('')}</div>`);
+    bindWeapons(() => shopPage(id));
   } else if (id === 'blacksmith') {
-    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => wId !== 'unarmed' && WEAPONS[wId].price > 0).map(wId => weaponCard(wId, true)).join('')}</div>`);
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => weaponSoldBy(wId, 'blacksmith')).map(wId => weaponCard(wId, true)).join('')}</div>`);
     bindWeapons(() => npcPanel('blacksmith'));
   } else {
-    open(`<div class="eyebrow">NHÀ BUÔN · ORIN</div><h2>Kho vũ khí của Orin</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(id => id !== 'unarmed' && WEAPONS[id].price > 0).map(id => weaponCard(id, true)).join('')}</div><div class="items"><div class="item">♥ Bình máu · Hồi 80 HP<button class="primary" id="buy-potion">Mua · 15 vàng</button></div><div class="item">Nghỉ tại làng<button class="primary" id="rest">Hồi HP/MP · Miễn phí</button></div></div>`);
+    open(`<div class="eyebrow">NHÀ BUÔN · ORIN</div><h2>Kho vũ khí của Orin</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(id => weaponSoldBy(id, 'merchant')).map(id => weaponCard(id, true)).join('')}</div><div class="items"><div class="item"><span class="potion-item"><canvas class="health-potion-art" width="32" height="32" data-health-potion aria-hidden="true"></canvas>Bình máu · Hồi 80 HP</span><button class="primary" id="buy-potion" ${game.canSpendGold(SHOP.potion.price) ? '' : 'disabled'}>Mua · ${SHOP.potion.price} vàng</button></div><div class="item">Nghỉ tại làng<button class="primary" id="rest">Hồi HP/MP · Miễn phí</button></div></div>`);
     bindWeapons(() => npcPanel('merchant'));
+    paintHealthPotionIcons(content);
     $('buy-potion').onclick = async () => {
-      if (network.managed) {
-        await network.send('buy-potion');
-        npcPanel('merchant');
-        return;
-      }
-      if (!game.spendGold(15)) return toast('Bạn cần 15 vàng.');
-      p.potions++;
-      game.save(storage);
+      $('buy-potion').disabled = true;
+      if (network.managed) await network.send('buy-potion');
+      else if (game.buyItem('potion')) game.save(storage);
       npcPanel('merchant');
-      toast('Đã mua 1 bình máu.');
+      sync();
     };
     $('rest').onclick = async () => {
       if (network.managed) {
@@ -901,7 +990,8 @@ function panel(type) {
     };
   } else if (type === 'map') {
     const mw = 840, mh = Math.round(840 * WORLD.height / WORLD.width);
-    open(`<div class="eyebrow">BẢN ĐỒ THẾ GIỚI</div><h2>Thung lũng Ánh Dương</h2><div class="map-viewport"><canvas id="large-map" width="${mw}" height="${mh}"></canvas></div><p>Kéo để di chuyển bản đồ. Dùng 2 ngón tay (hoặc cuộn chuột) để phóng to / thu nhỏ. Chấm vàng: bạn · Boss · NPC.</p>`);
+    open(`<div class="eyebrow">BẢN ĐỒ THẾ GIỚI</div><h2>Thung lũng Ánh Dương</h2><div class="map-viewport"><canvas id="large-map" width="${mw}" height="${mh}"></canvas></div><p>Kéo để di chuyển bản đồ. Dùng 2 ngón tay (hoặc cuộn chuột) để phóng to / thu nhỏ. Chấm vàng: bạn · Boss · NPC.</p><div class="auth-actions"><button class="primary" id="map-waypoints">✦ Điểm dịch chuyển (T)</button></div>`);
+    $('map-waypoints').onclick = waypointPanel;
     const canvas = $('large-map'), c = canvas.getContext('2d');
     let zoom = 1, ox = 0, oy = 0;
     const pointers = new Map();
@@ -944,20 +1034,6 @@ function panel(type) {
       ox = wx - anchorX / zoom;
       oy = wy - anchorY / zoom;
       draw();
-      const mapBar = document.createElement('div');
-      mapBar.className = 'auth-actions';
-      mapBar.style.marginTop = '8px';
-      const wpBtn = document.createElement('button');
-      wpBtn.className = 'primary'; wpBtn.textContent = '✦ Điểm dịch chuyển (T)';
-      wpBtn.onclick = () => waypointPanel();
-      mapBar.appendChild(wpBtn);
-      for (const [label, tx, ty] of [['Làng', 520, 530], ['Rừng Tuyết', 4200, 940], ['Bãi Biển Kraken', 4900, 520], ['Võ Đường', 6100, 520], ['Thành Phố NieR', 7300, 520]]) {
-        const b = document.createElement('button');
-        b.className = 'primary'; b.textContent = label;
-        b.onclick = () => { if (!network.managed) { game.arriveAtMap({ x: tx, y: ty }, label); game.save(storage); close(); } else toast('Đi bộ sang phía đông để tới ' + label); };
-        mapBar.appendChild(b);
-      }
-      content.appendChild(mapBar);
     };
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
@@ -988,40 +1064,12 @@ function panel(type) {
         ox -= dx * (mw / box.width) / zoom;
         oy -= dy * (mh / box.height) / zoom;
         draw();
-        const mapBar = document.createElement('div');
-        mapBar.className = 'auth-actions';
-        mapBar.style.marginTop = '8px';
-        const wpBtn = document.createElement('button');
-        wpBtn.className = 'primary'; wpBtn.textContent = '✦ Điểm dịch chuyển (T)';
-        wpBtn.onclick = () => waypointPanel();
-        mapBar.appendChild(wpBtn);
-        for (const [label, tx, ty] of [['Làng', 520, 530], ['Rừng Tuyết', 4200, 940], ['Bãi Biển Kraken', 4900, 520], ['Võ Đường', 6100, 520], ['Thành Phố NieR', 7300, 520]]) {
-          const b = document.createElement('button');
-          b.className = 'primary'; b.textContent = label;
-          b.onclick = () => { if (!network.managed) { game.arriveAtMap({ x: tx, y: ty }, label); game.save(storage); close(); } else toast('Đi bộ sang phía đông để tới ' + label); };
-          mapBar.appendChild(b);
-        }
-        content.appendChild(mapBar);
       }
     });
     const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, up);
     draw();
-    const mapBar = document.createElement('div');
-    mapBar.className = 'auth-actions';
-    mapBar.style.marginTop = '8px';
-    const wpBtn = document.createElement('button');
-    wpBtn.className = 'primary'; wpBtn.textContent = '✦ Điểm dịch chuyển (T)';
-    wpBtn.onclick = () => waypointPanel();
-    mapBar.appendChild(wpBtn);
-    for (const [label, tx, ty] of [['Làng', 520, 530], ['Rừng Tuyết', 4200, 940], ['Bãi Biển Kraken', 4900, 520], ['Võ Đường', 6100, 520], ['Thành Phố NieR', 7300, 520]]) {
-      const b = document.createElement('button');
-      b.className = 'primary'; b.textContent = label;
-      b.onclick = () => { if (!network.managed) { game.arriveAtMap({ x: tx, y: ty }, label); game.save(storage); close(); } else toast('Đi bộ sang phía đông để tới ' + label); };
-      mapBar.appendChild(b);
-    }
-    content.appendChild(mapBar);
-  } else open(`<div class="eyebrow">CẨM NANG TÂN THỦ</div><h2>Chào mừng đến Aetheria</h2><p><b>Khóa mục tiêu:</b> Nhấp vào quái hoặc nhấn Tab để đổi mục tiêu; Esc để bỏ khóa. Chọn mục tiêu trước khi dùng kỹ năng tấn công. Riêng phím 8 — Vòng cưa hộ thể tự kích hoạt quanh người, không cần mục tiêu. Hỏa long và Thiên lôi nhắm vào quái đã khóa; các chiêu vòng tròn vẫn đánh quanh nhân vật, cần mục tiêu nằm trong tầm.</p><p><b>WASD / phím mũi tên</b> để di chuyển, hoặc nhấn vào mặt đất. Chuyển động bằng chuột đi theo đường thẳng; hãy tự đi vòng vật cản.</p><p><b>Space</b>: đánh bằng vũ khí đang cầm · <b>1</b>: Lốc kiếm (18 MP, hồi 5 giây) · <b>2</b>: lướt (10 MP, hồi 3 giây) · <b>Q</b>: bình máu · <b>E</b>: nói chuyện · <b>B</b>: túi đồ.</p><p><b>3 — Hỏa long</b>: bùng lửa phía trước, 16 MP / 4s.<br><b>4 — Băng liên</b>: nổ băng quanh người, làm chậm quái 60% trong 3s, 20 MP / 7s.<br><b>5 — Thiên lôi</b>: tự chọn quái gần nhất trong tầm 240, đánh lan quanh mục tiêu, 24 MP / 8s.<br><b>6 — Tinh tú bộc phá</b>: nổ ánh sáng cầu vồng diện rộng, 40 MP / 16s.</p><p><b>7 — Ánh sáng của Đảng</b>: chiêu riêng của cặp búa liềm. Tỏa cột sáng đỏ–vàng rực rỡ, đánh mọi quái trong bán kính 16m (320 đơn vị), 30 MP / 12s. Chỉ hiện khi trang bị cặp búa liềm.</p><p><b>8 — Vòng cưa hộ thể</b>: 3 lưỡi cưa quay quanh người trong 6 giây, 28 MP / hồi 14 giây. Chỉ gây sát thương khi lưỡi cưa chạm quái, mỗi quái tối đa một lần/0,45 giây. Không cần khóa mục tiêu.</p><p>Các kỹ năng bùng nổ gây sát thương ngay khi kích hoạt. Hỏa long theo hướng mặt; các vòng phép đánh quanh người. MP tự hồi theo thời gian hoặc nghỉ miễn phí tại Orin.</p><p>Gặp Elara ở gần ngôi nhà mái đỏ, nhận nhiệm vụ rồi đi qua cầu sang phía đông. Hạ 5 Slime và trở về nhận thưởng. Orin bán đủ 10 loại vũ khí và kiếm sắt nâng cấp. Nhấn B để xem điểm mạnh, mua tại Orin rồi trang bị trong túi. Chỉ cầm 1 vũ khí cùng lúc; cặp búa liềm là 1 bộ. Giữ Space hoặc nút đánh để dùng máy cưa/AK liên tục. Cung và AK tự ngắm quái có đường bắn thông thoáng; thương đâm theo hướng mặt. Orin cũng bán bình máu và cho nghỉ miễn phí.</p><p>Tiến trình tự lưu trên trình duyệt sau mỗi 5 giây. Bản web tĩnh chơi đơn. Khi chạy bằng máy chủ Node.js đi kèm, game có phòng nhiều người chơi và trò chuyện phòng; đăng nhập để lưu nhân vật vào PostgreSQL online. Chơi khách chỉ lưu trong phiên. Khi mất mạng, client tự kết nối lại và không ghi đè nhân vật DB bằng bản chơi đơn.</p><button class="primary" id="guide-close">Bắt đầu khám phá</button>`);
+  } else open(`<div class="eyebrow">CẨM NANG TÂN THỦ</div><h2>Chào mừng đến Aetheria</h2><p><b>Khóa mục tiêu:</b> Nhấp vào quái hoặc nhấn Tab để đổi mục tiêu; Esc để bỏ khóa. Chọn mục tiêu trước khi dùng kỹ năng tấn công. Riêng phím 8 — Vòng cưa hộ thể tự kích hoạt quanh người, không cần mục tiêu. Hỏa long và Thiên lôi nhắm vào quái đã khóa; các chiêu vòng tròn vẫn đánh quanh nhân vật, cần mục tiêu nằm trong tầm.</p><p><b>WASD / phím mũi tên</b> để di chuyển, hoặc nhấn vào mặt đất. Chuyển động bằng chuột đi theo đường thẳng; hãy tự đi vòng vật cản.</p><p><b>Space</b>: đánh bằng vũ khí đang cầm · <b>1</b>: Lốc kiếm (18 MP, hồi 5 giây) · <b>2</b>: lướt (10 MP, hồi 3 giây) · <b>Q</b>: bình máu · <b>E</b>: nói chuyện · <b>B</b>: túi đồ.</p><p><b>3 — Hỏa long</b>: bùng lửa phía trước, 16 MP / 4s.<br><b>4 — Băng liên</b>: nổ băng quanh người, làm chậm quái 60% trong 3s, 20 MP / 7s.<br><b>5 — Thiên lôi</b>: tự chọn quái gần nhất trong tầm 240, đánh lan quanh mục tiêu, 24 MP / 8s.<br><b>6 — Tinh tú bộc phá</b>: nổ ánh sáng cầu vồng diện rộng, 40 MP / 16s.</p><p><b>7 — Ánh sáng của Đảng</b>: chiêu riêng của cặp búa liềm. Tỏa cột sáng đỏ–vàng rực rỡ, đánh mọi quái trong bán kính 16m (320 đơn vị), 30 MP / 12s. Chỉ hiện khi trang bị cặp búa liềm.</p><p><b>8 — Vòng cưa hộ thể</b>: 3 lưỡi cưa quay quanh người trong 6 giây, 28 MP / hồi 14 giây. Chỉ gây sát thương khi lưỡi cưa chạm quái, mỗi quái tối đa một lần/0,45 giây. Không cần khóa mục tiêu.</p><p>Các kỹ năng bùng nổ gây sát thương ngay khi kích hoạt. Hỏa long theo hướng mặt; các vòng phép đánh quanh người. MP tự hồi theo thời gian hoặc nghỉ miễn phí tại Orin.</p><p>Gặp Elara ở gần ngôi nhà mái đỏ, nhận nhiệm vụ rồi đi qua cầu sang phía đông. Hạ 5 Slime và trở về nhận thưởng. Mua kiếm ở Thợ rèn và AK ở người buôn vũ khí tại Thành Phố Ánh Dương. Nhấn B để xem điểm mạnh và trang bị vũ khí đã mua. Chỉ cầm 1 vũ khí cùng lúc; cặp búa liềm là 1 bộ. Giữ Space hoặc nút đánh để dùng máy cưa/AK liên tục. Cung và AK tự ngắm quái có đường bắn thông thoáng; thương đâm theo hướng mặt. Orin cũng bán bình máu và cho nghỉ miễn phí.</p><p>Tiến trình tự lưu trên trình duyệt sau mỗi 5 giây. Bản web tĩnh chơi đơn. Khi chạy bằng máy chủ Node.js đi kèm, game có phòng nhiều người chơi và trò chuyện phòng; đăng nhập để lưu nhân vật vào PostgreSQL online. Chơi khách chỉ lưu trong phiên. Khi mất mạng, client tự kết nối lại và không ghi đè nhân vật DB bằng bản chơi đơn.</p><button class="primary" id="guide-close">Bắt đầu khám phá</button>`);
   if ($('guide-close')) $('guide-close').onclick = close;
 }
 function updateLobbySession() {
@@ -1058,7 +1106,8 @@ function sync() {
   attackButton.querySelector('small').textContent = weapon.auto ? 'Giữ để đánh' : 'Tấn công';
   attackButton.title = `${weapon.name} · ${weapon.strength}`;
   const sheet = renderer.npc2Sheet;
-  const appearanceKey = JSON.stringify([!!(sheet?.complete && sheet.naturalWidth), weapon.id, p.equippedGear]);
+  const skinReady = !!wardrobeSkinImage(p.equippedGear?.skin)?.naturalWidth;
+  const appearanceKey = JSON.stringify([!!(sheet?.complete && sheet.naturalWidth), skinReady, weapon.id, p.equippedGear]);
   if (appearanceKey !== portraitKey) {
     renderer.drawHudPortrait($('hero-portrait'), p);
     portraitKey = appearanceKey;
@@ -1097,7 +1146,7 @@ function sync() {
   }
   const npc = game.nearestNPC();
   const waypoint = npc ? null : game.nearestWaypoint();
-  const interaction = npc ? (npc.portal ? npc.name : npc.fighterId ? `Thách đấu ${npc.name}` : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
+  const interaction = npc ? (npc.id === 'home-wardrobe' ? 'Mở tủ đồ' : npc.portal ? npc.name : npc.fighterId ? `Thách đấu ${npc.name}` : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
   const interacting = !!interaction && !game.combatTarget();
   primaryAttack.querySelector('.action-icon').textContent = interacting ? '?' : '⚔';
   primaryAttack.querySelector('small').textContent = interacting ? 'Tương tác' : equippedWeapon(p).auto ? 'Giữ để đánh' : 'Tấn công';
@@ -1129,7 +1178,7 @@ $('quest-button').onclick = () => {
 };
 $('pet-shop').onclick = () => navigate(680, 740, 'Đến cửa hàng thú cưng ở góc đông nam làng.');
 $('village').onclick = () => navigate(460, 510, 'Đang hướng về làng Ánh Dương.');
-$('ogre-camp').onclick = () => navigate(OGRE_CAMP.x - 210, OGRE_CAMP.y, 'Trại Nanh Đá ở phía đông. Qua cầu rồi tiếp tục đi về hướng đông.');
+$('ogre-camp').onclick = () => navigate(OGRE_CAMP.approach.x, OGRE_CAMP.approach.y, 'Ogre canh cổng Địa Ngục ở phía tây Rừng Tây.');
 $('forest').onclick = () => navigate(1020, 520, 'Khu rừng nằm bên kia cầu gỗ.');
 $('map-button').onclick = () => panel('map');
 document.querySelector('.map-card').onclick = () => panel('map');

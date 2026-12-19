@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, readSave, SAVE_KEY, maxHp } from '../dist/src/engine.js';
-import { WEAPONS, attackDamage, ownedWeapons } from '../dist/src/weapons.js';
+import { NPCS, blocked } from '../dist/src/world.js';
+import { mapAt } from '../dist/src/maps.js';
+import { WEAPONS, attackDamage, ownedWeapons, weaponSoldBy } from '../dist/src/weapons.js';
 
 function arena(id,points) {
   const g=new Game();
@@ -127,4 +129,28 @@ test('radiance hits every monster in a true 10 metre circle, including the bound
   assert.equal(effect.radius,200);assert.equal(effect.x,g.p.x);assert.equal(effect.y,g.p.y);
   for(let i=0;i<34;i++) g.update(.05,false);
   assert.equal(g.vfx.some(v=>v.type==='radiance'),false);
+});
+
+test('city weapon dealer sells only the AK and purchases preserve the equipped weapon', () => {
+  const dealer = NPCS.find(npc => npc.id === 'weapondealer');
+  assert.equal(mapAt(dealer).id, 'city');
+  assert.equal(blocked(dealer.x, dealer.y), false);
+  assert.deepEqual(Object.keys(WEAPONS).filter(id => weaponSoldBy(id, dealer.id)), ['ak']);
+  assert.equal(weaponSoldBy('ak', 'blacksmith'), false);
+
+  const g = new Game();
+  g.p.gold = WEAPONS.ak.price + 5;
+  assert.equal(g.buyWeapon('ak'), false);
+  Object.assign(g.p, { x: dealer.x, y: dealer.y });
+  assert.equal(g.nearestNPC().id, dealer.id);
+  assert.equal(g.buyWeapon('woodenSword'), false);
+  assert.equal(g.buyWeapon('ak'), true);
+  assert.equal(g.p.weapon, 'unarmed');
+  assert.equal(g.p.gold, 5);
+  assert.equal(g.buyWeapon('ak'), false);
+  assert.equal(g.equipWeapon('ak'), true);
+
+  const storage = new Map();
+  g.save({ setItem: (key, value) => storage.set(key, value) });
+  assert.equal(readSave({ getItem: key => storage.get(key) }).weapon, 'ak');
 });

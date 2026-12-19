@@ -14,6 +14,11 @@ export const WEAPONS = Object.freeze({
     name: 'Dao Nhỏ', strength: 'Con dao nhỏ gọn, ra đòn cực nhanh (mỗi đòn thứ 3 chí mạng x2).',
     damage: 11, scaling: 1.5, skillBonus: 0, range: 56, cooldown: 0.28, targets: 1, color: '#d9e3e8', price: 0
   }),
+  ak: Object.freeze({
+    id: 'ak', kind: 'rifle', style: 'ranged', icon: '🎯', auto: true,
+    name: 'AK', strength: 'Vũ khí tầm xa. Giữ nút tấn công để bắn liên tục vào mục tiêu trong tầm.',
+    damage: 16, scaling: 2, skillBonus: 0, range: 260, cooldown: 0.24, targets: 1, color: '#ffd280', price: 220
+  }),
   woodenSword: Object.freeze({
     id: 'woodenSword', kind: 'sword', style: 'melee',
     name: 'Kiếm Gỗ Tập Sự', strength: 'Nhẹ, dễ sử dụng cho người mới.',
@@ -60,6 +65,11 @@ export const WEAPONS = Object.freeze({
     damage: 80, scaling: 6.5, skillBonus: 0, range: 92, cooldown: 0.34, targets: 3, color: '#ffe678', price: 1800
   })
 });
+
+export function weaponSoldBy(id, vendorId) {
+  if (typeof id !== 'string' || !Object.hasOwn(WEAPONS, id) || WEAPONS[id].price <= 0) return false;
+  return id === 'ak' ? vendorId === 'weapondealer' : vendorId === 'merchant' || vendorId === 'blacksmith';
+}
 
 export function weaponId(player) {
   const id = player?.weapon;

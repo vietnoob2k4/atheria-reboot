@@ -173,6 +173,10 @@ export function createGameServer({store, storeManager, env=process.env}) {
       if(!devCheatsAllowed) throw new PublicError(403,'Chế độ phát triển đã bị tắt trên máy chủ này.');
       g.setDevCheats(!g.devCheats);return;
     }
+    if(action==='change-skin') {
+      if (!g.changeSkin(data.skin)) throw new PublicError(400,'Hãy đến gần tủ đồ và chọn trang phục có sẵn.');
+      return;
+    }
     if(action==='buy-gear') {g.buyGear(data.gear);return;}
     if(action==='equip-gear') {g.equipGear(data.gear,data.slot);return;}
     if(action==='allocate-stat') {g.allocateStat(data.stat);return;}
@@ -182,7 +186,11 @@ export function createGameServer({store, storeManager, env=process.env}) {
     if(action==='mount') {g.toggleMount();return;}
     if(action==='buy-car') {g.buyCar();return;}
     if(action==='recruit-extra') {g.recruitExtraAlly(data.id);return;}
-    if(action==='teleport') {g.teleportTo(data.id);return;}
+    if(action==='teleport') {
+      const waypointId = data.waypointId ?? data.id;
+      if (!g.teleportTo(waypointId)) throw new PublicError(400,'Không thể dịch chuyển đến điểm này.');
+      return;
+    }
     if(action==='hire-healer') {g.hireHealer();return;}
     if(action==='hire-companion') {g.hireCompanion();return;}
     if(action==='invite-riflewoman'){g.inviteRiflewoman();return;}
@@ -202,9 +210,9 @@ export function createGameServer({store, storeManager, env=process.env}) {
     if(action==='buy-weapon') {g.buyWeapon(data.weapon);return;}
     if(action==='equip-weapon') {g.equipWeapon(data.weapon);return;}
     if(action==='quest') {if(g.nearestNPC()?.id==='elara') g.acceptQuest(); return;}
-    if(['buy-potion','buy-sword','rest'].includes(action)) {
+    if(action==='buy-potion') {g.buyItem('potion');return;}
+    if(['buy-sword','rest'].includes(action)) {
       if(g.nearestNPC()?.id!=='merchant') return;
-      if(action==='buy-potion' && g.spendGold(15)) p.potions++;
       if(action==='buy-sword') g.buyWeapon('ironSword');
       if(action==='rest') {p.hp=maxHp(p);p.mp=maxMp(p);}
       return;
