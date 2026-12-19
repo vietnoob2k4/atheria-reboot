@@ -22,6 +22,12 @@ export const SHOP = Object.freeze({
   armor2: { npc: 'smith', price: 320, name: 'Giáp xích', armor: 2 },
   armor3: { npc: 'smith', price: 700, name: 'Giáp thép', armor: 3 }
 });
+export const PRODUCE_SHOP = Object.freeze({
+  rice_ball: { price: 12, name: 'Cơm Nắm Làng Quê', desc: 'Hồi ngay 45 HP và 15 MP', hp: 45, mp: 15 },
+  fresh_apple: { price: 15, name: 'Táo Đỏ Vườn Nhà', desc: 'Hồi ngay 65 HP', hp: 65, mp: 0 },
+  sweet_corn: { price: 18, name: 'Bắp Ngọt Nướng', desc: 'Hồi ngay 35 MP', hp: 0, mp: 35 },
+  farm_basket: { price: 30, name: 'Giỏ Nông Sản Tươi', desc: 'Hồi đầy HP/MP & +1 Bình máu', full: true, potions: 1 }
+});
 export const SKILLS = Object.freeze({
   flurrySlash: Object.freeze({
     id: 'flurrySlash',
@@ -608,7 +614,7 @@ export class Game {
   claimChiefSword() {
     const npc = NPCS.find(n => n.id === 'chief');
     if (!npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 95) {
-      this.emit('toast', 'Hãy đến gần Trưởng làng Hyouri để nhận kiếm.');
+      this.emit('toast', 'Hãy đến gần Trưởng làng Elara để nhận kiếm.');
       return false;
     }
     const owned = ownedWeapons(this.p);
@@ -618,7 +624,7 @@ export class Game {
     }
     this.p.weapons = [...owned, 'soldierSword'];
     if (weaponId(this.p) === 'unarmed') this.p.weapon = 'soldierSword';
-    this.emit('toast', 'Trưởng làng Hyouri đã trao cho bạn Kiếm Binh Sĩ!');
+    this.emit('toast', 'Trưởng làng Elara đã trao cho bạn Kiếm Binh Sĩ!');
     return true;
   }
   travelHalloween(enter = true) {
@@ -897,6 +903,22 @@ export class Game {
     else if (id === 'mana5') p.mpPotions += 5;
     else {p.armor=item.armor;const id=['leather','chain','plate'][item.armor-1];if(!p.gear.includes(id))p.gear.push(id);p.equippedGear.armor=id;}
     this.emit('toast', `Đã mua ${item.name}.`);
+    return true;
+  }
+  buyProduce(id) {
+    if (typeof id !== 'string' || !Object.hasOwn(PRODUCE_SHOP, id)) return false;
+    if (!this.nearNpc('hyori', 'Hyori')) return false;
+    const item = PRODUCE_SHOP[id], p = this.p;
+    if (!this.spendGold(item.price)) { this.emit('toast', `Cần ${item.price} vàng để mua ${item.name}.`); return false; }
+    if (item.full) {
+      p.hp = maxHp(p);
+      p.mp = maxMp(p);
+      p.potions = (p.potions || 0) + (item.potions || 0);
+    } else {
+      if (item.hp) p.hp = Math.min(maxHp(p), (p.hp || 0) + item.hp);
+      if (item.mp) p.mp = Math.min(maxMp(p), (p.mp || 0) + item.mp);
+    }
+    this.emit('toast', `Đã mua ${item.name} từ Hyori!`);
     return true;
   }
   claimGift() {

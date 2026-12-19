@@ -211,6 +211,7 @@ export function createGameServer({store, storeManager, env=process.env}) {
     if(action==='equip-weapon') {g.equipWeapon(data.weapon);return;}
     if(action==='quest') {if(g.nearestNPC()?.id==='elara') g.acceptQuest(); return;}
     if(action==='buy-potion') {g.buyItem('potion');return;}
+    if(action==='buy-produce') {g.buyProduce(data.item);return;}
     if(['buy-sword','rest'].includes(action)) {
       if(g.nearestNPC()?.id!=='merchant') return;
       if(action==='buy-sword') g.buyWeapon('ironSword');

@@ -1,8 +1,21 @@
-// Village Chief (Hyouri Miyazaki) sprite renderer using assets/tilemap/char/HYOURI MIYAZAKI/Gemini_Generated_Image (1).png
-const CHIEF_SHEET_SRC = './assets/tilemap/char/HYOURI MIYAZAKI/Gemini_Generated_Image (1).png';
+// Village Chief (Elara) & Hyori (Agricultural Produce Vendor) sprite renderers
+const ELARA_CHIEF_SHEET_SRC = './assets/tilemap/char/elara/Gemini_Generated_Image (7).png';
+const HYOURI_SHEET_SRC = './assets/tilemap/char/HYOURI MIYAZAKI/Gemini_Generated_Image (1).png';
 
-// Standing & cheerful idle frames: [sx, sy, sw, sh, anchorX, anchorY]
-const FRAMES = Object.freeze({
+// Elara Village Chief: 8 front-facing standing idle frames [sx, sy, sw, sh, anchorX, anchorY]
+const ELARA_FRAMES = Object.freeze([
+  [54, 324, 313, 1046, 156, 1046],
+  [379, 324, 313, 1046, 156, 1046],
+  [703, 324, 312, 1046, 156, 1046],
+  [1026, 324, 313, 1046, 156, 1046],
+  [1350, 324, 313, 1046, 156, 1046],
+  [1673, 324, 313, 1046, 156, 1046],
+  [1998, 324, 313, 1046, 156, 1046],
+  [2321, 324, 314, 1046, 157, 1046]
+]);
+
+// Hyori Miyazaki: standing & cheerful idle frames [sx, sy, sw, sh, anchorX, anchorY]
+const HYOURI_FRAMES = Object.freeze({
   idle: [
     [747, 73, 146, 441, 76, 441],
     [978, 73, 149, 439, 76, 439],
@@ -17,10 +30,13 @@ const FRAMES = Object.freeze({
   ]
 });
 
-const UNIFORM_SCALE = 74 / 442;
+const ELARA_SCALE = 78 / 1046;
+const HYOURI_SCALE = 74 / 442;
 
-let chiefCanvas = null;
-let chiefLoading = false;
+const sheets = {
+  elara: { canvas: null, loading: false, src: ELARA_CHIEF_SHEET_SRC },
+  hyouri: { canvas: null, loading: false, src: HYOURI_SHEET_SRC }
+};
 
 function buildTransparentSheet(img) {
   const cv = document.createElement('canvas');
@@ -30,7 +46,7 @@ function buildTransparentSheet(img) {
   ctx.drawImage(img, 0, 0);
   const imgData = ctx.getImageData(0, 0, cv.width, cv.height);
   const d = imgData.data;
-  // Strip outer light-gray/white backdrop only from pixels connected to edges or > 236 brightness
+  // Strip outer light-gray/white backdrop only from pixels connected to edges
   const w = cv.width;
   const h = cv.height;
   const visited = new Uint8Array(w * h);
@@ -55,22 +71,23 @@ function buildTransparentSheet(img) {
   return cv;
 }
 
-function getChiefSheet() {
+function getSheet(key) {
   if (typeof Image === 'undefined' || typeof document === 'undefined') return null;
-  if (!chiefLoading) {
-    chiefLoading = true;
+  const entry = sheets[key];
+  if (!entry.loading) {
+    entry.loading = true;
     const img = new Image();
     img.onload = () => {
-      try { chiefCanvas = buildTransparentSheet(img); } catch { chiefCanvas = img; }
+      try { entry.canvas = buildTransparentSheet(img); } catch { entry.canvas = img; }
     };
-    img.src = CHIEF_SHEET_SRC;
+    img.src = entry.src;
   }
-  return chiefCanvas;
+  return entry.canvas;
 }
 
-export function drawChief(c, npc, time = 0, greeting = false) {
+function drawFromSheet(c, npc, key, frames, scale, fps, fallbackColor, time) {
   if (!c || !npc) return;
-  const sheet = getChiefSheet();
+  const sheet = getSheet(key);
   const dir = (npc.facing ?? 1) < 0 ? -1 : 1;
 
   c.save();
@@ -80,7 +97,7 @@ export function drawChief(c, npc, time = 0, greeting = false) {
   c.fill();
 
   if (!sheet) {
-    c.fillStyle = '#d96b43';
+    c.fillStyle = fallbackColor;
     c.beginPath();
     c.arc(npc.x, npc.y - 24, 14, 0, Math.PI * 2);
     c.fill();
@@ -88,17 +105,25 @@ export function drawChief(c, npc, time = 0, greeting = false) {
     return;
   }
 
-  const list = greeting ? FRAMES.greet : FRAMES.idle;
   const nowSec = typeof performance !== 'undefined' ? performance.now() / 1000 : time;
-  const idx = Math.floor(nowSec * 2.5) % list.length;
-  const [sx, sy, sw, sh, ax, ay] = list[idx];
-  const dw = sw * UNIFORM_SCALE;
-  const dh = sh * UNIFORM_SCALE;
-  const dx = -ax * UNIFORM_SCALE;
-  const dy = -ay * UNIFORM_SCALE + 4;
+  const idx = Math.floor(nowSec * fps) % frames.length;
+  const [sx, sy, sw, sh, ax, ay] = frames[idx];
+  const dw = sw * scale;
+  const dh = sh * scale;
+  const dx = -ax * scale;
+  const dy = -ay * scale + 4;
 
   c.translate(Math.round(npc.x), Math.round(npc.y));
   c.scale(dir, 1);
   c.drawImage(sheet, sx, sy, sw, sh, dx, dy, dw, dh);
   c.restore();
+}
+
+export function drawChief(c, npc, time = 0) {
+  drawFromSheet(c, npc, 'elara', ELARA_FRAMES, ELARA_SCALE, 3.0, '#9c78d8', time);
+}
+
+export function drawHyouri(c, npc, time = 0, greeting = false) {
+  const frames = greeting ? HYOURI_FRAMES.greet : HYOURI_FRAMES.idle;
+  drawFromSheet(c, npc, 'hyouri', frames, HYOURI_SCALE, 2.5, '#e26c48', time);
 }

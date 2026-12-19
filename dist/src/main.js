@@ -16,7 +16,7 @@ import { paintHealthPotionIcons } from './potion-art.js';
 import { paintEnergyShieldIcon } from './shield-art.js';
 import { paintFlurrySlashIcon } from './flurry-slash-art.js';
 import { Network } from './network.js';
-import { Game, readSave, maxHp, maxMp, nextXp, SKILLS, SHOP, dayKey } from './engine.js';
+import { Game, readSave, maxHp, maxMp, nextXp, SKILLS, SHOP, PRODUCE_SHOP, dayKey } from './engine.js';
 import { daylight, worldSeconds } from './daylight.js';
 import { Renderer } from './render.js';
 import { wardrobeSkinImage } from './wardrobe-art.js';
@@ -737,12 +737,23 @@ function renderNpcPanel(id) {
     };
   } else if (id === 'chief') {
     const claimed = ownedWeapons(p).includes('soldierSword');
-    open(`<div class="eyebrow">TRƯỞNG LÀNG · HYOURI MIYAZAKI</div><h2>${claimed ? 'Chúc bạn lên đường bình an!' : 'Món quà dành cho người bảo vệ làng'}</h2><p>${claimed ? 'Bạn đã nhận Kiếm Binh Sĩ. Hãy mở Túi đồ (B) để đổi vũ khí bất cứ lúc nào.' : 'Ngôi làng đang bị sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Binh Sĩ</b> này để tự vệ và bảo vệ mọi người!'}</p><button class="primary" id="claim-chief-sword" ${claimed ? 'disabled' : ''}>${claimed ? 'Đã nhận Kiếm Binh Sĩ' : 'Nhận Kiếm Binh Sĩ'}</button>`);
+    open(`<div class="eyebrow">TRƯỞNG LÀNG · ELARA</div><h2>${claimed ? 'Chúc bạn lên đường bình an!' : 'Món quà dành cho người bảo vệ làng'}</h2><p>${claimed ? 'Bạn đã nhận Kiếm Binh Sĩ. Hãy mở Túi đồ (B) để đổi vũ khí bất cứ lúc nào.' : 'Ngôi làng đang bị sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Binh Sĩ</b> này để tự vệ và bảo vệ mọi người!'}</p><button class="primary" id="claim-chief-sword" ${claimed ? 'disabled' : ''}>${claimed ? 'Đã nhận Kiếm Binh Sĩ' : 'Nhận Kiếm Binh Sĩ'}</button>`);
     $('claim-chief-sword').onclick = async () => {
       if (network.managed) await network.send('claim-chief-sword');
       else { game.claimChiefSword(); game.save(storage); }
       npcPanel(id); sync();
     };
+  } else if (id === 'hyori') {
+    open(`<div class="eyebrow">SẠP NÔNG SẢN · HYORI</div><h2>Nông sản tươi mới của làng</h2><p>Chào mừng bạn ghé sạp nông sản ở góc làng! Bạn đang có <b class="gold">${goldLabel()} vàng</b>. Nông sản tươi giúp hồi phục thể lực ngay khi mua.</p><div class="items">${Object.entries(PRODUCE_SHOP).map(([itemId, item]) => `<div class="item"><span><b>${item.name}</b> · ${item.desc}</span><button class="primary" data-produce="${itemId}" ${game.canSpendGold(item.price) ? '' : 'disabled'}>Mua · ${item.price} vàng</button></div>`).join('')}</div>`);
+    content.querySelectorAll('[data-produce]').forEach(btn => {
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const itemId = btn.dataset.produce;
+        if (network.managed) await network.send('buy-produce', { item: itemId });
+        else { game.buyProduce(itemId); game.save(storage); }
+        npcPanel(id); sync();
+      };
+    });
   } else if (id === 'rebecca') {
     open(`<div class="eyebrow">NỮ ĐẤU SĨ ĐẤU TRƯỜNG</div><h2>Rebecca</h2><p>Cô ấy đang đứng gác tại cửa Đấu Trường. Bạn muốn thách đấu tập luyện hay mời Rebecca đồng hành cùng mình?</p><div class="auth-actions"><button class="primary" id="spar-rebecca">⚔ Đấu tập</button><button class="primary" id="invite-rebecca" ${p.rebeccaAlly ? 'disabled' : ''}>${p.rebeccaAlly ? 'Đang đồng hành' : '✦ Đồng hành'}</button></div>`);
     $('spar-rebecca').onclick = async () => {

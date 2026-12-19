@@ -6,6 +6,7 @@ import { JAPAN_COLLIDERS, JAPAN_BOSS_COLLIDERS } from './japan-art.js';
 import { JUNGLE_COLLIDERS } from './jungle-art.js';
 import { HALLOWEEN, HALLOWEEN_SOLIDS } from './halloween-art.js';
 import { CAVE_MAP, CAVE_COLLIDERS } from './cave-art.js';
+import { HERO_POND } from './terrain-art.js';
 export const WORLD = Object.freeze({
   width: 1920,
   height: 1080,
@@ -16,13 +17,14 @@ export const WEST_FOREST = Object.freeze({ x: -1200, east: 420 });
 
 export const SAMURAI_ARENA = Object.freeze({ x: 0, y: 0, radius: 0 });
 export const OGRE_CAMP = Object.freeze({
-  x: HELL_GATE_POS.x,
+  x: -1690,
   y: HELL_GATE_POS.y,
-  boss: { x: HELL_GATE_POS.x + 100, y: HELL_GATE_POS.y },
-  approach: { x: HELL_GATE_POS.x + 370, y: HELL_GATE_POS.y }
+  boss: { x: -1360, y: HELL_GATE_POS.y },
+  approach: { x: -1285, y: HELL_GATE_POS.y }
 });
 export const NPCS = Object.freeze([
-  { id: 'chief', name: 'Trưởng làng Hyouri', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 602, color: '#e26c48' },
+  { id: 'chief', name: 'Trưởng làng Elara', role: 'Trưởng làng · Nhấn E nhận kiếm', x: 865, y: 602, color: '#9c78d8' },
+  { id: 'hyori', name: 'Hyori · Nông Sản', role: 'Góc làng · Nhấn E mua nông sản', x: 1275, y: 905, facing: -1, color: '#e26c48' },
   { id: 'sakura_samurai', name: 'Nữ Kiếm Sĩ', role: 'Hỗ trợ · Nhấn E mời đi cùng', x: 2520, y: 470, color: '#e5924a' },
   { id: 'twintail_ninja', name: 'Nữ Ninja', role: 'Đi bên cạnh Nữ Kiếm Sĩ', x: 2575, y: 474, facing: -1, color: '#c965b3' },
   { id: 'merchant', name: 'Orin · Thương nhân', role: 'Nhấn E mua bình máu', x: 597, y: 657, color: '#c49560' },
@@ -156,7 +158,8 @@ export const VILLAGE_PROPS = Object.freeze([
   { sprite: 'cart_logs', x: 1065, y: 660, w: 112, h: 64, solid: [1074, 682, 94, 34] },
   { sprite: 'scarecrow', x: 350, y: 900, w: 48, h: 84 },
   { sprite: 'haystack', x: 350, y: 955, w: 76, h: 76, solid: [358, 985, 60, 38] },
-  { sprite: 'coop', x: 675, y: 915, w: 88, h: 82, solid: [683, 950, 72, 40] }
+  { sprite: 'coop', x: 675, y: 915, w: 88, h: 82, solid: [683, 950, 72, 40] },
+  { sprite: 'stall_veg', x: 1230, y: 810, w: 96, h: 104, solid: [1238, 850, 80, 52] }
 ]);
 
 // Trees & bushes sorted by Y in render.js (including dense forest around the far-west Hero's House)
@@ -317,6 +320,10 @@ export function blocked(x, y) {
   const onBridge = x >= VILLAGE_BRIDGE.x1 && x <= VILLAGE_BRIDGE.x2 && y >= VILLAGE_BRIDGE.y1 && y <= VILLAGE_BRIDGE.y2;
   if (!onBridge && Math.abs(x - rx) < 44) return true;
 
+  // Hero's fish pond (pier remains walkable)
+  const onPier = x >= HERO_POND.pier.x1 && x <= HERO_POND.pier.x2 && y >= HERO_POND.pier.y1 && y <= HERO_POND.pier.y2;
+  if (!onPier && x >= HERO_POND.x1 && x <= HERO_POND.x2 && y >= HERO_POND.y1 && y <= HERO_POND.y2) return true;
+
   // Buildings
   for (const b of VILLAGE_BUILDINGS) {
     const [bx, by, bw, bh] = b.col;
@@ -341,8 +348,6 @@ export function blocked(x, y) {
 
 export function makeEnemies() {
   const spots = [
-    [220, 260],
-    [250, 940],
     [1560, 260],
     [1780, 480],
     [1620, 740],

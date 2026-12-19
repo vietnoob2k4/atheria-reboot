@@ -26,13 +26,14 @@ import { drawWaypoint } from './waypoint-art.js';
 import { buildCave, drawCaveAmbience, CAVE_ENTRANCE, buildCaveTerrain, drawCaveEntrance, drawCaveChar } from './cave-art.js';
 import { drawSkillEffects } from './vfx.js';
 import { drawEnergyShield } from './shield-art.js';
-import { drawChief } from './chief-art.js';
+import { drawChief, drawHyouri } from './chief-art.js';
 import { drawBlacksmith } from './blacksmith-art.js';
 import { buildCityTerrain } from './city-art.js';
 import { buildColosseumTerrain } from './colosseum-art.js';
 import { buildJapanTerrain, buildJapanBossTerrain, drawJapanChar } from './japan-art.js';
 import { buildHalloweenTerrain } from './halloween-art.js';
 import { drawSamuraiPuppet } from './samurai-puppet-art.js';
+import { paintWestForestGardenAndPond, paintVillageRiver, paintNorthPondExtras } from './terrain-art.js';
 import { drawBoudica } from './boudica-art.js';
 import { drawVillageGuard } from './guard-art.js';
 import { drawWolfEnemy } from './wolf-art.js';
@@ -341,11 +342,13 @@ export class Renderer {
       }
     }
 
-    for (let y = 0; y < WORLD.height; y += 56) {
-      const rx = riverX(y);
-      drawSprite(WATER_TILE, rx - 52, y, 104, 62);
+    if (!paintVillageRiver(c, riverX, WORLD.height, VILLAGE_BRIDGE, () => this.buildTerrain())) {
+      for (let y = 0; y < WORLD.height; y += 56) {
+        const rx = riverX(y);
+        drawSprite(WATER_TILE, rx - 52, y, 104, 62);
+      }
+      drawSprite(BRIDGE_TILE, VILLAGE_BRIDGE.x1, VILLAGE_BRIDGE.y1 + 6, VILLAGE_BRIDGE.x2 - VILLAGE_BRIDGE.x1, 78);
     }
-    drawSprite(BRIDGE_TILE, VILLAGE_BRIDGE.x1, VILLAGE_BRIDGE.y1 + 6, VILLAGE_BRIDGE.x2 - VILLAGE_BRIDGE.x1, 78);
 
     for (const b of VILLAGE_BUILDINGS) {
       drawSprite(SPRITES[b.sprite], b.x, b.y, b.w, b.h);
@@ -1074,6 +1077,7 @@ export class Renderer {
     }
     c.drawImage(this.terrain, 0, 0, region.w - extension, region.h,
       extension, 0, region.w - extension, region.h);
+    paintWestForestGardenAndPond(c, region, () => { this.westForestTerrain = null; });
     this.westForestSource = this.terrain;
     this.westForestTerrain = canvas;
     return canvas;
@@ -1140,6 +1144,7 @@ export class Renderer {
       c.fillRect(pond.x + Math.cos(angle) * pond.rx * radius,
         pond.y + Math.sin(angle) * pond.ry * radius, 5 + i % 18, 2);
     }
+    paintNorthPondExtras(c, pond, () => { this.northTerrain = null; });
 
     // The bandit camp has canvas shelters and a fire in a wide, walkable clearing.
     for (const [left, top] of [[778, -550], [840, -580]]) {
@@ -1384,7 +1389,8 @@ export class Renderer {
         else if(n.id==='snow_ranger') drawRiflewoman(c,n,0);
         else if(n.id==='healer') this.healer(c,n,0);
         else if(n.id==='mercenary') this.soldier(c,n,0);
-        if(n.id==='chief') drawChief(c, n, game.time, !ownedWeapons(p).includes('soldierSword'));
+        if(n.id==='chief') drawChief(c, n, game.time);
+        else if(n.id==='hyori') drawHyouri(c, n, game.time, true);
         else if(n.id==='blacksmith') drawBlacksmith(c, n, game.time);
         else if(n.id==='weapondealer') drawWeaponDealer(c, n.x, n.y);
         else if(n.id==='merchant') drawMerchant(c, n.x, n.y);
