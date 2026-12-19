@@ -9,6 +9,11 @@ export const WEAPONS = Object.freeze({
     name: 'Tay không', strength: 'Đánh bằng tay khi chưa trang bị vũ khí.',
     damage: 6, scaling: 1, skillBonus: 0, range: 52, cooldown: 0.4, targets: 1, color: '#f6e5c3', price: 0
   }),
+  knife: Object.freeze({
+    id: 'knife', kind: 'dagger', style: 'melee', icon: '🗡',
+    name: 'Dao Nhỏ', strength: 'Con dao nhỏ gọn, ra đòn cực nhanh (mỗi đòn thứ 3 chí mạng x2).',
+    damage: 11, scaling: 1.5, skillBonus: 0, range: 56, cooldown: 0.28, targets: 1, color: '#d9e3e8', price: 0
+  }),
   woodenSword: Object.freeze({
     id: 'woodenSword', kind: 'sword', style: 'melee',
     name: 'Kiếm Gỗ Tập Sự', strength: 'Nhẹ, dễ sử dụng cho người mới.',

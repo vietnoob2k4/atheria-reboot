@@ -1,5 +1,22 @@
 // Far-east Japan (Sakura Town) renderer using assets/tilemap/map/japan/Gemini_Generated_Image (7).png
 const JAPAN_SHEET_SRC = './assets/tilemap/map/japan/Gemini_Generated_Image (7).png';
+const JAPAN_CHAR_SHEETS = Object.freeze({
+  asuka: {
+    src: './assets/tilemap/char/asuka/Gemini_Generated_Image (2).png',
+    strip: true,
+    h: 72,
+    fps: 7,
+    frames: [[1344, 62, 222, 193], [1564, 60, 249, 193], [1797, 60, 254, 194]]
+  },
+  asagi: {
+    src: './assets/tilemap/char/asagi/Gemini_Generated_Image (3).png',
+    strip: false,
+    h: 72,
+    fps: 7,
+    frames: [[1345, 64, 219, 189], [1565, 61, 247, 191], [1799, 61, 250, 193]]
+  }
+});
+const japanCharCache = {};
 
 const JAPAN_SPRITES = Object.freeze({
   shrine: [1584, 120, 372, 324],
@@ -69,6 +86,45 @@ function stripWhiteBackdrop(img) {
   }
   ctx.putImageData(imgData, 0, 0);
   return cv;
+}
+
+export function drawJapanChar(c, npc, time = 0) {
+  const spec = JAPAN_CHAR_SHEETS[npc.id];
+  if (!spec) return false;
+  if (typeof Image !== 'undefined' && !japanCharCache[npc.id]) {
+    japanCharCache[npc.id] = { img: null };
+    const img = new Image();
+    img.onload = () => {
+      if (spec.strip) {
+        try { japanCharCache[npc.id].img = stripWhiteBackdrop(img); } catch { japanCharCache[npc.id].img = img; }
+      } else {
+        japanCharCache[npc.id].img = img;
+      }
+    };
+    img.src = spec.src;
+  }
+  const sheet = japanCharCache[npc.id]?.img;
+  const facing = npc.facing || 1;
+  c.save();
+  c.fillStyle = 'rgba(0,0,0,0.3)';
+  c.beginPath();
+  c.ellipse(npc.x, npc.y + 3, 18, 6, 0, 0, Math.PI * 2);
+  c.fill();
+  if (sheet) {
+    const frames = spec.frames;
+    const [sx, sy, sw, sh] = frames[Math.floor(time * spec.fps) % frames.length];
+    const dh = spec.h;
+    const dw = Math.round(dh * (sw / sh));
+    c.translate(npc.x, npc.y);
+    c.scale(facing, 1);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(sheet, sx, sy, sw, sh, Math.round(-dw / 2), Math.round(-dh + 6), dw, dh);
+  } else {
+    c.fillStyle = npc.color || '#d870a8';
+    c.fillRect(npc.x - 13, npc.y - 52, 26, 52);
+  }
+  c.restore();
+  return true;
 }
 
 export function getJapanSheet(onReady) {

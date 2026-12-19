@@ -10,7 +10,7 @@ import { createClientArchive, publicGameUrl } from './lib/client-download.mjs';
 import { lanUrls } from './lib/lan.mjs';
 import { makeEnemies, WORLD, ARENA } from './dist/src/world.js';
 import { makeGuards, updateGuards } from './dist/src/guards.js';
-import { createStore, PublicError, newToken, restoreCharacter } from './lib/store.mjs';
+import { createStore, createStoreManager, PublicError, newToken, restoreCharacter } from './lib/store.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const types = {'.png':'image/png', '.svg':'image/svg+xml', '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8'};
@@ -25,7 +25,9 @@ async function body(req) {
   catch { throw new PublicError(400, 'JSON không hợp lệ.'); }
 }
 
-export function createGameServer({store, env=process.env}) {
+export function createGameServer({store, storeManager, env=process.env}) {
+  if (!store && storeManager) store = storeManager.current;
+  const dbInfo = () => storeManager ? storeManager.describe() : { mode: store.persistent ? 'online' : 'guest', canSwitch: false, modes: { local: { available: false, label: 'DB Local (lưu trên máy)' }, online: { available: store.persistent, label: 'DB Online (PostgreSQL)' } } };
   const sessions = new Map(), accounts = new Map(), loading = new Map(), authAttempts = new Map();
   const enemies = makeEnemies();
   const guards = makeGuards();
@@ -187,6 +189,8 @@ export function createGameServer({store, env=process.env}) {
     if(action==='hire-samurai') {g.hireSamurai();return;}
     if(action==='learn-ninjitsu') {g.learnNinjitsu();return;}
     if(action==='claim-chief-sword') {g.claimChiefSword();return;}
+    if(action==='travel-halloween') {g.travelHalloween(true);return;}
+    if(action==='travel-village') {g.travelHalloween(false);return;}
     if(action==='claim-shrine') {g.claimShrineSword();return;}
     if(action==='claim-demon-sword') {g.claimDemonSword();return;}
     if(action==='toggle-demon') {g.toggleDemonAlly(data.follow);return;}
@@ -213,6 +217,7 @@ export function createGameServer({store, env=process.env}) {
     if(action==='invite-marguerite') {g.inviteMarguerite();return;}
     if(action==='invite-a2') {g.inviteA2();return;}
     if(action==='invite-2b') {g.invite2B();return;}
+    if(action==='invite-vampirella') {g.inviteVampirella();return;}
     if(action==='spar-yamato') {g.startYamatoSpar();return;}
     if(action==='dojo-spar') {
       if (!g.startDojoSpar(data.fighter)) g.emit('toast', 'Hãy đến gần võ sĩ để thách đấu.');
@@ -335,12 +340,30 @@ export function createGameServer({store, env=process.env}) {
       if(pathname==='/healthz') {await store.health();return json(res,200,{ok:true,persistent:store.persistent});}
       if(pathname.startsWith('/api/')) {
         if(req.method==='POST' && !validOrigin(req)) throw new PublicError(403,'Origin refused');
-        if(pathname==='/api/config' && req.method==='GET') return json(res,200,{multiplayer:true,capacity,persistent:store.persistent,transport:'websocket',tickRate:20,devCheats:devCheatsAllowed,lanUrls:!secure && !publicOrigin?lanUrls(server.address().port):[],publicUrl:secure?publicOrigin:''});
+        if(pathname==='/api/config' && req.method==='GET') return json(res,200,{multiplayer:true,capacity,persistent:store.persistent,db:dbInfo(),transport:'websocket',tickRate:20,devCheats:devCheatsAllowed,lanUrls:!secure && !publicOrigin?lanUrls(server.address().port):[],publicUrl:secure?publicOrigin:''});
         if(['/api/auth/register','/api/auth/login'].includes(pathname) && req.method==='POST') {
           const s=await authenticate(req,await body(req),pathname.endsWith('register'));
           return json(res,200,snapshot(s),{'Set-Cookie':cookie(s.token)});
         }
         let s=await sessionFor(req);
+        if(pathname==='/api/db/select' && req.method==='POST') {
+          if(!storeManager || !storeManager.canSwitch) throw new PublicError(403,'Không hỗ trợ đổi database trên máy chủ này.');
+          const data=await body(req);
+          if(data.mode!=='local' && data.mode!=='online') throw new PublicError(400,'Chế độ database không hợp lệ.');
+          let headers={};
+          if(data.mode!==storeManager.mode) {
+            for(const other of sessions.values()) if(other!==s && other.accountId) throw new PublicError(409,'Có người chơi khác đang đăng nhập, không thể đổi database.');
+            if(s?.accountId) {
+              s.game.dismissCompanions();
+              await persist(s);
+              await store.revokeSession(s.token);
+              await dropSession(s);
+              headers={'Set-Cookie':cookie('',true)};
+            }
+            store=await storeManager.select(data.mode);
+          }
+          return json(res,200,{ok:true,persistent:store.persistent,db:dbInfo()},headers);
+        }
         if(pathname==='/api/join' && req.method==='POST') {
           const data=await body(req);
           if(!s) s=createSession(newToken(),null,data.name);
@@ -495,7 +518,7 @@ export function createGameServer({store, env=process.env}) {
     for(const ws of wss.clients) ws.terminate();
     await new Promise(resolve=>server.close(resolve));
     const results=await Promise.allSettled([...sessions.values()].map(persist));
-    await store.close();
+    await (storeManager ? storeManager.close() : store.close());
     if(results.some(r=>r.status==='rejected')) throw Error('Could not save all players');
   }
   return {server,close,sessions};
@@ -503,11 +526,12 @@ export function createGameServer({store, env=process.env}) {
 
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
-    const store=await createStore();
-    const app=createGameServer({store});
+    const storeManager=await createStoreManager();
+    const store=storeManager.current;
+    const app=createGameServer({store, storeManager});
     app.server.listen(Number(process.env.PORT)||4173,'0.0.0.0',()=>{
       const port=app.server.address().port;
-      console.log(`Aetheria: http://localhost:${port} · WebSocket 20 Hz · ${store.persistent?'PostgreSQL enabled':'guest mode (no database)'}`);
+      console.log(`Aetheria: http://localhost:${port} · WebSocket 20 Hz · ${store.persistent?(store.label || 'PostgreSQL enabled'):'guest mode (no database)'}`);
       if(process.env.COOKIE_SECURE!=='true' && process.env.NODE_ENV!=='production' && !process.env.PUBLIC_ORIGIN) {
         for(const url of lanUrls(port)) console.log(`LAN: ${url} — cac may cung Wi-Fi mo dia chi nay.`);
       }

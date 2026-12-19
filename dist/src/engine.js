@@ -1,3 +1,4 @@
+import { HALLOWEEN } from './halloween-art.js';
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
 import { HOME, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
@@ -7,7 +8,7 @@ import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
 import { PETS, normalizePets, updatePet } from './pets.js';
 import { WEAPONS, equippedWeapon, weaponId, ownedWeapons, normalizeEquipment, attackDamage, WORLD_UNITS_PER_METRE } from './weapons.js';
-import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly, updateMinoAlly, updateSaintressAlly, updateYamatoAlly, updateMargueriteAlly, updateA2Ally, update2BAlly } from './companion.js';
+import { ALLIES, updateRiflewoman, updateCompanion, updateHealer, updateSamuraiAlly, updateSpearAlly, updateDemonAlly, updateExtraAlly, updateRebeccaAlly, updateMinoAlly, updateSaintressAlly, updateYamatoAlly, updateMargueriteAlly, updateA2Ally, update2BAlly, updateVampirellaAlly } from './companion.js';
 import { frostPlan, frostImpact as applyFrostImpact, bossPlan, ogreImpact as applyOgreImpact, ogrePlan, samuraiPlan } from './boss-ai.js';
 import { WORLD, NPCS, WAYPOINTS, npcPosition, OGRE_CAMP, SAMURAI_ARENA, ARENA, arenaBlocked, blocked, makeEnemies, KASSY_GATE_Y, COLOSSEUM_DUEL, duelBlocked } from './world.js';
 import { makeGuards, updateGuards } from './guards.js';
@@ -71,6 +72,7 @@ export function freshPlayer() {
     margueriteAlly: false,
     a2Ally: false,
     b2Ally: false,
+    vampirellaAlly: false,
     rifleAlly:false,
     spearAlly: false,
     demonAlly: false,
@@ -84,7 +86,7 @@ export function freshPlayer() {
     carMounted: false,
     extraAlly: null,
     waypoints: ['village'],
-    weapons: ['unarmed']
+    weapons: ['unarmed', 'knife']
   };
 }
 export function maxHp(p) {
@@ -120,6 +122,7 @@ export function readSave(storage) {
     p.margueriteAlly = s.player.margueriteAlly === true;
     p.a2Ally = s.player.a2Ally === true;
     p.b2Ally = s.player.b2Ally === true;
+    p.vampirellaAlly = s.player.vampirellaAlly === true;
     p.rifleAlly=s.player.rifleAlly===true;
     p.spearAlly = s.player.spearAlly === true;
     p.demonAlly = s.player.demonAlly === true;
@@ -194,6 +197,9 @@ export class Game {
     this.margueriteAlly = player.margueriteAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.a2Ally = player.a2Ally ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.b2Ally = player.b2Ally ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
+    const inHalloween = (this.p.scene || 'world') === 'world' && mapAt(this.p).id === 'halloween';
+    if (!inHalloween) this.p.vampirellaAlly = false;
+    this.vampirellaAlly = inHalloween && this.p.vampirellaAlly ? {x:player.x, y:player.y, facing:player.facing || -1, cooldown:0} : null;
     this.rifleAlly=player.rifleAlly?{x:player.x,y:player.y,facing:player.facing||1,cooldown:0}:null;
     this.spearAlly = player.spearAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.demonAlly = player.demonAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
@@ -583,6 +589,17 @@ export class Game {
     this.emit('toast', 'Trưởng làng Hyouri đã trao cho bạn Kiếm Binh Sĩ!');
     return true;
   }
+  travelHalloween(enter = true) {
+    const npc = NPCS.find(n => n.id === (enter ? 'perona' : 'perona_return'));
+    if (!npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 110) {
+      this.emit('toast', 'Hãy đến gần Perona để dịch chuyển.');
+      return false;
+    }
+    const dest = enter ? HALLOWEEN.entry : HALLOWEEN.returnCity;
+    const label = enter ? 'Vùng Đất Halloween' : 'Thành Phố Ánh Dương';
+    this.arriveAtMap(dest, label);
+    return true;
+  }
   hireSamurai() {
     const npc=NPCS.find(n=>n.id==='sakura_samurai');
     if(Math.hypot(this.p.x-npc.x,this.p.y-npc.y)>=80) {this.emit('toast','Đến gần Ayaka để nhận đồng hành.');return false;}
@@ -666,6 +683,31 @@ export class Game {
     this.p.b2Ally=true;
     this.b2Ally={x:npc.x,y:npc.y,facing:-1,cooldown:0};
     this.emit('toast','2B đã tham gia đồng hành cùng bạn!');
+    return true;
+  }
+  dismissVampirellaIfLeftHalloween(notify = true) {
+    if (!this.p.vampirellaAlly && !this.vampirellaAlly) return false;
+    const inHalloween = (this.p.scene || 'world') === 'world' && mapAt(this.p).id === 'halloween';
+    if (inHalloween) return false;
+    this.p.vampirellaAlly = false;
+    this.vampirellaAlly = null;
+    if (notify) this.emit('toast', 'Vampirella chỉ đồng hành trong Vùng Đất Halloween và đã quay về vị trí cũ.');
+    return true;
+  }
+  inviteVampirella() {
+    const npc = NPCS.find(n => n.id === 'vampirella');
+    if (!npc || !this.nearNpc('vampirella', 'Vampirella')) return false;
+    if ((this.p.scene || 'world') !== 'world' || mapAt(this.p).id !== 'halloween') {
+      this.emit('toast', 'Vampirella chỉ có thể đồng hành trong Vùng Đất Halloween.');
+      return false;
+    }
+    if (this.p.vampirellaAlly) {
+      this.emit('toast', 'Vampirella đã là đồng đội của bạn.');
+      return false;
+    }
+    this.p.vampirellaAlly = true;
+    this.vampirellaAlly = { x: npc.x, y: npc.y, facing: -1, cooldown: 0 };
+    this.emit('toast', 'Vampirella đã đồng hành cùng bạn trong Vùng Đất Halloween!');
     return true;
   }
   inviteYamato() {
@@ -918,6 +960,7 @@ export class Game {
   }
   arriveAtMap(point,name) {
     Object.assign(this.p,point);this.target=null;this.combatTargetId=null;this.orbitSaws=null;this.vfx=[];this.effects=[];
+    this.dismissVampirellaIfLeftHalloween(true);
     for(const [,key] of ALLIES) if(this[key])Object.assign(this[key],point,{path:[]});
     if(this.petFollower)Object.assign(this.petFollower,point,{path:[]});
     this.emit('toast',`Đã đến ${name}`);
@@ -930,6 +973,7 @@ export class Game {
     this.keys.clear(); this.analog = null; this.target = null; this.combatTargetId = null;
     this.orbitSaws = null; this.vfx = []; this.effects = []; this.attackAnim = 0;
     for (const [, key] of ALLIES) if (this[key]) Object.assign(this[key], { x: spot.x, y: spot.y, path: [] });
+    this.dismissVampirellaIfLeftHalloween(true);
     if (this.petFollower) Object.assign(this.petFollower, { x: spot.x, y: spot.y, path: [] });
     return true;
   }
@@ -975,6 +1019,7 @@ export class Game {
     if(enter && this.p.mounted) this.toggleMount();
     const destination=this.p.homeId==='bar'?BAR_PORTAL.outside:this.p.homeId==='prison'?PRISON_PORTAL.outside:this.p.homeId==='dojo'?DOJO_PORTAL.outside:this.p.homeId==='yuna'?YUNA_CABIN.outside:HOME.outside;
     this.p.scene=enter?'home':'world';this.p.homeId=enter?homeId:null;Object.assign(this.p,enter?HOME.spawn:destination);
+    this.dismissVampirellaIfLeftHalloween(true);
     this.dojoFighter = null;
     this.keys.clear();this.analog=null;this.target=null;this.combatTargetId=null;
     this.orbitSaws=null;this.vfx=[];this.effects=[];this.attackAnim=0;
@@ -1162,6 +1207,8 @@ export class Game {
     updateMargueriteAlly(this,dt);
     updateA2Ally(this,dt);
     update2BAlly(this,dt);
+    updateVampirellaAlly(this,dt);
+    this.dismissVampirellaIfLeftHalloween(true);
     updateSpearAlly(this,dt);
     updateDemonAlly(this,dt);
     updateExtraAlly(this,dt);

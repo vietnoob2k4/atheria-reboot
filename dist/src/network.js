@@ -149,6 +149,18 @@ export class Network {
       try {await this.join();} catch {if(this.phase!=='signed-out') this.reconnect();}
     } finally {this.changingIdentity=false;}
   }
+  async selectDb(mode) {
+    const res=await this.http('db/select',{mode});
+    if(this.config) {this.config.persistent=res.persistent;this.config.db=res.db;}
+    if(this.account) {
+      this.changingIdentity=true;
+      try {
+        this.disconnect();this.account=null;this.persistence=null;this.status('connecting');
+        try {await this.join();} catch {if(this.phase!=='signed-out') this.reconnect();}
+      } finally {this.changingIdentity=false;}
+    }
+    return res;
+  }
   rpc(type,data) {
     if(!this.online || this.socket?.readyState!==WebSocket.OPEN) return Promise.reject(Error('Đang mất kết nối với máy chủ.'));
     const id=++this.sequence;

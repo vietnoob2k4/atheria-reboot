@@ -1,7 +1,10 @@
 // Three connected map regions: West Forest (Hero's House), Village Center, East River
 import { NORTH_FIELD, WEST_FOREST, WORLD } from './world.js';
+import { HALLOWEEN } from './halloween-art.js';
+import { CAVE_MAP, CAVE_ENTRANCE } from './cave-art.js';
 
 export const MAPS = Object.freeze([
+  { id: 'hell', name: 'Địa Ngục', x: -2400, y: 0, w: 1200, h: WORLD.height },
   { id: 'forest_west', name: 'Rừng Tây · Nhà Của Bạn', x: WEST_FOREST.x, y: 0, w: WEST_FOREST.east - WEST_FOREST.x, h: WORLD.height },
   { id: 'village', name: 'Ngôi Làng', x: WEST_FOREST.east, y: 0, w: 1240 - WEST_FOREST.east, h: WORLD.height },
   { id: 'river_east', name: 'Bờ Đông · Cối Xay Gió', x: 1240, y: 0, w: WORLD.width - 1240, h: WORLD.height },
@@ -10,7 +13,9 @@ export const MAPS = Object.freeze([
   { id: 'north_field', name: 'Cánh Đồng Phía Bắc', ...NORTH_FIELD },
   { id: 'city', name: 'Thành Phố Ánh Dương', x: 420, y: -1700, w: 1200, h: 900 },
   { id: 'colosseum', name: 'Đấu Trường', x: -780, y: -1700, w: 1200, h: 900 },
-  { id: 'jungle', name: 'Rừng Rậm', x: -1980, y: -1700, w: 1200, h: 900 }
+  { id: 'jungle', name: 'Rừng Rậm', x: -1980, y: -1700, w: 1200, h: 900 },
+  { id: 'halloween', name: 'Vùng Đất Halloween', x: HALLOWEEN.x, y: HALLOWEEN.y, w: HALLOWEEN.w, h: HALLOWEEN.h },
+  { id: 'cave', name: CAVE_MAP.name, x: CAVE_MAP.x, y: CAVE_MAP.y, w: CAVE_MAP.w, h: CAVE_MAP.h }
 ]);
 
 export function mapAt(p) {
@@ -55,6 +60,12 @@ export function mapViewport(m, width, height) {
 
 export function northPassage(p, dy = 0) {
   if (!p) return null;
+  if (p.y < -800 && p.x >= -1980 && p.x < -780 && dy < 0 && Math.abs(p.x - CAVE_ENTRANCE.x) <= 48 && p.y <= CAVE_ENTRANCE.y + 32 && p.y >= CAVE_ENTRANCE.y - 35) {
+    return { point: { ...CAVE_MAP.entry, facing: -1 }, name: CAVE_MAP.name };
+  }
+  if (p.x >= CAVE_MAP.x && p.x < CAVE_MAP.x + CAVE_MAP.w && p.y >= CAVE_MAP.y && p.y < CAVE_MAP.y + CAVE_MAP.h && dy > 0 && Math.abs(p.x - (CAVE_MAP.x + CAVE_MAP.w / 2)) <= 65 && p.y >= CAVE_MAP.y + CAVE_MAP.h - 65) {
+    return { point: { ...CAVE_MAP.returnJungle, facing: 1 }, name: 'Rừng Rậm' };
+  }
   if (p.y >= 0 && dy < 0 && p.y <= 46 && p.x >= 930 && p.x <= 1040) {
     return { point: { x: 1020, y: -64 }, name: 'Cánh Đồng Phía Bắc' };
   }
@@ -72,6 +83,12 @@ export function northPassage(p, dy = 0) {
 
 export function eastPassage(p, dx = 0) {
   if (!p) return null;
+  if (p.y >= 0 && p.x >= -1200 && p.x < 420 && dx < 0 && p.x <= -1100 && p.y >= 640 && p.y <= 790) {
+    return { point: { x: -1285, y: 715 }, name: 'Địa Ngục' };
+  }
+  if (p.y >= 0 && p.x >= -2400 && p.x < -1200 && dx > 0 && p.x >= -1245 && p.y >= 640 && p.y <= 790) {
+    return { point: { x: -1035, y: 715 }, name: 'Rừng Tây · Nhà Của Bạn' };
+  }
   if (p.y < -800 && p.x >= -780 && p.x < 420 && dx < 0 && p.x <= -712 && p.y >= -1265 && p.y <= -1075) {
     return { point: { x: -815, y: -1170 }, name: 'Rừng Rậm' };
   }

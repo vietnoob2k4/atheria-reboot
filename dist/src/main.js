@@ -1,4 +1,4 @@
-import {MAPS,mapAt} from './maps.js';
+import { MAPS, mapAt } from './maps.js';
 import { HOME } from './home.js';
 import { drawGearIcon } from './hero-art.js';
 import { GEAR, GEAR_SLOTS, gearDefense } from './equipment.js';
@@ -19,24 +19,24 @@ const $ = id => document.getElementById(id),
   modal = $('modal'),
   modalContent = $('modal-content');
 let content = modalContent;
-let portraitKey='';
-let npcDrawer=false, renderingShop=false, activeShopId=null;
-const SHOP_NPCS={merchant:{name:"Orin",intro:"Vũ khí cho mọi phong cách chiến đấu."},blacksmith:{name:"Thợ rèn",intro:"Rèn vũ khí sắc bén cho hành trình của bạn."},smith:{name:"Gorn",intro:"Mũ, giáp, áo choàng và giày cho hành trình của bạn."},alchemist:{name:"Mira",intro:"Chuẩn bị bình máu và mana trước khi lên đường."},petkeeper:{name:"An",intro:"Tìm một người bạn nhỏ cùng khám phá thế giới."},stable:{name:"Dũng",intro:"Thuê ngựa và chuẩn bị cho những chuyến đi xa."}};
+let portraitKey = '';
+let npcDrawer = false, renderingShop = false, activeShopId = null;
+const SHOP_NPCS = { merchant: { name: "Orin", intro: "Vũ khí cho mọi phong cách chiến đấu." }, blacksmith: { name: "Thợ rèn", intro: "Rèn vũ khí sắc bén cho hành trình của bạn." }, smith: { name: "Gorn", intro: "Mũ, giáp, áo choàng và giày cho hành trình của bạn." }, alchemist: { name: "Mira", intro: "Chuẩn bị bình máu và mana trước khi lên đường." }, petkeeper: { name: "An", intro: "Tìm một người bạn nhỏ cùng khám phá thế giới." }, stable: { name: "Dũng", intro: "Thuê ngựa và chuẩn bị cho những chuyến đi xa." } };
 let activeScreen = 'lobby', profileTab = 'character', embeddedProfile = false;
 function showScreen(name) {
   resetStick();
-  document.body.classList.toggle('playing',name==='world');
-  document.body.classList.toggle('in-lobby',name==='lobby');
-  $('utility-menu').hidden=true;$('utility-toggle').setAttribute('aria-expanded','false');
-  $('chat-drawer').hidden=true;
+  document.body.classList.toggle('playing', name === 'world');
+  document.body.classList.toggle('in-lobby', name === 'lobby');
+  $('utility-menu').hidden = true; $('utility-toggle').setAttribute('aria-expanded', 'false');
+  $('chat-drawer').hidden = true;
   activeScreen = name; heldAttack = false; game.keys.clear(); game.analog = null; game.target = null;
   game.paused = name !== 'world' || modal.open;
-  for (const id of ['lobby','world','status','shop']) $(id+'-screen').hidden = id !== name;
-  document.querySelectorAll('[data-screen]').forEach(b => b.classList.toggle('selected',b.dataset.screen === name));
-  if(name !== 'shop') {$('shop-content').replaceChildren();activeShopId=null;}
-  if(name === 'status') panel(profileTab);
-  if(name !== 'status') $('profile-content').replaceChildren();
-  if(network.online) network.tick();
+  for (const id of ['lobby', 'world', 'status', 'shop']) $(id + '-screen').hidden = id !== name;
+  document.querySelectorAll('[data-screen]').forEach(b => b.classList.toggle('selected', b.dataset.screen === name));
+  if (name !== 'shop') { $('shop-content').replaceChildren(); activeShopId = null; }
+  if (name === 'status') panel(profileTab);
+  if (name !== 'status') $('profile-content').replaceChildren();
+  if (network.online) network.tick();
   window.dispatchEvent(new Event('resize'));
 }
 
@@ -63,7 +63,7 @@ function log(text) {
   $('chat-log').append(line);
   while ($('chat-log').children.length > 50) $('chat-log').firstChild.remove();
   $('chat-log').scrollTop = 100000;
-  $('message-ticker').textContent=[...$('chat-log').children].slice(-6).map(line=>line.textContent).join('     ✦     ');
+  $('message-ticker').textContent = [...$('chat-log').children].slice(-6).map(line => line.textContent).join('     ✦     ');
 }
 function toast(text) {
   $('toast').textContent = text;
@@ -86,7 +86,7 @@ function tone() {
     g.connect(audio.destination);
     o.start();
     o.stop(audio.currentTime + .13);
-  } catch {}
+  } catch { }
 }
 let duelTimer;
 function showDuelBanner(raw) {
@@ -122,7 +122,7 @@ const game = new Game(readSave(storage), (type, text) => {
 game.dismissCompanions();
 // Build the expanded hotbar from the same definitions used by the server.
 const skillsBar = document.querySelector('.skills');
-const SKILL_ICON_IDX = { whirl:0, flame:1, frost:2, thunder:3, nova:4, radiance:5, orbitSaw:6, tramKich:7, hellSlash:8, meteorRain:9, infernoNova:10 };
+const SKILL_ICON_IDX = { whirl: 0, flame: 1, frost: 2, thunder: 3, nova: 4, radiance: 5, orbitSaw: 6, tramKich: 7, hellSlash: 8, meteorRain: 9, infernoNova: 10 };
 for (const [id, skill] of Object.entries(SKILLS)) {
   let button = document.querySelector(`[data-action="${id}"]`);
   const iconHtml = Object.hasOwn(SKILL_ICON_IDX, id) ? `<span class="skill-icon-img" style="--i:${SKILL_ICON_IDX[id]}"></span>` : skill.icon;
@@ -133,8 +133,8 @@ for (const [id, skill] of Object.entries(SKILLS)) {
     button.innerHTML = `<kbd>${skill.key}</kbd>${iconHtml}<small>${skill.name}</small><span class="skill-cost">${skill.mp} MP</span><i id="cool-${id}"></i>`;
     skillsBar.insertBefore(button, document.querySelector('[data-action="potion"]'));
   } else if (id === 'blacksmith') {
-    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId=>wId!=='unarmed' && WEAPONS[wId].price>0).map(wId=>weaponCard(wId,true)).join('')}</div>`);
-    bindWeapons(()=>npcPanel('blacksmith'));
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => wId !== 'unarmed' && WEAPONS[wId].price > 0).map(wId => weaponCard(wId, true)).join('')}</div>`);
+    bindWeapons(() => npcPanel('blacksmith'));
   } else {
     button.innerHTML = `<kbd>${skill.key}</kbd>${iconHtml}<small>${skill.name}</small><span class="skill-cost">${skill.mp} MP</span><i id="cool-${id}"></i>`;
   }
@@ -143,48 +143,48 @@ for (const [id, skill] of Object.entries(SKILLS)) {
 }
 $('viewport').appendChild(skillsBar);
 function positionMessageBanner() {
-  if(activeScreen!=='world') return;
-  const viewport=$('viewport').getBoundingClientRect();
-  const hero=document.querySelector('.hero-card').getBoundingClientRect();
-  const map=document.querySelector('.map-card').getBoundingClientRect();
-  const banner=$('message-banner');
-  const left=hero.right-viewport.left+10;
-  const right=map.left-viewport.left-10;
-  banner.style.left=`${left}px`;
-  banner.style.right=`${Math.max(0,viewport.width-right)}px`;
-  banner.style.top=`${Math.max(hero.top,map.top)-viewport.top+18}px`;
-  banner.style.width=`${Math.max(0,right-left)}px`;
+  if (activeScreen !== 'world') return;
+  const viewport = $('viewport').getBoundingClientRect();
+  const hero = document.querySelector('.hero-card').getBoundingClientRect();
+  const map = document.querySelector('.map-card').getBoundingClientRect();
+  const banner = $('message-banner');
+  const left = hero.right - viewport.left + 10;
+  const right = map.left - viewport.left - 10;
+  banner.style.left = `${left}px`;
+  banner.style.right = `${Math.max(0, viewport.width - right)}px`;
+  banner.style.top = `${Math.max(hero.top, map.top) - viewport.top + 18}px`;
+  banner.style.width = `${Math.max(0, right - left)}px`;
 }
-const bannerLayout=new ResizeObserver(()=>requestAnimationFrame(positionMessageBanner));
-for(const element of [$('viewport'),document.querySelector('.hero-card'),document.querySelector('.map-card')]) bannerLayout.observe(element);
-window.addEventListener('resize',()=>requestAnimationFrame(positionMessageBanner));
+const bannerLayout = new ResizeObserver(() => requestAnimationFrame(positionMessageBanner));
+for (const element of [$('viewport'), document.querySelector('.hero-card'), document.querySelector('.map-card')]) bannerLayout.observe(element);
+window.addEventListener('resize', () => requestAnimationFrame(positionMessageBanner));
 
 $('chat-drawer').appendChild(document.querySelector('.chat'));
-$('utility-toggle').onclick=()=>{
-  const menu=$('utility-menu');menu.hidden=!menu.hidden;
-  $('utility-toggle').setAttribute('aria-expanded',String(!menu.hidden));
+$('utility-toggle').onclick = () => {
+  const menu = $('utility-menu'); menu.hidden = !menu.hidden;
+  $('utility-toggle').setAttribute('aria-expanded', String(!menu.hidden));
 };
-$('utility-chat').onclick=()=>{
-  $('chat-drawer').hidden=false;$('utility-menu').hidden=true;
-  $('utility-toggle').setAttribute('aria-expanded','false');$('chat-input').focus();
+$('utility-chat').onclick = () => {
+  $('chat-drawer').hidden = false; $('utility-menu').hidden = true;
+  $('utility-toggle').setAttribute('aria-expanded', 'false'); $('chat-input').focus();
 };
-$('close-chat').onclick=()=>{$('chat-drawer').hidden=true;$('chat-input').blur();};
-document.querySelectorAll('[data-utility]').forEach(button=>button.onclick=()=>{
-  $('utility-menu').hidden=true;$('utility-toggle').setAttribute('aria-expanded','false');
+$('close-chat').onclick = () => { $('chat-drawer').hidden = true; $('chat-input').blur(); };
+document.querySelectorAll('[data-utility]').forEach(button => button.onclick = () => {
+  $('utility-menu').hidden = true; $('utility-toggle').setAttribute('aria-expanded', 'false');
   $(button.dataset.utility).click();
 });
 
-const primaryAttack=document.querySelector('[data-action="attack"]');
-primaryAttack.innerHTML='<kbd>SPACE / E</kbd><span class="action-icon">⚔</span><small>Tấn công</small>';
-const ringPositions=[[1,5],[2,5],[1,4],[2,4],[3,3],[4,3],[1,3],[2,3],[3,2],[4,2],[1,2],[2,2],[3,1],[4,1],[1,1],[2,1]];
-[...skillsBar.children].filter(b=>b!==primaryAttack).forEach((b,i)=>{
-  if(!ringPositions[i]) return;
-  const [row,col]=ringPositions[i];b.style.gridRow=row;b.style.gridColumn=col;
+const primaryAttack = document.querySelector('[data-action="attack"]');
+primaryAttack.innerHTML = '<kbd>SPACE / E</kbd><span class="action-icon">⚔</span><small>Tấn công</small>';
+const ringPositions = [[1, 5], [2, 5], [1, 4], [2, 4], [3, 3], [4, 3], [1, 3], [2, 3], [3, 2], [4, 2], [1, 2], [2, 2], [3, 1], [4, 1], [1, 1], [2, 1]];
+[...skillsBar.children].filter(b => b !== primaryAttack).forEach((b, i) => {
+  if (!ringPositions[i]) return;
+  const [row, col] = ringPositions[i]; b.style.gridRow = row; b.style.gridColumn = col;
 });
 const renderer = new Renderer($('game'), $('minimap'));
 const network = new Network(game, (online, connection) => {
-  const labels = {local:'● Chơi đơn · Lưu trên thiết bị', connecting:'◌ Đang kết nối', reconnecting:'◌ Mất mạng · Đang kết nối lại', 'signed-out':'○ Cần đăng nhập lại'};
-  document.querySelector('.server').textContent = online ? `● ${connection.room?.mode==='solo'?'Phòng đơn':'Phòng online'} · ${connection.account ? 'Đã đăng nhập' : 'Chơi khách'}` : labels[connection.phase];
+  const labels = { local: '● Chơi đơn · Lưu trên thiết bị', connecting: '◌ Đang kết nối', reconnecting: '◌ Mất mạng · Đang kết nối lại', 'signed-out': '○ Cần đăng nhập lại' };
+  document.querySelector('.server').textContent = online ? `● ${connection.room?.mode === 'solo' ? 'Phòng đơn' : 'Phòng online'} · ${connection.account ? 'Đã đăng nhập' : 'Chơi khách'}` : labels[connection.phase];
   document.querySelector('[data-chat=local]').textContent = connection.managed ? 'Trò chuyện phòng' : 'Trò chuyện cục bộ';
   $('account-button').textContent = connection.account ? 'Tài khoản' : 'Đăng nhập';
   $('save-status').textContent = connection.persistence?.error ? 'Chưa lưu được lên DB · đang thử lại' : connection.account ? 'Nhân vật được lưu trên DB online' : connection.managed ? 'Chơi khách · chưa lưu lên DB' : 'Lưu trên trình duyệt';
@@ -193,107 +193,137 @@ const network = new Network(game, (online, connection) => {
 const localAction = game.action.bind(game),
   localQuest = game.acceptQuest.bind(game),
   localSave = game.save.bind(game);
-let nextAutoAttack=0, heldAttack=false;
+let nextAutoAttack = 0, heldAttack = false;
 game.action = type => {
-  if(type==='attack' && !game.paused && (game.nearestNPC() || game.nearestWaypoint()) && !game.combatTarget()) return game.interact();
-  if(game.paused || (type==='attack' && performance.now()<nextAutoAttack)) return;
+  if (type === 'attack' && !game.paused && (game.nearestNPC() || game.nearestWaypoint()) && !game.combatTarget()) return game.interact();
+  if (game.paused || (type === 'attack' && performance.now() < nextAutoAttack)) return;
   const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;
-  let target=game.combatTarget();
-  const lockRange = skill ? Math.max(skill.radius || 0, type==='flame'?230:type==='thunder'?240:260) : Math.max(equippedWeapon(game.p).range, 260);
-  if(!target || Math.hypot(target.x-game.p.x,target.y-game.p.y)>lockRange) {
-    const near=game.enemies.filter(e=>!e.dead && e.hp>0 && !(e.type==='kassyBoss' && (game.p.kassyDefeated || game.p.level<40 || game.p.y<2680)) && Math.hypot(e.x-game.p.x,e.y-game.p.y)<=lockRange)
-      .sort((a,b)=>Math.hypot(a.x-game.p.x,a.y-game.p.y)-Math.hypot(b.x-game.p.x,b.y-game.p.y))[0];
-    if(near) { game.selectTarget(near.id); target=near; }
+  let target = game.combatTarget();
+  const lockRange = skill ? Math.max(skill.radius || 0, type === 'flame' ? 230 : type === 'thunder' ? 240 : 260) : Math.max(equippedWeapon(game.p).range, 260);
+  if (!target || Math.hypot(target.x - game.p.x, target.y - game.p.y) > lockRange) {
+    const near = game.enemies.filter(e => !e.dead && e.hp > 0 && !(e.type === 'kassyBoss' && (game.p.kassyDefeated || game.p.level < 40 || game.p.y < 2680)) && Math.hypot(e.x - game.p.x, e.y - game.p.y) <= lockRange)
+      .sort((a, b) => Math.hypot(a.x - game.p.x, a.y - game.p.y) - Math.hypot(b.x - game.p.x, b.y - game.p.y))[0];
+    if (near) { game.selectTarget(near.id); target = near; }
   }
-  if(skill && !skill.selfCast && type!=='tramKich' && !target) return toast('Không có quái nào trong tầm.');
-  const data=((Object.hasOwn(SKILLS,type) && !SKILLS[type].selfCast && target) || (type==='attack' && target))?{targetId:target.id}:{};
-  if(type==='attack') nextAutoAttack=performance.now()+equippedWeapon(game.p).cooldown*1000;
-  return network.managed?network.send(type,data):localAction(type,data);
+  if (skill && !skill.selfCast && type !== 'tramKich' && !target) return toast('Không có quái nào trong tầm.');
+  const data = ((Object.hasOwn(SKILLS, type) && !SKILLS[type].selfCast && target) || (type === 'attack' && target)) ? { targetId: target.id } : {};
+  if (type === 'attack') nextAutoAttack = performance.now() + equippedWeapon(game.p).cooldown * 1000;
+  return network.managed ? network.send(type, data) : localAction(type, data);
 };
 game.acceptQuest = () => network.managed ? network.send('quest') : localQuest();
 game.save = store => network.managed ? true : localSave(store);
-let checkingSession=true;
-network.connect().finally(()=>{checkingSession=false;updateLobbySession();});
-function accountPanel(mode='login') {
+let checkingSession = true;
+network.connect().finally(() => { checkingSession = false; updateLobbySession(); });
+function dbPickerHtml() {
+  const db = network.config?.db;
+  if (!network.managed || !db) return '';
+  const localOn = db.mode === 'local', onlineOn = db.mode === 'online', canSwitch = !!db.canSwitch;
+  const localAvail = db.modes?.local?.available !== false, onlineAvail = !!db.modes?.online?.available;
+  return `<div class="db-picker"><div class="db-picker-label">Lưu trữ dữ liệu (Database)</div><div class="db-options"><button type="button" class="db-option ${localOn ? 'selected' : ''}" id="db-mode-local" ${(!canSwitch || !localAvail) ? 'disabled' : ''}>DB Local<small>${localAvail ? 'Lưu trên máy' : 'Không khả dụng'}</small></button><button type="button" class="db-option ${onlineOn ? 'selected' : ''}" id="db-mode-online" ${!canSwitch ? 'disabled' : ''}>DB Online<small>${onlineAvail ? 'PostgreSQL' : 'Chưa cấu hình .env'}</small></button></div></div>`;
+}
+function bindDbPicker(onSwitched) {
+  const db = network.config?.db;
+  if (!db?.canSwitch) return;
+  const pick = async target => {
+    if (target === 'online' && !db.modes?.online?.available) {
+      if ($('auth-message')) $('auth-message').textContent = 'Chưa cấu hình DATABASE_URL trong file .env để dùng DB Online. Hãy dùng DB Local hoặc thêm DATABASE_URL vào .env.';
+      return;
+    }
+    if (db.mode === target) return;
+    if ($('auth-message')) $('auth-message').textContent = `Đang chuyển sang ${target === 'local' ? 'DB Local' : 'DB Online'}…`;
+    try {
+      await network.selectDb(target);
+      toast(`Đã chuyển sang ${target === 'local' ? 'DB Local' : 'DB Online'}.`);
+      onSwitched();
+    } catch (error) {
+      if ($('auth-message')) $('auth-message').textContent = error.message;
+    }
+  };
+  if ($('db-mode-local')) $('db-mode-local').onclick = () => pick('local');
+  if ($('db-mode-online')) $('db-mode-online').onclick = () => pick('online');
+}
+function accountPanel(mode = 'login') {
   if (network.account) {
-    open(`<div class="eyebrow">TÀI KHOẢN ONLINE</div><h2>Hiệp sĩ của bạn</h2><p id="account-name"></p><p>Nhân vật được lưu trên database online. Đăng nhập cùng tài khoản để tiếp tục; mỗi tài khoản điều khiển một nhân vật tại một thời điểm.</p><p id="account-save"></p><div class="auth-actions"><button class="primary" id="open-room">Xem phòng online</button><button class="primary" id="logout-account">Lưu và đăng xuất</button></div><details class="password-settings"><summary>Đổi mật khẩu</summary><form id="password-form"><label for="current-password">Mật khẩu hiện tại</label><input id="current-password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required><label for="new-password">Mật khẩu mới</label><input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><label for="confirm-password">Nhập lại mật khẩu mới</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="primary" id="change-password">Lưu mật khẩu mới</button><p id="password-message" role="status"></p></form></details><p id="auth-message" role="status"></p>`);
+    open(`<div class="eyebrow">TÀI KHOẢN ONLINE</div><h2>Hiệp sĩ của bạn</h2><p id="account-name"></p>${dbPickerHtml()}<p>Nhân vật được lưu trên database. Đăng nhập cùng tài khoản để tiếp tục; mỗi tài khoản điều khiển một nhân vật tại một thời điểm.</p><p id="account-save"></p><div class="auth-actions"><button class="primary" id="open-room">Xem phòng online</button><button class="primary" id="logout-account">Lưu và đăng xuất</button></div><details class="password-settings"><summary>Đổi mật khẩu</summary><form id="password-form"><label for="current-password">Mật khẩu hiện tại</label><input id="current-password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required><label for="new-password">Mật khẩu mới</label><input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><label for="confirm-password">Nhập lại mật khẩu mới</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="primary" id="change-password">Lưu mật khẩu mới</button><p id="password-message" role="status"></p></form></details><p id="auth-message" role="status"></p>`);
     $('account-name').textContent = `Tài khoản: ${network.account.username}`;
-    $('account-save').textContent = network.persistence?.error?'Chưa lưu được dữ liệu — máy chủ đang thử lại.':network.persistence?.savedAt ? `Lưu gần nhất: ${new Date(network.persistence.savedAt).toLocaleTimeString('vi-VN')}` : 'Tự lưu mỗi 5 giây và sau thao tác trong game.';
-    $('open-room').onclick=roomPanel;
-    $('password-form').onsubmit=async event=>{
+    bindDbPicker(() => accountPanel('login'));
+    $('account-save').textContent = network.persistence?.error ? 'Chưa lưu được dữ liệu — máy chủ đang thử lại.' : network.persistence?.savedAt ? `Lưu gần nhất: ${new Date(network.persistence.savedAt).toLocaleTimeString('vi-VN')}` : 'Tự lưu mỗi 5 giây và sau thao tác trong game.';
+    $('open-room').onclick = roomPanel;
+    $('password-form').onsubmit = async event => {
       event.preventDefault();
-      if($('new-password').value!==$('confirm-password').value) {$('password-message').textContent='Mật khẩu nhập lại chưa khớp.';return;}
-      const form=$('password-form'),message=$('password-message'),submit=$('change-password');
-      submit.disabled=true;message.textContent='Đang đổi mật khẩu…';
+      if ($('new-password').value !== $('confirm-password').value) { $('password-message').textContent = 'Mật khẩu nhập lại chưa khớp.'; return; }
+      const form = $('password-form'), message = $('password-message'), submit = $('change-password');
+      submit.disabled = true; message.textContent = 'Đang đổi mật khẩu…';
       try {
-        await network.http('auth/password',{currentPassword:$('current-password').value,newPassword:$('new-password').value});
-        form.reset();message.textContent='Đã đổi mật khẩu. Lần đăng nhập sau hãy dùng mật khẩu mới.';
-      } catch(error) {message.textContent=error.message;}
-      finally {submit.disabled=false;}
+        await network.http('auth/password', { currentPassword: $('current-password').value, newPassword: $('new-password').value });
+        form.reset(); message.textContent = 'Đã đổi mật khẩu. Lần đăng nhập sau hãy dùng mật khẩu mới.';
+      } catch (error) { message.textContent = error.message; }
+      finally { submit.disabled = false; }
     };
     $('logout-account').onclick = async () => {
       $('logout-account').disabled = true;
       try { await network.logout(); close(); toast('Đã lưu và đăng xuất. Bạn đang ở chế độ khách.'); }
-      catch(error) { if($('auth-message')) {$('auth-message').textContent=error.message;$('logout-account').disabled=false;} }
+      catch (error) { if ($('auth-message')) { $('auth-message').textContent = error.message; $('logout-account').disabled = false; } }
     };
     return;
   }
-  const register=mode==='register',ready=network.config?.persistent;
-  open(`<div class="auth-scene"><section class="auth-legend"><div class="game-crest" aria-label="Biểu tượng Aetheria"><img src="assets/aetheria-crest.svg" alt="Huy hiệu hiệp sĩ Aetheria"></div><div class="auth-wordmark">AETHERIA</div><div class="auth-subtitle">KỶ NGUYÊN HIỆP SĨ</div><div class="legend-caption"><span>THUNG LŨNG ĐANG CHỜ BẠN</span><h2>Mỗi huyền thoại<br>bắt đầu từ một bước chân.</h2></div></section><section class="auth-card"><div class="eyebrow">AETHERIA · TÀI KHOẢN ONLINE</div><h2>${register?'Tạo hiệp sĩ mới':'Đăng nhập vào thế giới'}</h2><div class="auth-tabs"><button id="auth-login" class="${register?'':'selected'}">Đăng nhập</button><button id="auth-register" class="${register?'selected':''}">Tạo tài khoản</button></div><p>${register?'Tài khoản mới bắt đầu với nhân vật mới. Nhân vật chơi khách không chuyển sang tài khoản.':'Tiếp tục hành trình với nhân vật và hành trang đã lưu của bạn.'}</p><form id="auth-form"><label for="auth-user">Tên tài khoản</label><input id="auth-user" name="username" autocomplete="username" placeholder="3–24 chữ, số hoặc dấu gạch dưới" pattern="[A-Za-z0-9_]{3,24}" minlength="3" maxlength="24" required autocapitalize="none" spellcheck="false"><label for="auth-password">Mật khẩu (ít nhất 10 ký tự)</label><input id="auth-password" name="password" type="password" autocomplete="${register?'new-password':'current-password'}" minlength="10" maxlength="128" required>${register?'<label for="auth-confirm">Nhập lại mật khẩu</label><input id="auth-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>':''}<button class="primary auth-submit" type="submit" ${ready?'':'disabled'}>${register?'Tạo tài khoản và vào game':'Đăng nhập và vào game'}</button><p id="auth-message" role="status"></p></form><button class="text-button" id="play-guest">${network.managed?'Tiếp tục chơi khách (không lưu DB)':'Tiếp tục chơi đơn'}</button></section></div>`);
+  const register = mode === 'register', ready = network.config?.persistent;
+  open(`<div class="auth-scene"><section class="auth-legend"><div class="game-crest" aria-label="Biểu tượng Aetheria"><img src="assets/aetheria-crest.svg" alt="Huy hiệu hiệp sĩ Aetheria"></div><div class="auth-wordmark">AETHERIA</div><div class="auth-subtitle">KỶ NGUYÊN HIỆP SĨ</div><div class="legend-caption"><span>THUNG LŨNG ĐANG CHỜ BẠN</span><h2>Mỗi huyền thoại<br>bắt đầu từ một bước chân.</h2></div></section><section class="auth-card"><div class="eyebrow">AETHERIA · TÀI KHOẢN ONLINE</div><h2>${register ? 'Tạo hiệp sĩ mới' : 'Đăng nhập vào thế giới'}</h2>${dbPickerHtml()}<div class="auth-tabs"><button id="auth-login" class="${register ? '' : 'selected'}">Đăng nhập</button><button id="auth-register" class="${register ? 'selected' : ''}">Tạo tài khoản</button></div><p>${register ? 'Tài khoản mới bắt đầu với nhân vật mới. Nhân vật chơi khách không chuyển sang tài khoản.' : 'Tiếp tục hành trình với nhân vật và hành trang đã lưu của bạn.'}</p><form id="auth-form"><label for="auth-user">Tên tài khoản</label><input id="auth-user" name="username" autocomplete="username" placeholder="3–24 chữ, số hoặc dấu gạch dưới" pattern="[A-Za-z0-9_]{3,24}" minlength="3" maxlength="24" required autocapitalize="none" spellcheck="false"><label for="auth-password">Mật khẩu (ít nhất 10 ký tự)</label><input id="auth-password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" minlength="10" maxlength="128" required>${register ? '<label for="auth-confirm">Nhập lại mật khẩu</label><input id="auth-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>' : ''}<button class="primary auth-submit" type="submit" ${ready ? '' : 'disabled'}>${register ? 'Tạo tài khoản và vào game' : 'Đăng nhập và vào game'}</button><p id="auth-message" role="status"></p></form><button class="text-button" id="play-guest">${network.managed ? 'Tiếp tục chơi khách (không lưu DB)' : 'Tiếp tục chơi đơn'}</button></section></div>`);
   modal.classList.add('auth-modal');
-  $('auth-login').onclick=()=>accountPanel('login');$('auth-register').onclick=()=>accountPanel('register');
-  $('play-guest').onclick=()=>{close();chooseRoom();};
-  if (!ready) $('auth-message').textContent = network.managed?'Đăng nhập tạm thời chưa khả dụng. Bạn vẫn có thể khám phá bằng chế độ khách.':'Bạn đang chơi đơn. Kết nối máy chủ game để sử dụng tài khoản online.';
+  bindDbPicker(() => accountPanel(mode));
+  $('auth-login').onclick = () => accountPanel('login'); $('auth-register').onclick = () => accountPanel('register');
+  $('play-guest').onclick = () => { close(); chooseRoom(); };
+  if (!ready) $('auth-message').textContent = network.managed ? 'Đăng nhập tạm thời chưa khả dụng. Bạn vẫn có thể khám phá bằng chế độ khách.' : 'Bạn đang chơi đơn. Kết nối máy chủ game để sử dụng tài khoản online.';
   $('auth-form').onsubmit = async event => {
     event.preventDefault();
     if (!ready) return;
-    if(register && $('auth-password').value!==$('auth-confirm').value) {$('auth-message').textContent='Mật khẩu nhập lại chưa khớp.';return;}
-    const button=$('auth-form').querySelector('button');button.disabled=true;
-    $('auth-message').textContent='Đang kết nối tài khoản…';
+    if (register && $('auth-password').value !== $('auth-confirm').value) { $('auth-message').textContent = 'Mật khẩu nhập lại chưa khớp.'; return; }
+    const button = $('auth-form').querySelector('button'); button.disabled = true;
+    $('auth-message').textContent = 'Đang kết nối tài khoản…';
     try {
-      await network.authenticate(register?'register':'login',$('auth-user').value.trim(),$('auth-password').value);
-      close();chooseRoom();toast(register?'Đã tạo tài khoản. Nhân vật sẽ được lưu online.':'Đã tải nhân vật từ database online.');
-    } catch(error) {
-      if($('auth-message')) {$('auth-password').value='';$('auth-message').textContent=error.message;button.disabled=false;}
+      await network.authenticate(register ? 'register' : 'login', $('auth-user').value.trim(), $('auth-password').value);
+      close(); chooseRoom(); toast(register ? 'Đã tạo tài khoản. Nhân vật sẽ được lưu online.' : 'Đã tải nhân vật từ database online.');
+    } catch (error) {
+      if ($('auth-message')) { $('auth-password').value = ''; $('auth-message').textContent = error.message; button.disabled = false; }
     }
   };
 }
 function updateRoomPanel() {
-  if(!$('room-players')) return;
-  $('room-state').textContent=network.online?`Đã kết nối thời gian thực · ${network.room?.mode==='solo'?'Phòng đơn': 'Phòng online'} · ${network.room?.online || 1}/${network.room?.capacity || 20} người trong phòng`:network.managed?'Đang kết nối lại với máy chủ…':'Chưa kết nối máy chủ online.';
-  const list=$('room-players');list.replaceChildren();
-  if(network.online) for(const p of [{...game.p,self:true},...(game.others || [])]) {
-    const row=document.createElement('li');row.textContent=`${p.self?'● Bạn: ':''}${p.name} · Cấp ${p.level}`;list.append(row);
+  if (!$('room-players')) return;
+  $('room-state').textContent = network.online ? `Đã kết nối thời gian thực · ${network.room?.mode === 'solo' ? 'Phòng đơn' : 'Phòng online'} · ${network.room?.online || 1}/${network.room?.capacity || 20} người trong phòng` : network.managed ? 'Đang kết nối lại với máy chủ…' : 'Chưa kết nối máy chủ online.';
+  const list = $('room-players'); list.replaceChildren();
+  if (network.online) for (const p of [{ ...game.p, self: true }, ...(game.others || [])]) {
+    const row = document.createElement('li'); row.textContent = `${p.self ? '● Bạn: ' : ''}${p.name} · Cấp ${p.level}`; list.append(row);
   }
 }
 function chooseRoom() {
-  open(`<div class="eyebrow">CHỌN CHẾ ĐỘ CHƠI</div><h2>Hành trình của bạn</h2><div class="room-mode-grid"><button class="room-mode-card" data-room-mode="solo"><span>⌂</span><strong>Phòng đơn</strong><small>Khám phá và làm nhiệm vụ một mình. Quái và boss riêng.</small></button><button class="room-mode-card" data-room-mode="online" ${!network.managed?'disabled':''}><span>⚔</span><strong>Phòng online</strong><small>Gặp người chơi khác, phối hợp đánh boss và cùng nhận thưởng khi ở gần.</small></button></div><p>Nhân vật, hành trang và tiến độ nhiệm vụ được giữ khi đổi phòng.</p><p id="mode-message" role="status">${!network.managed?'Chế độ online cần máy chủ game đang chạy.':''}</p>`);
-  content.querySelectorAll('[data-room-mode]').forEach(button=>button.onclick=async()=>{
-    const buttons=[...content.querySelectorAll('[data-room-mode]')];buttons.forEach(b=>b.disabled=true);
-    $('mode-message').textContent='Đang vào phòng…';
-    try {await network.changeRoom(button.dataset.roomMode);close();showScreen('world');sync();}
-    catch(error){$('mode-message').textContent=error.message;buttons.forEach(b=>b.disabled=b.dataset.roomMode==='online'&&!network.managed);}
+  open(`<div class="eyebrow">CHỌN CHẾ ĐỘ CHƠI</div><h2>Hành trình của bạn</h2><div class="room-mode-grid"><button class="room-mode-card" data-room-mode="solo"><span>⌂</span><strong>Phòng đơn</strong><small>Khám phá và làm nhiệm vụ một mình. Quái và boss riêng.</small></button><button class="room-mode-card" data-room-mode="online" ${!network.managed ? 'disabled' : ''}><span>⚔</span><strong>Phòng online</strong><small>Gặp người chơi khác, phối hợp đánh boss và cùng nhận thưởng khi ở gần.</small></button></div><p>Nhân vật, hành trang và tiến độ nhiệm vụ được giữ khi đổi phòng.</p><p id="mode-message" role="status">${!network.managed ? 'Chế độ online cần máy chủ game đang chạy.' : ''}</p>`);
+  content.querySelectorAll('[data-room-mode]').forEach(button => button.onclick = async () => {
+    const buttons = [...content.querySelectorAll('[data-room-mode]')]; buttons.forEach(b => b.disabled = true);
+    $('mode-message').textContent = 'Đang vào phòng…';
+    try { await network.changeRoom(button.dataset.roomMode); close(); showScreen('world'); sync(); }
+    catch (error) { $('mode-message').textContent = error.message; buttons.forEach(b => b.disabled = b.dataset.roomMode === 'online' && !network.managed); }
   });
 }
 function roomPanel() {
-  const internet=!!network.config?.publicUrl;
-  open(`<div class="eyebrow">CHƠI CÙNG BẠN BÈ</div><h2>${network.room?.mode==='solo'?'Phòng đơn':'Phòng online'} · ${internet?'Internet':'Wi-Fi/LAN'}</h2><button class="primary" id="change-room-mode">Đổi phòng đơn / online</button><p id="room-state" role="status"></p><p>${network.room?.mode==='solo'?'Bạn đang ở phòng riêng. Đổi sang phòng online để gặp người chơi khác và cùng đánh boss.':internet?'Mọi người có thể dùng các mạng khác nhau; chỉ cần Internet và cùng địa chỉ bên dưới.':'Mọi người dùng cùng Wi-Fi/LAN và mở cùng địa chỉ bên dưới.'} Mỗi người đăng ký một tài khoản riêng để lưu nhân vật.</p><label for="room-link">Link vào phòng</label><select id="room-link" aria-label="Địa chỉ phòng online"></select><div class="auth-actions"><button class="primary" id="copy-room">Sao chép link</button><button class="primary" id="room-account">${network.account?'Quản lý tài khoản':'Đăng nhập / Tạo tài khoản'}</button></div><p id="room-message" role="status"></p><ul class="room-players" id="room-players"></ul>${internet?'<p><a class="primary" href="/download/client.zip" download>Tải bản chơi online · Windows / Ubuntu</a></p><p>Bản tải về dùng cùng server này. Không cần cài database hoặc mở cổng router.</p>':'<p>Máy chủ phải tiếp tục chạy. Nếu máy khác không mở được link, kiểm tra cùng mạng, tường lửa và chế độ cách ly thiết bị Wi-Fi.</p>'}`);
-  $('change-room-mode').onclick=chooseRoom;
-  const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-  const links=network.managed?[...new Set([...(internet?[network.config.publicUrl]:local?[]:[location.origin]),...(network.config?.lanUrls || [])])]:[];
-  for(const link of links) {const option=document.createElement('option');option.value=link;option.textContent=link;$('room-link').append(option);}
-  if(!links.length) {$('copy-room').disabled=true;$('room-message').textContent='Trên máy chủ, chạy run-lan.sh (Ubuntu) hoặc run-lan.bat (Windows) để xem địa chỉ LAN.';}
-  $('copy-room').onclick=async()=>{
+  const internet = !!network.config?.publicUrl;
+  open(`<div class="eyebrow">CHƠI CÙNG BẠN BÈ</div><h2>${network.room?.mode === 'solo' ? 'Phòng đơn' : 'Phòng online'} · ${internet ? 'Internet' : 'Wi-Fi/LAN'}</h2><button class="primary" id="change-room-mode">Đổi phòng đơn / online</button><p id="room-state" role="status"></p><p>${network.room?.mode === 'solo' ? 'Bạn đang ở phòng riêng. Đổi sang phòng online để gặp người chơi khác và cùng đánh boss.' : internet ? 'Mọi người có thể dùng các mạng khác nhau; chỉ cần Internet và cùng địa chỉ bên dưới.' : 'Mọi người dùng cùng Wi-Fi/LAN và mở cùng địa chỉ bên dưới.'} Mỗi người đăng ký một tài khoản riêng để lưu nhân vật.</p><label for="room-link">Link vào phòng</label><select id="room-link" aria-label="Địa chỉ phòng online"></select><div class="auth-actions"><button class="primary" id="copy-room">Sao chép link</button><button class="primary" id="room-account">${network.account ? 'Quản lý tài khoản' : 'Đăng nhập / Tạo tài khoản'}</button></div><p id="room-message" role="status"></p><ul class="room-players" id="room-players"></ul>${internet ? '<p><a class="primary" href="/download/client.zip" download>Tải bản chơi online · Windows / Ubuntu</a></p><p>Bản tải về dùng cùng server này. Không cần cài database hoặc mở cổng router.</p>' : '<p>Máy chủ phải tiếp tục chạy. Nếu máy khác không mở được link, kiểm tra cùng mạng, tường lửa và chế độ cách ly thiết bị Wi-Fi.</p>'}`);
+  $('change-room-mode').onclick = chooseRoom;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const links = network.managed ? [...new Set([...(internet ? [network.config.publicUrl] : local ? [] : [location.origin]), ...(network.config?.lanUrls || [])])] : [];
+  for (const link of links) { const option = document.createElement('option'); option.value = link; option.textContent = link; $('room-link').append(option); }
+  if (!links.length) { $('copy-room').disabled = true; $('room-message').textContent = 'Trên máy chủ, chạy run-lan.sh (Ubuntu) hoặc run-lan.bat (Windows) để xem địa chỉ LAN.'; }
+  $('copy-room').onclick = async () => {
     try {
-      if(!navigator.clipboard?.writeText) throw Error();
-      await navigator.clipboard.writeText($('room-link').value);$('room-message').textContent=internet?'Đã sao chép. Bạn bè ở mạng khác có thể mở link này.':'Đã sao chép. Gửi link này cho bạn bè cùng mạng.';
-    } catch { $('room-message').textContent=`Sao chép địa chỉ này: ${$('room-link').value}`; }
+      if (!navigator.clipboard?.writeText) throw Error();
+      await navigator.clipboard.writeText($('room-link').value); $('room-message').textContent = internet ? 'Đã sao chép. Bạn bè ở mạng khác có thể mở link này.' : 'Đã sao chép. Gửi link này cho bạn bè cùng mạng.';
+    } catch { $('room-message').textContent = `Sao chép địa chỉ này: ${$('room-link').value}`; }
   };
-  $('room-account').onclick=()=>accountPanel();updateRoomPanel();
+  $('room-account').onclick = () => accountPanel(); updateRoomPanel();
 }
-$('room-button').onclick=roomPanel;
-$('mount-button').onclick=()=>{if(network.managed) network.send('mount');else {game.toggleMount();game.save(storage);}sync();};
-$('unlock-target').onclick=()=>{game.selectTarget(null);sync();};
+$('room-button').onclick = roomPanel;
+$('mount-button').onclick = () => { if (network.managed) network.send('mount'); else { game.toggleMount(); game.save(storage); } sync(); };
+$('unlock-target').onclick = () => { game.selectTarget(null); sync(); };
 $('account-button').onclick = accountPanel;
 async function friendsPanel() {
   if (!network.account) {
@@ -335,27 +365,27 @@ async function friendsPanel() {
 }
 $('friends-button').onclick = friendsPanel;
 function open(html) {
-  if(renderingShop) {content=$('shop-content');content.innerHTML=html;return;}
-  if(embeddedProfile) { embeddedProfile = false; content = $('profile-content'); content.innerHTML = html; return; }
+  if (renderingShop) { content = $('shop-content'); content.innerHTML = html; return; }
+  if (embeddedProfile) { embeddedProfile = false; content = $('profile-content'); content.innerHTML = html; return; }
   resetStick();
   content = modalContent;
-  if(modal.open && modal.classList.contains('npc-drawer')!==npcDrawer) modal.close();
-  modal.classList.remove('arsenal-modal','auth-modal','npc-drawer');
-  modal.classList.toggle('npc-drawer',npcDrawer);
-  heldAttack=false;
+  if (modal.open && modal.classList.contains('npc-drawer') !== npcDrawer) modal.close();
+  modal.classList.remove('arsenal-modal', 'auth-modal', 'npc-drawer');
+  modal.classList.toggle('npc-drawer', npcDrawer);
+  heldAttack = false;
   game.paused = true;
   game.keys.clear(); game.analog = null;
   content.innerHTML = html;
-  if (!modal.open) {if(npcDrawer) modal.show();else modal.showModal();}
+  if (!modal.open) { if (npcDrawer) modal.show(); else modal.showModal(); }
 }
 function close() {
   modal.close();
-  if(activeScreen==='shop') showScreen('world');
+  if (activeScreen === 'shop') showScreen('world');
   game.paused = activeScreen !== 'world';
   game.keys.clear();
   game.save(storage);
   sync();
-  if(activeScreen === 'status') panel(profileTab);
+  if (activeScreen === 'status') panel(profileTab);
 }
 $('close-modal').onclick = close;
 modal.addEventListener('cancel', e => {
@@ -368,82 +398,82 @@ modal.addEventListener('click', e => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
   }
 });
-const goldLabel=()=>game.devCheats?'∞':String(game.p.gold);
+const goldLabel = () => game.devCheats ? '∞' : String(game.p.gold);
 async function toggleDevCheats() {
-  if(network.managed) {
-    if(!network.config?.devCheats) return toast('Máy chủ này không bật chế độ phát triển.');
+  if (network.managed) {
+    if (!network.config?.devCheats) return toast('Máy chủ này không bật chế độ phát triển.');
     await network.send('dev-cheats');
   } else if (id === 'blacksmith') {
-    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId=>wId!=='unarmed' && WEAPONS[wId].price>0).map(wId=>weaponCard(wId,true)).join('')}</div>`);
-    bindWeapons(()=>npcPanel('blacksmith'));
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => wId !== 'unarmed' && WEAPONS[wId].price > 0).map(wId => weaponCard(wId, true)).join('')}</div>`);
+    bindWeapons(() => npcPanel('blacksmith'));
   } else {
-    const local=location.protocol==='file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-    if(!local) return toast('Phím tắt này chỉ dùng trong bản phát triển.');
+    const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    if (!local) return toast('Phím tắt này chỉ dùng trong bản phát triển.');
     game.setDevCheats(!game.devCheats);
   }
   sync();
-  if(modal.open && content.querySelector('.weapon-grid')) {
-    if(content.querySelector('#rest')) npcPanel('merchant');else panel('inventory');
+  if (modal.open && content.querySelector('.weapon-grid')) {
+    if (content.querySelector('#rest')) npcPanel('merchant'); else panel('inventory');
   }
 }
-window.addEventListener('keydown',event=>{
-  if(!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.code!=='KeyC') return;
-  if(event.target.matches('input,textarea,[contenteditable="true"]')) return;
-  event.preventDefault();event.stopImmediatePropagation();
-  if(!event.repeat) toggleDevCheats();
-},true);
-function weaponCard(id,shop=false) {
-  const w=WEAPONS[id],owned=ownedWeapons(game.p).includes(id),equipped=weaponId(game.p)===id;
-  const button=equipped ? '<button class="primary" disabled>Đang trang bị</button>' : owned ? `<button class="primary" data-weapon-equip="${id}">Trang bị</button>` : shop ? `<button class="primary" data-weapon-buy="${id}" ${!game.canSpendGold(w.price)?'disabled':''}>Mua · ${w.price} vàng</button>` : `<button class="primary" data-weapon-find="${id}">Mua ở Orin · ${w.price} vàng</button>`;
-  return `<article class="item weapon-item ${equipped?'equipped':''}"><canvas class="weapon-art" data-weapon-art="${id}" width="100" height="82" aria-label="${w.name}"></canvas><div class="weapon-category">${equipped?'ĐANG CẦM':owned?'ĐÃ SỞ HỮU':'CHƯA SỞ HỮU'}</div><h3>${w.name}</h3><div class="weapon-numbers">${w.damage}+${w.scaling}/cấp sát thương · ${w.cooldown}s/đòn · Tầm ${w.range}</div><p>${w.strength}</p>${button}</article>`;
+window.addEventListener('keydown', event => {
+  if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.code !== 'KeyC') return;
+  if (event.target.matches('input,textarea,[contenteditable="true"]')) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (!event.repeat) toggleDevCheats();
+}, true);
+function weaponCard(id, shop = false) {
+  const w = WEAPONS[id], owned = ownedWeapons(game.p).includes(id), equipped = weaponId(game.p) === id;
+  const button = equipped ? '<button class="primary" disabled>Đang trang bị</button>' : owned ? `<button class="primary" data-weapon-equip="${id}">Trang bị</button>` : shop ? `<button class="primary" data-weapon-buy="${id}" ${!game.canSpendGold(w.price) ? 'disabled' : ''}>Mua · ${w.price} vàng</button>` : `<button class="primary" data-weapon-find="${id}">Mua ở Orin · ${w.price} vàng</button>`;
+  return `<article class="item weapon-item ${equipped ? 'equipped' : ''}"><canvas class="weapon-art" data-weapon-art="${id}" width="100" height="82" aria-label="${w.name}"></canvas><div class="weapon-category">${equipped ? 'ĐANG CẦM' : owned ? 'ĐÃ SỞ HỮU' : 'CHƯA SỞ HỮU'}</div><h3>${w.name}</h3><div class="weapon-numbers">${w.damage}+${w.scaling}/cấp sát thương · ${w.cooldown}s/đòn · Tầm ${w.range}</div><p>${w.strength}</p>${button}</article>`;
 }
 function bindWeapons(refresh) {
   modal.classList.add('arsenal-modal');
-  content.querySelectorAll('[data-weapon-art]').forEach(canvas=>{
-    const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
-    drawWeapon(c,canvas.dataset.weaponArt,26,58);
+  content.querySelectorAll('[data-weapon-art]').forEach(canvas => {
+    const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
+    drawWeapon(c, canvas.dataset.weaponArt, 26, 58);
   });
-  content.querySelectorAll('[data-weapon-equip],[data-weapon-buy]').forEach(button=>button.onclick=async()=>{
-    button.disabled=true;
-    const buy=!!button.dataset.weaponBuy,id=button.dataset.weaponBuy || button.dataset.weaponEquip;
-    if(network.managed) await network.send(buy?'buy-weapon':'equip-weapon',{weapon:id});
-    else {if(buy) game.buyWeapon(id);else game.equipWeapon(id);game.save(storage);}
-    refresh();sync();
+  content.querySelectorAll('[data-weapon-equip],[data-weapon-buy]').forEach(button => button.onclick = async () => {
+    button.disabled = true;
+    const buy = !!button.dataset.weaponBuy, id = button.dataset.weaponBuy || button.dataset.weaponEquip;
+    if (network.managed) await network.send(buy ? 'buy-weapon' : 'equip-weapon', { weapon: id });
+    else { if (buy) game.buyWeapon(id); else game.equipWeapon(id); game.save(storage); }
+    refresh(); sync();
   });
-  content.querySelectorAll('[data-weapon-find]').forEach(button=>button.onclick=()=>navigate(280,620,'Đến gặp Orin để mua vũ khí.'));
+  content.querySelectorAll('[data-weapon-find]').forEach(button => button.onclick = () => navigate(280, 620, 'Đến gặp Orin để mua vũ khí.'));
 }
-function petSection(shop=false) {
- const ids=shop?Object.keys(PETS):(game.p.pets || []);
- return `<section class="pet-section"><div class="eyebrow">THÚ CƯNG · 1 Ô TRANG BỊ</div><h2>${shop?'Bạn đồng hành của An':'Kho thú cưng'}</h2><p>Mua một lần, sở hữu lâu dài. Chọn một thú đi theo; dùng cùng được với Bình và Linh. Đổi thú có 4 giây chờ hỗ trợ.</p>${!ids.length?'<p>Bạn chưa có thú cưng. Đến gặp An ở góc đông nam làng để mua.</p>':''}<div class="items pet-grid">${ids.map(id=>{
-  const spec=PETS[id],owned=game.p.pets.includes(id),equipped=game.p.pet===id;
-  return `<div class="item pet-item ${equipped?'equipped':''}"><canvas class="pet-art" data-pet-art="${id}" width="96" height="72" aria-label="${spec.name}"></canvas><small>${spec.role}</small><h3>${spec.name}</h3><p>${spec.description}</p><p>${owned?'Đã sở hữu':`${spec.price} vàng`}</p>${shop?`<button class="primary" data-pet-buy="${id}" ${owned || !game.canSpendGold(spec.price)?'disabled':''}>${owned?'Đã sở hữu':`Mua · ${spec.price} vàng`}</button>`:`<button class="primary" data-pet-equip="${id}" ${equipped?'disabled':''}>${equipped?'Đang đồng hành':'Trang bị'}</button>`}</div>`;
- }).join('')}</div>${!shop && game.p.pet?'<button class="primary" id="unequip-pet">Cất thú cưng vào kho</button>':''}${!shop?'<button class="text-button" id="find-pet-shop">Đến cửa hàng thú cưng của An</button>':''}</section>`;
+function petSection(shop = false) {
+  const ids = shop ? Object.keys(PETS) : (game.p.pets || []);
+  return `<section class="pet-section"><div class="eyebrow">THÚ CƯNG · 1 Ô TRANG BỊ</div><h2>${shop ? 'Bạn đồng hành của An' : 'Kho thú cưng'}</h2><p>Mua một lần, sở hữu lâu dài. Chọn một thú đi theo; dùng cùng được với Bình và Linh. Đổi thú có 4 giây chờ hỗ trợ.</p>${!ids.length ? '<p>Bạn chưa có thú cưng. Đến gặp An ở góc đông nam làng để mua.</p>' : ''}<div class="items pet-grid">${ids.map(id => {
+    const spec = PETS[id], owned = game.p.pets.includes(id), equipped = game.p.pet === id;
+    return `<div class="item pet-item ${equipped ? 'equipped' : ''}"><canvas class="pet-art" data-pet-art="${id}" width="96" height="72" aria-label="${spec.name}"></canvas><small>${spec.role}</small><h3>${spec.name}</h3><p>${spec.description}</p><p>${owned ? 'Đã sở hữu' : `${spec.price} vàng`}</p>${shop ? `<button class="primary" data-pet-buy="${id}" ${owned || !game.canSpendGold(spec.price) ? 'disabled' : ''}>${owned ? 'Đã sở hữu' : `Mua · ${spec.price} vàng`}</button>` : `<button class="primary" data-pet-equip="${id}" ${equipped ? 'disabled' : ''}>${equipped ? 'Đang đồng hành' : 'Trang bị'}</button>`}</div>`;
+  }).join('')}</div>${!shop && game.p.pet ? '<button class="primary" id="unequip-pet">Cất thú cưng vào kho</button>' : ''}${!shop ? '<button class="text-button" id="find-pet-shop">Đến cửa hàng thú cưng của An</button>' : ''}</section>`;
 }
 function bindPets(refresh) {
- content.querySelectorAll('[data-pet-art]').forEach(canvas=>{
-  const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
-  drawPet(c,{kind:canvas.dataset.petArt,x:42,y:58,facing:1},0,(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);});
- });
- const act=async(action,id)=>{
-   if(network.managed) await network.send(action,{pet:id});
-   else {if(action==='buy-pet') game.buyPet(id);else game.equipPet(id);game.save(storage);}
-   refresh();sync();
- };
- content.querySelectorAll('[data-pet-buy]').forEach(button=>button.onclick=()=>act('buy-pet',button.dataset.petBuy));
- content.querySelectorAll('[data-pet-equip]').forEach(button=>button.onclick=()=>act('equip-pet',button.dataset.petEquip));
- if($('unequip-pet')) $('unequip-pet').onclick=()=>act('equip-pet',null);
- if($('find-pet-shop')) $('find-pet-shop').onclick=()=>navigate(680,740,'Đến gặp An để mua thú cưng.');
+  content.querySelectorAll('[data-pet-art]').forEach(canvas => {
+    const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
+    drawPet(c, { kind: canvas.dataset.petArt, x: 42, y: 58, facing: 1 }, 0, (x, y, w, h, color) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), w, h); });
+  });
+  const act = async (action, id) => {
+    if (network.managed) await network.send(action, { pet: id });
+    else { if (action === 'buy-pet') game.buyPet(id); else game.equipPet(id); game.save(storage); }
+    refresh(); sync();
+  };
+  content.querySelectorAll('[data-pet-buy]').forEach(button => button.onclick = () => act('buy-pet', button.dataset.petBuy));
+  content.querySelectorAll('[data-pet-equip]').forEach(button => button.onclick = () => act('equip-pet', button.dataset.petEquip));
+  if ($('unequip-pet')) $('unequip-pet').onclick = () => act('equip-pet', null);
+  if ($('find-pet-shop')) $('find-pet-shop').onclick = () => navigate(680, 740, 'Đến gặp An để mua thú cưng.');
 }
 
 function shopPage(id) {
-  if(!Object.hasOwn(SHOP_NPCS,id)) return;
-  if(modal.open) modal.close();
-  activeShopId=id;showScreen('shop');
-  $('shop-page-name').textContent=`Cửa hàng của ${SHOP_NPCS[id].name}`;
-  renderingShop=true;
-  try {renderNpcPanel(id);} finally {renderingShop=false;}
+  if (!Object.hasOwn(SHOP_NPCS, id)) return;
+  if (modal.open) modal.close();
+  activeShopId = id; showScreen('shop');
+  $('shop-page-name').textContent = `Cửa hàng của ${SHOP_NPCS[id].name}`;
+  renderingShop = true;
+  try { renderNpcPanel(id); } finally { renderingShop = false; }
 }
-$('leave-shop').onclick=()=>showScreen('world');
+$('leave-shop').onclick = () => showScreen('world');
 function decorateNpcDrawer(id) {
   if (renderingShop) return;
   const npcObj = NPCS.find(n => n.id === id);
@@ -479,10 +509,10 @@ function waypointPanel() {
   });
 }
 function npcPanel(id) {
-  if(id==='home-entry' || id==='home-exit' || id==='yuna-home-entry' || id==='bar-entry' || id==='prison-entry' || id==='dojo-entry') {
-    game.keys.clear();game.target=null;game.analog=null;
-    if(network.managed) network.send(id==='bar-entry'?'enter-bar':id==='prison-entry'?'enter-prison':id==='dojo-entry'?'enter-dojo':id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='bar-entry'?'bar':id==='prison-entry'?'prison':id==='dojo-entry'?'dojo':id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
-    sync();return;
+  if (id === 'home-entry' || id === 'home-exit' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
+    game.keys.clear(); game.target = null; game.analog = null;
+    if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : 'player'); game.save(storage); }
+    sync(); return;
   }
   const dojoNPC = game.nearestNPC();
   if (dojoNPC?.fighterId && dojoNPC.id === id) {
@@ -493,53 +523,66 @@ function npcPanel(id) {
     sync();
     return;
   }
-  if(activeScreen==='shop' && activeShopId===id) {shopPage(id);return;}
-  npcDrawer=true;
+  if (activeScreen === 'shop' && activeShopId === id) { shopPage(id); return; }
+  npcDrawer = true;
   try {
-    if(Object.hasOwn(SHOP_NPCS,id)) {
-      const npc=SHOP_NPCS[id];
-      open(`<div class="shop-greeting"><div class="npc-seal">${{merchant:'⚔',blacksmith:'⚒',smith:'⚒',alchemist:'⚗',petkeeper:'✿',stable:'♞'}[id]}</div><div><div class="eyebrow">NGƯỜI DÂN ÁNH DƯƠNG</div><h2>${npc.name}</h2><p>${npc.intro}</p></div><button class="primary" id="open-npc-shop">Mua đồ →</button></div>`);
-      $('open-npc-shop').onclick=()=>shopPage(id);
+    if (Object.hasOwn(SHOP_NPCS, id)) {
+      const npc = SHOP_NPCS[id];
+      open(`<div class="shop-greeting"><div class="npc-seal">${{ merchant: '⚔', blacksmith: '⚒', smith: '⚒', alchemist: '⚗', petkeeper: '✿', stable: '♞' }[id]}</div><div><div class="eyebrow">NGƯỜI DÂN ÁNH DƯƠNG</div><h2>${npc.name}</h2><p>${npc.intro}</p></div><button class="primary" id="open-npc-shop">Mua đồ →</button></div>`);
+      $('open-npc-shop').onclick = () => shopPage(id);
     } else renderNpcPanel(id);
     decorateNpcDrawer(id);
-  } finally {npcDrawer=false;}
+  } finally { npcDrawer = false; }
 }
 function renderNpcPanel(id) {
   const p = game.p;
-  if(id==='snow_ranger') {
-    open(`<div class="eyebrow">NỮ XẠ THỦ BẮC PHONG</div><h2>Cùng vượt qua bão tuyết?</h2><p>Mình là Yuna. Đường phía trước đầy sói tuyết và hộ vệ băng. Cho mình đi cùng nhé — khẩu súng trường này sẽ giúp bạn giữ khoảng cách với chúng.</p><p>Bắn <b>42 sát thương mỗi 1,4 giây</b>, tầm <b>21 m</b>. Đồng hành miễn phí đến khi bạn chết hoặc đăng xuất; sau đó hãy gặp lại Yuna.</p><button class="primary" id="invite-riflewoman" ${p.rifleAlly?'disabled':''}>${p.rifleAlly?'Yuna đang đồng hành':'Đồng ý, cùng đi nào!'}</button>`);
-    $('invite-riflewoman').onclick=async()=>{const button=$('invite-riflewoman');button.disabled=true;try{if(network.managed)await network.send('invite-riflewoman');else{game.inviteRiflewoman();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
-  } else if(id==='petkeeper') {
+  if (id === 'snow_ranger') {
+    open(`<div class="eyebrow">NỮ XẠ THỦ BẮC PHONG</div><h2>Cùng vượt qua bão tuyết?</h2><p>Mình là Yuna. Đường phía trước đầy sói tuyết và hộ vệ băng. Cho mình đi cùng nhé — khẩu súng trường này sẽ giúp bạn giữ khoảng cách với chúng.</p><p>Bắn <b>42 sát thương mỗi 1,4 giây</b>, tầm <b>21 m</b>. Đồng hành miễn phí đến khi bạn chết hoặc đăng xuất; sau đó hãy gặp lại Yuna.</p><button class="primary" id="invite-riflewoman" ${p.rifleAlly ? 'disabled' : ''}>${p.rifleAlly ? 'Yuna đang đồng hành' : 'Đồng ý, cùng đi nào!'}</button>`);
+    $('invite-riflewoman').onclick = async () => { const button = $('invite-riflewoman'); button.disabled = true; try { if (network.managed) await network.send('invite-riflewoman'); else { game.inviteRiflewoman(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
+  } else if (id === 'petkeeper') {
     open(`<div class="eyebrow">CỬA HÀNG THÚ CƯNG · AN</div><p>Bạn có ${goldLabel()} vàng. Mua rồi mở túi đồ B để trang bị.</p>${petSection(true)}`);
-    bindPets(()=>npcPanel(id));
+    bindPets(() => npcPanel(id));
   } else if (id === 'stable') {
-    open(`<div class="eyebrow">CHUỒNG NGỰA · DŨNG</div><h2>Ngựa đồng hành</h2><p>Thuê một lần với 200 vàng, lưu cùng nhân vật. Khi cưỡi: <b>+80 máu tối đa</b> và <b>+50% tốc độ di chuyển</b>. Ngựa vẫn chịu giới hạn va chạm; đồng đội tăng tốc để theo kịp.</p><p>Lên/xuống ngựa giữ nguyên phần trăm máu, không hồi máu miễn phí. Nhấn <b>H</b> để lên/xuống bất cứ lúc nào ngoài hộp thoại.</p><p class="gold">Bạn có ${goldLabel()} vàng</p><button class="primary" id="rent-horse">${p.horse?(p.mounted?'Xuống ngựa':'Lên ngựa'):'Thuê ngựa · 200 vàng'}</button>`);
-    $('rent-horse').onclick=async()=>{
-      const action=p.horse?'mount':'rent-horse';
-      if(network.managed) await network.send(action);
-      else {if(p.horse) game.toggleMount();else game.rentHorse();game.save(storage);}
-      npcPanel(id);sync();
+    open(`<div class="eyebrow">CHUỒNG NGỰA · DŨNG</div><h2>Ngựa đồng hành</h2><p>Thuê một lần với 200 vàng, lưu cùng nhân vật. Khi cưỡi: <b>+80 máu tối đa</b> và <b>+50% tốc độ di chuyển</b>. Ngựa vẫn chịu giới hạn va chạm; đồng đội tăng tốc để theo kịp.</p><p>Lên/xuống ngựa giữ nguyên phần trăm máu, không hồi máu miễn phí. Nhấn <b>H</b> để lên/xuống bất cứ lúc nào ngoài hộp thoại.</p><p class="gold">Bạn có ${goldLabel()} vàng</p><button class="primary" id="rent-horse">${p.horse ? (p.mounted ? 'Xuống ngựa' : 'Lên ngựa') : 'Thuê ngựa · 200 vàng'}</button>`);
+    $('rent-horse').onclick = async () => {
+      const action = p.horse ? 'mount' : 'rent-horse';
+      if (network.managed) await network.send(action);
+      else { if (p.horse) game.toggleMount(); else game.rentHorse(); game.save(storage); }
+      npcPanel(id); sync();
     };
   } else if (id === 'healer') {
-    open(`<div class="eyebrow">ĐỒNG ĐỘI THUÊ · LINH</div><h2>Nữ pháp sư cầm trượng</h2><p>Linh đi theo bạn và tự hồi 25 HP mỗi 3 giây khi bạn mất máu, trong tầm 9 m và không bị vật cản che khuất.</p><p>Đồng hành đến khi bạn chết hoặc đăng xuất; sau đó cần thuê lại. Linh có thể đi cùng Bình.</p><p class="gold">Bạn có ${goldLabel()} vàng · Giá thuê: 100 vàng</p><button class="primary" id="hire-healer" ${p.healer?'disabled':''}>${p.healer?'Linh đang đồng hành':'Thuê Linh · 100 vàng'}</button>`);
-    $('hire-healer').onclick=async()=>{
-      if(network.managed) await network.send('hire-healer');
-      else {game.hireHealer();game.save(storage);}
-      npcPanel(id);sync();
+    open(`<div class="eyebrow">ĐỒNG ĐỘI THUÊ · LINH</div><h2>Nữ pháp sư cầm trượng</h2><p>Linh đi theo bạn và tự hồi 25 HP mỗi 3 giây khi bạn mất máu, trong tầm 9 m và không bị vật cản che khuất.</p><p>Đồng hành đến khi bạn chết hoặc đăng xuất; sau đó cần thuê lại. Linh có thể đi cùng Bình.</p><p class="gold">Bạn có ${goldLabel()} vàng · Giá thuê: 100 vàng</p><button class="primary" id="hire-healer" ${p.healer ? 'disabled' : ''}>${p.healer ? 'Linh đang đồng hành' : 'Thuê Linh · 100 vàng'}</button>`);
+    $('hire-healer').onclick = async () => {
+      if (network.managed) await network.send('hire-healer');
+      else { game.hireHealer(); game.save(storage); }
+      npcPanel(id); sync();
     };
   } else if (id === 'bulma') {
-    open(`<div class="eyebrow">GARAGE · BULMA</div><h2>Siêu xe Dodge Challenger</h2><p>Chiếc Dodge Challenger cơ bắp giúp tăng <b>+140 sinh lực tối đa</b> và <b>gấp đôi tốc độ chạy (280)</b>. Nhấn <b>H</b> hoặc nút Cưỡi để lên/xuống xe.</p><p class="gold">Bạn có ${goldLabel()} vàng · Giá: 500 vàng</p><button class="primary" id="buy-car" ${p.car?'disabled':''}>${p.car?'Đã sở hữu Dodge Challenger':'Mua Dodge Challenger · 500 vàng'}</button>`);
+    open(`<div class="eyebrow">GARAGE · BULMA</div><h2>Siêu xe Dodge Challenger</h2><p>Chiếc Dodge Challenger cơ bắp giúp tăng <b>+140 sinh lực tối đa</b> và <b>gấp đôi tốc độ chạy (280)</b>. Nhấn <b>H</b> hoặc nút Cưỡi để lên/xuống xe.</p><p class="gold">Bạn có ${goldLabel()} vàng · Giá: 500 vàng</p><button class="primary" id="buy-car" ${p.car ? 'disabled' : ''}>${p.car ? 'Đã sở hữu Dodge Challenger' : 'Mua Dodge Challenger · 500 vàng'}</button>`);
     $('buy-car').onclick = async () => {
       if (network.managed) await network.send('buy-car');
       else { game.buyCar(); game.save(storage); }
       npcPanel(id); sync();
     };
-  } else if (id === 'perona') {
-    open('<h2>Perona</h2><p>Góc phố này yên tĩnh thật. Đám ma nhỏ của tôi cũng thích đứng đây.</p>');
-  } else if (['a18','luffy','sadichan','chunli','cammy','mai','gojo','nier2b','niera2'].includes(id)) {
+  } else if (id === 'hell_demon_1' || id === 'hell_demon_2' || id === 'hell_demon_3') {
+    const lines = {
+      hell_demon_1: ['Nữ Quỷ Rìu Đỏ', 'Cẩn thận dưới chân đấy, khách lữ hành. Dung nham ở Địa Ngục không tha cho ai đâu!'],
+      hell_demon_2: ['Nữ Quỷ Hỏa Chùy', 'Cây chùy lửa này luôn rực cháy. Ngươi dám đi sâu vào vùng đất của quỷ giới sao?'],
+      hell_demon_3: ['Nữ Quỷ Cánh Đỏ', 'Ta tuần tra quanh cây cầu đá này suốt ngày. Qua cầu là bờ tây đầy tháp đá cổ.']
+    };
+    const [title, text] = lines[id];
+    open(`<div class="eyebrow">CƯ DÂN ĐỊA NGỤC</div><h2>${title}</h2><p>${text}</p>`);
+  } else if (id === 'asuka' || id === 'asagi') {
+    const lines = {
+      asuka: ['Asuka', 'Thị Trấn Hoa Anh Đào thật yên bình, nhưng ta vẫn phải tuần tra đề phòng bọn rối Samurai.'],
+      asagi: ['Asagi', 'Thanh kiếm của ta luôn sẵn sàng. Nếu đi về phía đông nữa ngươi sẽ tới Đền Rối Samurai đấy!']
+    };
+    const [title, text] = lines[id];
+    open(`<div class="eyebrow">THỊ TRẤN HOA ANH ĐÀO</div><h2>${title}</h2><p>${text}</p>`);
+  } else if (['a18', 'luffy', 'sadichan', 'chunli', 'cammy', 'mai', 'gojo', 'nier2b', 'niera2'].includes(id)) {
     const npc = NPCS.find(n => n.id === id);
     const active = p.extraAlly === id || (id === 'a18' && p.extraAlly === 'a18bunny');
-    open(`<div class="eyebrow">ĐỒNG HÀNH MỚI · ${(npc?.name || id).toUpperCase()}</div><h2>${npc?.name || id}</h2><p>${npc?.role || 'Đồng hành miễn phí'}, tự động tấn công quái xung quanh (36 sát thương mỗi 0,42 giây).</p><div class="auth-actions"><button class="primary" id="recruit-extra">${active ? 'Cho rời đội' : `Mời ${npc?.name || id} đồng hành`}</button>${id==='a18'?'<button class="primary" id="recruit-a18b">Android 18 (Bunny)</button>':''}</div>`);
+    open(`<div class="eyebrow">ĐỒNG HÀNH MỚI · ${(npc?.name || id).toUpperCase()}</div><h2>${npc?.name || id}</h2><p>${npc?.role || 'Đồng hành miễn phí'}, tự động tấn công quái xung quanh (36 sát thương mỗi 0,42 giây).</p><div class="auth-actions"><button class="primary" id="recruit-extra">${active ? 'Cho rời đội' : `Mời ${npc?.name || id} đồng hành`}</button>${id === 'a18' ? '<button class="primary" id="recruit-a18b">Android 18 (Bunny)</button>' : ''}</div>`);
     $('recruit-extra').onclick = async () => {
       if (network.managed) await network.send('recruit-extra', { id });
       else { game.recruitExtraAlly(id); game.save(storage); }
@@ -580,107 +623,135 @@ function renderNpcPanel(id) {
       else { game.toggleSpearAlly(follow); game.save(storage); }
       npcPanel(id); sync();
     };
+  } else if (id === 'marl') {
+    open(`<div class="eyebrow">VÕ SĨ ĐẤU TRƯỜNG · MARL</div><h2>Khởi động trên cát đấu trường</h2><p>Chạy quanh đấu trường mỗi ngày giúp giữ thể lực! Nếu muốn tỷ thí với đối thủ thực thụ, hãy nói chuyện với Rebecca ở cổng phía đông.</p>`);
+  } else if (id === 'perona') {
+    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Vùng Đất Halloween</h2><p>Horohorohoro! Khu rừng bí ngô và lâu đài ma ám đang chờ bạn. Bạn có muốn bước vào <b>Vùng Đất Halloween</b> không?</p><button class="primary" id="enter-halloween">Vào Vùng Đất Halloween</button>`);
+    $('enter-halloween').onclick = async () => {
+      if (network.managed) await network.send('travel-halloween');
+      else { game.travelHalloween(true); game.save(storage); }
+      close(); sync();
+    };
+  } else if (id === 'perona_return') {
+    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Trở về Thành Phố</h2><p>Bạn muốn rời khỏi Vùng Đất Halloween và quay lại <b>Thành Phố Ánh Dương</b> không?</p><button class="primary" id="leave-halloween">Trở về Thành Phố</button>`);
+    $('leave-halloween').onclick = async () => {
+      if (network.managed) await network.send('travel-village');
+      else { game.travelHalloween(false); game.save(storage); }
+      close(); sync();
+    };
   } else if (id === 'chief') {
     const claimed = ownedWeapons(p).includes('soldierSword');
-    open(`<div class="eyebrow">TRƯỞNG LÀNG · HYOURI MIYAZAKI</div><h2>${claimed ? 'Chúc bạn lên đường bình an!' : 'Món quà dành cho người bảo vệ làng'}</h2><p>${claimed ? 'Bạn đã nhận Kiếm Binh Sĩ. Hãy mở Túi đồ (B) để đổi vũ khí bất cứ lúc nào.' : 'Ngôi làng đang bị sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Binh Sĩ</b> này để tự vệ và bảo vệ mọi người!'}</p><button class="primary" id="claim-chief-sword" ${claimed?'disabled':''}>${claimed?'Đã nhận Kiếm Binh Sĩ':'Nhận Kiếm Binh Sĩ'}</button>`);
+    open(`<div class="eyebrow">TRƯỞNG LÀNG · HYOURI MIYAZAKI</div><h2>${claimed ? 'Chúc bạn lên đường bình an!' : 'Món quà dành cho người bảo vệ làng'}</h2><p>${claimed ? 'Bạn đã nhận Kiếm Binh Sĩ. Hãy mở Túi đồ (B) để đổi vũ khí bất cứ lúc nào.' : 'Ngôi làng đang bị sói hoang quấy phá. Hãy nhận thanh <b>Kiếm Binh Sĩ</b> này để tự vệ và bảo vệ mọi người!'}</p><button class="primary" id="claim-chief-sword" ${claimed ? 'disabled' : ''}>${claimed ? 'Đã nhận Kiếm Binh Sĩ' : 'Nhận Kiếm Binh Sĩ'}</button>`);
     $('claim-chief-sword').onclick = async () => {
       if (network.managed) await network.send('claim-chief-sword');
       else { game.claimChiefSword(); game.save(storage); }
       npcPanel(id); sync();
     };
   } else if (id === 'rebecca') {
-    open(`<div class="eyebrow">NỮ ĐẤU SĨ ĐẤU TRƯỜNG</div><h2>Rebecca</h2><p>Cô ấy đang đứng gác tại cửa Đấu Trường. Bạn muốn thách đấu tập luyện hay mời Rebecca đồng hành cùng mình?</p><div class="auth-actions"><button class="primary" id="spar-rebecca">⚔ Đấu tập</button><button class="primary" id="invite-rebecca" ${p.rebeccaAlly?'disabled':''}>${p.rebeccaAlly?'Đang đồng hành':'✦ Đồng hành'}</button></div>`);
-    $('spar-rebecca').onclick=async()=>{
-      if(network.managed) await network.send('spar-rebecca');
+    open(`<div class="eyebrow">NỮ ĐẤU SĨ ĐẤU TRƯỜNG</div><h2>Rebecca</h2><p>Cô ấy đang đứng gác tại cửa Đấu Trường. Bạn muốn thách đấu tập luyện hay mời Rebecca đồng hành cùng mình?</p><div class="auth-actions"><button class="primary" id="spar-rebecca">⚔ Đấu tập</button><button class="primary" id="invite-rebecca" ${p.rebeccaAlly ? 'disabled' : ''}>${p.rebeccaAlly ? 'Đang đồng hành' : '✦ Đồng hành'}</button></div>`);
+    $('spar-rebecca').onclick = async () => {
+      if (network.managed) await network.send('spar-rebecca');
       else { game.startRebeccaSpar(); game.save(storage); }
       close(); sync();
     };
-    $('invite-rebecca').onclick=async()=>{
-      const btn=$('invite-rebecca'); btn.disabled=true;
+    $('invite-rebecca').onclick = async () => {
+      const btn = $('invite-rebecca'); btn.disabled = true;
       try {
-        if(network.managed) await network.send('invite-rebecca');
+        if (network.managed) await network.send('invite-rebecca');
         else { game.inviteRebecca(); game.save(storage); }
         npcPanel(id); sync();
-      } catch(error) { toast(error.message); btn.disabled=false; }
+      } catch (error) { toast(error.message); btn.disabled = false; }
     };
   } else if (id === 'a2') {
-    open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>A2</h2><p>Nữ chiến binh sở hữu thanh đại đao sắc bén tại quảng trường Thành Phố Ánh Dương. Mời A2 đồng hành để cùng chiến đấu.</p><button class="primary" id="hire-a2" ${p.a2Ally?'disabled':''}>${p.a2Ally?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
-    $('hire-a2').onclick=async()=>{const button=$('hire-a2');button.disabled=true;try{if(network.managed)await network.send('invite-a2');else{game.inviteA2();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+    open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>A2</h2><p>Nữ chiến binh sở hữu thanh đại đao sắc bén tại quảng trường Thành Phố Ánh Dương. Mời A2 đồng hành để cùng chiến đấu.</p><button class="primary" id="hire-a2" ${p.a2Ally ? 'disabled' : ''}>${p.a2Ally ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng'}</button>`);
+    $('hire-a2').onclick = async () => { const button = $('hire-a2'); button.disabled = true; try { if (network.managed) await network.send('invite-a2'); else { game.inviteA2(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
   } else if (id === 'b2') {
-    open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>2B</h2><p>Nữ chiến binh YoRHa tại quảng trường Thành Phố Ánh Dương. Mời 2B đồng hành để hỗ trợ chiến đấu cận chiến.</p><button class="primary" id="hire-b2" ${p.b2Ally?'disabled':''}>${p.b2Ally?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
-    $('hire-b2').onclick=async()=>{const button=$('hire-b2');button.disabled=true;try{if(network.managed)await network.send('invite-2b');else{game.invite2B();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+    open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>2B</h2><p>Nữ chiến binh YoRHa tại quảng trường Thành Phố Ánh Dương. Mời 2B đồng hành để hỗ trợ chiến đấu cận chiến.</p><button class="primary" id="hire-b2" ${p.b2Ally ? 'disabled' : ''}>${p.b2Ally ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng'}</button>`);
+    $('hire-b2').onclick = async () => { const button = $('hire-b2'); button.disabled = true; try { if (network.managed) await network.send('invite-2b'); else { game.invite2B(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
+  } else if (id === 'vampirella') {
+    open(`<div class="eyebrow">NỮ MA CÀ RỒNG · VÙNG ĐẤT HALLOWEEN</div><h2>Vampirella</h2><p>Nữ ma cà rồng bí ẩn canh giữ Vùng Đất Halloween. Cô ấy có thể đồng hành và chiến đấu cùng bạn, nhưng <b>chỉ ở trong Vùng Đất Halloween</b>.</p><button class="primary" id="hire-vampirella" ${p.vampirellaAlly ? 'disabled' : ''}>${p.vampirellaAlly ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng (Halloween)'}</button>`);
+    $('hire-vampirella').onclick = async () => { const button = $('hire-vampirella'); button.disabled = true; try { if (network.managed) await network.send('invite-vampirella'); else { game.inviteVampirella(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
   } else if (id === 'marguerite') {
-    open(`<div class="eyebrow">CUNG THỦ RỪNG RẬM</div><h2>Marguerite</h2><p>Nữ cung thủ sống trong Rừng Rậm, bắn tên chính xác từ xa. Mời cô ấy đi cùng để được hỗ trợ tầm xa khi chiến đấu.</p><button class="primary" id="hire-marguerite" ${p.margueriteAlly?'disabled':''}>${p.margueriteAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
-    $('hire-marguerite').onclick=async()=>{const button=$('hire-marguerite');button.disabled=true;try{if(network.managed)await network.send('invite-marguerite');else{game.inviteMarguerite();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+    open(`<div class="eyebrow">CUNG THỦ RỪNG RẬM</div><h2>Marguerite</h2><p>Nữ cung thủ sống trong Rừng Rậm, bắn tên chính xác từ xa. Mời cô ấy đi cùng để được hỗ trợ tầm xa khi chiến đấu.</p><button class="primary" id="hire-marguerite" ${p.margueriteAlly ? 'disabled' : ''}>${p.margueriteAlly ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng'}</button>`);
+    $('hire-marguerite').onclick = async () => { const button = $('hire-marguerite'); button.disabled = true; try { if (network.managed) await network.send('invite-marguerite'); else { game.inviteMarguerite(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
+  } else if (id === 'elda') {
+    open(`<div class="eyebrow">CHIẾN BINH HANG ĐỘNG</div><h2>Elda</h2><p>Nữ chiến binh sử dụng đại phủ khổng lồ đang trú ẩn sâu trong Hang Động Rừng Rậm. Nhát chém của cô có thể làm rung chuyển cả mặt đất.</p><button class="primary" id="close-elda">Tạm biệt</button>`);
+    $('close-elda').onclick = () => close();
+  } else if (id === 'delva') {
+    open(`<div class="eyebrow">HIỆP SĨ HANG ĐỘNG</div><h2>Delva</h2><p>Nữ hiệp sĩ khoác giáp bạc cầm trọng kiếm đang canh giữ trung tâm Hang Động Rừng Rậm cùng Elda và Misery.</p><button class="primary" id="close-delva">Tạm biệt</button>`);
+    $('close-delva').onclick = () => close();
+  } else if (id === 'misery') {
+    open(`<div class="eyebrow">PHÁP SƯ HANG ĐỘNG</div><h2>Misery</h2><p>Nữ pháp sư hắc ám ẩn mình trong Hang Động Rừng Rậm, điều khiển ma thuật bóng tối và các luồng năng lượng tím bí ẩn.</p><button class="primary" id="close-misery">Tạm biệt</button>`);
+    $('close-misery').onclick = () => close();
   } else if (id === 'yamato') {
-    open(`<div class="eyebrow">CHIẾN BINH PHƯƠNG ĐÔNG</div><h2>Yamato</h2><p>Yamato đang đứng chờ ở đầu Thị Trấn Hoa Anh Đào. Bạn muốn thách đấu phân tài cao thấp hay mời Yamato đồng hành?</p><div class="auth-actions"><button class="primary" id="spar-yamato">⚔ Thách đấu</button><button class="primary" id="invite-yamato" ${p.yamatoAlly?'disabled':''}>${p.yamatoAlly?'Đang đồng hành':'✦ Đồng hành'}</button></div>`);
-    $('spar-yamato').onclick=async()=>{
-      if(network.managed) await network.send('spar-yamato');
+    open(`<div class="eyebrow">CHIẾN BINH PHƯƠNG ĐÔNG</div><h2>Yamato</h2><p>Yamato đang đứng chờ ở đầu Thị Trấn Hoa Anh Đào. Bạn muốn thách đấu phân tài cao thấp hay mời Yamato đồng hành?</p><div class="auth-actions"><button class="primary" id="spar-yamato">⚔ Thách đấu</button><button class="primary" id="invite-yamato" ${p.yamatoAlly ? 'disabled' : ''}>${p.yamatoAlly ? 'Đang đồng hành' : '✦ Đồng hành'}</button></div>`);
+    $('spar-yamato').onclick = async () => {
+      if (network.managed) await network.send('spar-yamato');
       else { game.startYamatoSpar(); game.save(storage); }
       close(); sync();
     };
-    $('invite-yamato').onclick=async()=>{
-      const button=$('invite-yamato'); button.disabled=true;
+    $('invite-yamato').onclick = async () => {
+      const button = $('invite-yamato'); button.disabled = true;
       try {
-        if(network.managed) await network.send('invite-yamato');
+        if (network.managed) await network.send('invite-yamato');
         else { game.inviteYamato(); game.save(storage); }
         npcPanel(id); sync();
-      } catch(error) { toast(error.message); button.disabled=false; }
+      } catch (error) { toast(error.message); button.disabled = false; }
     };
   } else if (id === 'saintress') {
-    open(`<div class="eyebrow">THÁNH NỮ THÀNH PHỐ ÁNH DƯƠNG</div><h2>Thánh Nữ</h2><p>Cô ấy ban phước lành cho các lữ khách tại quảng trường thành phố. Bạn có thể xin bình máu hoặc mời Thánh Nữ đi cùng để chiến đấu và trị thương theo thời gian.</p><div class="auth-actions"><button class="primary" id="claim-saintress-potion">♥ Nhận +2 bình máu</button><button class="primary" id="hire-saintress" ${p.saintressAlly?'disabled':''}>${p.saintressAlly?'Đang đồng hành':'✦ Đồng hành & Trị thương'}</button></div>`);
-    $('claim-saintress-potion').onclick=async()=>{
-      if(network.managed) await network.send('claim-saintress-potion');
+    open(`<div class="eyebrow">THÁNH NỮ THÀNH PHỐ ÁNH DƯƠNG</div><h2>Thánh Nữ</h2><p>Cô ấy ban phước lành cho các lữ khách tại quảng trường thành phố. Bạn có thể xin bình máu hoặc mời Thánh Nữ đi cùng để chiến đấu và trị thương theo thời gian.</p><div class="auth-actions"><button class="primary" id="claim-saintress-potion">♥ Nhận +2 bình máu</button><button class="primary" id="hire-saintress" ${p.saintressAlly ? 'disabled' : ''}>${p.saintressAlly ? 'Đang đồng hành' : '✦ Đồng hành & Trị thương'}</button></div>`);
+    $('claim-saintress-potion').onclick = async () => {
+      if (network.managed) await network.send('claim-saintress-potion');
       else { game.claimSaintressPotion(); game.save(storage); }
       npcPanel(id); sync();
     };
-    $('hire-saintress').onclick=async()=>{
-      const button=$('hire-saintress'); button.disabled=true;
+    $('hire-saintress').onclick = async () => {
+      const button = $('hire-saintress'); button.disabled = true;
       try {
-        if(network.managed) await network.send('invite-saintress');
+        if (network.managed) await network.send('invite-saintress');
         else { game.inviteSaintress(); game.save(storage); }
         npcPanel(id); sync();
-      } catch(error) { toast(error.message); button.disabled=false; }
+      } catch (error) { toast(error.message); button.disabled = false; }
     };
   } else if (id === 'mino') {
-    open(`<div class="eyebrow">CHIẾN BINH CÁNH ĐỒNG PHÍA BẮC</div><h2>Mino</h2><p>Nữ chiến binh cầm đại phủ đang tuần tra tại Cánh Đồng Phía Bắc. Mời Mino đi cùng để tăng sức mạnh chiến đấu.</p><button class="primary" id="hire-mino" ${p.minoAlly?'disabled':''}>${p.minoAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
-    $('hire-mino').onclick=async()=>{const button=$('hire-mino');button.disabled=true;try{if(network.managed)await network.send('invite-mino');else{game.inviteMino();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
+    open(`<div class="eyebrow">CHIẾN BINH CÁNH ĐỒNG PHÍA BẮC</div><h2>Mino</h2><p>Nữ chiến binh cầm đại phủ đang tuần tra tại Cánh Đồng Phía Bắc. Mời Mino đi cùng để tăng sức mạnh chiến đấu.</p><button class="primary" id="hire-mino" ${p.minoAlly ? 'disabled' : ''}>${p.minoAlly ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng'}</button>`);
+    $('hire-mino').onclick = async () => { const button = $('hire-mino'); button.disabled = true; try { if (network.managed) await network.send('invite-mino'); else { game.inviteMino(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
   } else if (id === 'twintail_ninja') {
     const learned = (p.gear || []).includes('ninja_skin');
     open(`<div class="eyebrow">NỮ NINJA PHƯƠNG ĐÔNG</div><h2>Nữ Ninja</h2><p>Cô ấy luôn đồng hành sát cánh bên cạnh Nữ Kiếm Sĩ Sakura tại Thị Trấn Hoa Anh Đào. Học Ninjitsu để nhận Trang Phục Ninja và tuyệt kỹ Lốc Xoáy!</p><button class="primary" id="learn-ninjitsu">${learned ? 'Trang bị lại Trang Phục Ninja' : '🥷 Học Ninjitsu & Nhận Skin'}</button>`);
-    $('learn-ninjitsu').onclick=async()=>{
-      if(network.managed) await network.send('learn-ninjitsu');
+    $('learn-ninjitsu').onclick = async () => {
+      if (network.managed) await network.send('learn-ninjitsu');
       else { game.learnNinjitsu(); game.save(storage); }
       npcPanel(id); sync();
     };
   } else if (id === 'sakura_samurai') {
     const learned = (p.gear || []).includes('ninja_skin');
-    open(`<div class="eyebrow">NHÂN VẬT HỖ TRỢ</div><h2>Nữ Kiếm Sĩ</h2><p>Cô ấy đang đứng chờ tại Thị Trấn Hoa Anh Đào. Mời cô ấy đi cùng hoặc học Ninjitsu bí truyền.</p><div class="auth-actions"><button class="primary" id="hire-samurai" ${p.samuraiAlly?'disabled':''}>${p.samuraiAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button><button class="primary" id="learn-ninjitsu">${learned ? 'Trang bị lại Trang Phục Ninja' : '🥷 Học Ninjitsu'}</button></div>`);
-    $('learn-ninjitsu').onclick=async()=>{
-      if(network.managed) await network.send('learn-ninjitsu');
+    open(`<div class="eyebrow">NHÂN VẬT HỖ TRỢ</div><h2>Nữ Kiếm Sĩ</h2><p>Cô ấy đang đứng chờ tại Thị Trấn Hoa Anh Đào. Mời cô ấy đi cùng hoặc học Ninjitsu bí truyền.</p><div class="auth-actions"><button class="primary" id="hire-samurai" ${p.samuraiAlly ? 'disabled' : ''}>${p.samuraiAlly ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng'}</button><button class="primary" id="learn-ninjitsu">${learned ? 'Trang bị lại Trang Phục Ninja' : '🥷 Học Ninjitsu'}</button></div>`);
+    $('learn-ninjitsu').onclick = async () => {
+      if (network.managed) await network.send('learn-ninjitsu');
       else { game.learnNinjitsu(); game.save(storage); }
       npcPanel(id); sync();
     };
-    $('hire-samurai').onclick=async()=>{
-      if(network.managed) await network.send('hire-samurai');
-      else {game.hireSamurai();game.save(storage);}
-      npcPanel(id);sync();
+    $('hire-samurai').onclick = async () => {
+      if (network.managed) await network.send('hire-samurai');
+      else { game.hireSamurai(); game.save(storage); }
+      npcPanel(id); sync();
     };
   } else if (id === 'mercenary') {
-    open(`<div class="eyebrow">ĐỒNG ĐỘI THUÊ · BÌNH</div><h2>Lính AK đội mũ cối</h2><p>Bình sẽ đi theo bạn, tự bắn quái trong tầm 13 m. Mỗi loạt gây 12 sát thương, cách nhau 0,45 giây. Quái bị hạ vẫn cho bạn vàng, EXP và tiến độ nhiệm vụ.</p><p>Đồng hành đến khi bạn chết hoặc đăng xuất; sau đó cần thuê lại. Mỗi nhân vật có một lính thuê.</p><p class="gold">Bạn có ${goldLabel()} vàng · Giá thuê: 100 vàng</p><button class="primary" id="hire-companion" ${p.companion?'disabled':''}>${p.companion?'Bình đang đồng hành':'Thuê Bình · 100 vàng'}</button>`);
-    $('hire-companion').onclick=async()=>{
-      if(network.managed) await network.send('hire-companion');
-      else {game.hireCompanion();game.save(storage);}
-      npcPanel(id);sync();
+    open(`<div class="eyebrow">ĐỒNG ĐỘI THUÊ · BÌNH</div><h2>Lính AK đội mũ cối</h2><p>Bình sẽ đi theo bạn, tự bắn quái trong tầm 13 m. Mỗi loạt gây 12 sát thương, cách nhau 0,45 giây. Quái bị hạ vẫn cho bạn vàng, EXP và tiến độ nhiệm vụ.</p><p>Đồng hành đến khi bạn chết hoặc đăng xuất; sau đó cần thuê lại. Mỗi nhân vật có một lính thuê.</p><p class="gold">Bạn có ${goldLabel()} vàng · Giá thuê: 100 vàng</p><button class="primary" id="hire-companion" ${p.companion ? 'disabled' : ''}>${p.companion ? 'Bình đang đồng hành' : 'Thuê Bình · 100 vàng'}</button>`);
+    $('hire-companion').onclick = async () => {
+      if (network.managed) await network.send('hire-companion');
+      else { game.hireCompanion(); game.save(storage); }
+      npcPanel(id); sync();
     };
-  } else if(id==='smith') {
-    open(`<div class="eyebrow">LÒ RÈN · GORN</div><h2>Trang bị cho hành trình</h2><p>Mua từng món rồi trang bị trong hành trang. Mũ, giáp, áo choàng, giày và khiên có ô riêng.</p><p class="gold">◈ ${goldLabel()} vàng</p><div class="forge-grid">${Object.entries(GEAR).map(([key,item])=>`<article class="forge-item"><canvas class="forge-icon" width="64" height="64" data-gear-art="${key}" aria-label="${item.name}"></canvas><div><small>${GEAR_SLOTS[item.slot]}</small><h3>${item.name}</h3><p>${item.description}</p></div><button class="primary" data-gear-buy="${key}" ${p.gear.includes(key)||!game.canSpendGold(item.price)?'disabled':''}>${p.gear.includes(key)?'Đã sở hữu':`Mua · ${item.price} vàng`}</button></article>`).join('')}</div>`);
-    content.querySelectorAll('[data-gear-art]').forEach(canvas=>drawGearIcon(canvas,canvas.dataset.gearArt));
-    content.querySelectorAll('[data-gear-buy]').forEach(button=>button.onclick=async()=>{
-      button.disabled=true;
-      if(network.managed) await network.send('buy-gear',{gear:button.dataset.gearBuy});
-      else {game.buyGear(button.dataset.gearBuy);game.save(storage);}
-      npcPanel(id);sync();
+  } else if (id === 'smith') {
+    open(`<div class="eyebrow">LÒ RÈN · GORN</div><h2>Trang bị cho hành trình</h2><p>Mua từng món rồi trang bị trong hành trang. Mũ, giáp, áo choàng, giày và khiên có ô riêng.</p><p class="gold">◈ ${goldLabel()} vàng</p><div class="forge-grid">${Object.entries(GEAR).map(([key, item]) => `<article class="forge-item"><canvas class="forge-icon" width="64" height="64" data-gear-art="${key}" aria-label="${item.name}"></canvas><div><small>${GEAR_SLOTS[item.slot]}</small><h3>${item.name}</h3><p>${item.description}</p></div><button class="primary" data-gear-buy="${key}" ${p.gear.includes(key) || !game.canSpendGold(item.price) ? 'disabled' : ''}>${p.gear.includes(key) ? 'Đã sở hữu' : `Mua · ${item.price} vàng`}</button></article>`).join('')}</div>`);
+    content.querySelectorAll('[data-gear-art]').forEach(canvas => drawGearIcon(canvas, canvas.dataset.gearArt));
+    content.querySelectorAll('[data-gear-buy]').forEach(button => button.onclick = async () => {
+      button.disabled = true;
+      if (network.managed) await network.send('buy-gear', { gear: button.dataset.gearBuy });
+      else { game.buyGear(button.dataset.gearBuy); game.save(storage); }
+      npcPanel(id); sync();
     });
   } else if (id === 'alchemist') {
     const items = Object.entries(SHOP).filter(([, it]) => it.npc === id);
@@ -720,11 +791,11 @@ function renderNpcPanel(id) {
       close();
     };
   } else if (id === 'blacksmith') {
-    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId=>wId!=='unarmed' && WEAPONS[wId].price>0).map(wId=>weaponCard(wId,true)).join('')}</div>`);
-    bindWeapons(()=>npcPanel('blacksmith'));
+    open(`<div class="eyebrow">LÒ RÈN · THỢ RÈN</div><h2>Kho vũ khí của Thợ rèn</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(wId => wId !== 'unarmed' && WEAPONS[wId].price > 0).map(wId => weaponCard(wId, true)).join('')}</div>`);
+    bindWeapons(() => npcPanel('blacksmith'));
   } else {
-    open(`<div class="eyebrow">NHÀ BUÔN · ORIN</div><h2>Kho vũ khí của Orin</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(id=>id!=='unarmed' && WEAPONS[id].price>0).map(id=>weaponCard(id,true)).join('')}</div><div class="items"><div class="item">♥ Bình máu · Hồi 80 HP<button class="primary" id="buy-potion">Mua · 15 vàng</button></div><div class="item">Nghỉ tại làng<button class="primary" id="rest">Hồi HP/MP · Miễn phí</button></div></div>`);
-    bindWeapons(()=>npcPanel('merchant'));
+    open(`<div class="eyebrow">NHÀ BUÔN · ORIN</div><h2>Kho vũ khí của Orin</h2><p>Bạn có <b class="gold">${goldLabel()} vàng</b>. Mua để sở hữu; chọn Trang bị trong túi đồ để đổi vũ khí. Mỗi nhân vật chỉ cầm một món.</p><div class="items weapon-grid">${Object.keys(WEAPONS).filter(id => id !== 'unarmed' && WEAPONS[id].price > 0).map(id => weaponCard(id, true)).join('')}</div><div class="items"><div class="item">♥ Bình máu · Hồi 80 HP<button class="primary" id="buy-potion">Mua · 15 vàng</button></div><div class="item">Nghỉ tại làng<button class="primary" id="rest">Hồi HP/MP · Miễn phí</button></div></div>`);
+    bindWeapons(() => npcPanel('merchant'));
     $('buy-potion').onclick = async () => {
       if (network.managed) {
         await network.send('buy-potion');
@@ -751,48 +822,48 @@ function renderNpcPanel(id) {
   }
 }
 function panel(type) {
-  if(type === 'inventory' || type === 'character') {
+  if (type === 'inventory' || type === 'character') {
     profileTab = type;
-    if(activeScreen !== 'status') { if(modal.open) modal.close(); showScreen('status'); return; }
+    if (activeScreen !== 'status') { if (modal.open) modal.close(); showScreen('status'); return; }
   }
-  embeddedProfile = activeScreen === 'status' && ['inventory','character'].includes(type);
+  embeddedProfile = activeScreen === 'status' && ['inventory', 'character'].includes(type);
   const p = game.p;
   if (type === 'inventory') {
     open('<div id="rpg-bag"></div>');
-    inventoryView($('rpg-bag'),p,{
-      gold:goldLabel(),portrait:canvas=>drawPortrait(canvas,renderer,p),
-      act:async item=>{
-        if(['potion','mana'].includes(item.id)) {showScreen('world');game.action(item.id);sync();return;}
-        const action=item.gear?'equip-gear':item.art?'equip-weapon':item.pet?'equip-pet':'mount';
-        const value=item.art || (item.equipped?null:item.pet);
-        if(item.gear) {
-          if(network.managed) await network.send(action,{gear:item.equipped?null:item.gear,slot:item.slot});
-          else {game.equipGear(item.equipped?null:item.gear,item.slot);game.save(storage);}
-        } else if(network.managed) await network.send(action,action==='equip-weapon'?{weapon:value}:action==='equip-pet'?{pet:value}:{});
-        else {if(item.art) game.equipWeapon(value);else if(item.pet) game.equipPet(value);else game.toggleMount();game.save(storage);}
-        panel('inventory');sync();
+    inventoryView($('rpg-bag'), p, {
+      gold: goldLabel(), portrait: canvas => drawPortrait(canvas, renderer, p),
+      act: async item => {
+        if (['potion', 'mana'].includes(item.id)) { showScreen('world'); game.action(item.id); sync(); return; }
+        const action = item.gear ? 'equip-gear' : item.art ? 'equip-weapon' : item.pet ? 'equip-pet' : 'mount';
+        const value = item.art || (item.equipped ? null : item.pet);
+        if (item.gear) {
+          if (network.managed) await network.send(action, { gear: item.equipped ? null : item.gear, slot: item.slot });
+          else { game.equipGear(item.equipped ? null : item.gear, item.slot); game.save(storage); }
+        } else if (network.managed) await network.send(action, action === 'equip-weapon' ? { weapon: value } : action === 'equip-pet' ? { pet: value } : {});
+        else { if (item.art) game.equipWeapon(value); else if (item.pet) game.equipPet(value); else game.toggleMount(); game.save(storage); }
+        panel('inventory'); sync();
       }
     });
   } else if (type === 'character') {
-    open(`<div class="eyebrow">HỒ SƠ HIỆP SĨ · CẤP ${p.level}</div><h2 id="profile-name"></h2><div class="character-sheet"><section class="hero-showcase"><div class="hero-halo"></div><canvas id="status-portrait" width="240" height="300" aria-label="Hình nhân vật với vũ khí đang trang bị"></canvas><span class="class-seal">✦ KIẾM SĨ ✦</span><h3>${equippedWeapon(p).name}</h3><p>◈ ${goldLabel()} vàng · ${p.xp} / ${nextXp(p)} EXP</p></section><section><div class="vital-stats">${[['health','Sinh lực',`${Math.ceil(p.hp)} / ${maxHp(p)}`],['attack','Tấn công',attackDamage(p)],['defense','Phòng thủ',gearDefense(p)+attributeBonus(p,'defense')],['mana','Năng lượng',`${Math.floor(p.mp)} / ${maxMp(p)}`]].map(([key,name,value])=>`<div class="vital-card">${statIcon(key)}<div><small>${name}</small><b>${value}</b></div></div>`).join('')}</div><div id="allocation-slot"></div><details class="identity-settings"><summary>Đổi tên hiệp sĩ</summary><label for="rename">Tên hiệp sĩ</label><input id="rename" maxlength="20"><button class="primary" id="rename-button">Lưu tên</button></details></section></div>`);
-    drawPortrait($('status-portrait'),renderer,p);
-    const allocation=document.createElement('div');
-    allocation.className='attribute-panel';
-    const refresh=()=>{
-      allocation.innerHTML=`<p>Điểm chưa cộng: <b>${game.p.statPoints || 0}</b> · Mỗi cấp +10 điểm</p>`;
-      for(const [key,label] of Object.entries(ATTRIBUTES)) {
-        const row=document.createElement('div');row.className='attribute-row';
-        const text=document.createElement('span');
-        text.innerHTML=statIcon(key);
-        text.append(document.createTextNode(`${label}: ${attributeBonus(game.p,key)} điểm · +${['health','mana'].includes(key)?10:1}/điểm`));
-        const button=document.createElement('button');button.textContent='+1';button.disabled=!(game.p.statPoints>0);
-        button.onclick=async()=>{
-          button.disabled=true;
-          if(network.managed) {try {await network.rpc('action',{action:'allocate-stat',stat:key});} catch(error) {toast(error.message);}}
-          else {game.allocateStat(key);game.save(storage);}
-          panel('character');sync();
+    open(`<div class="eyebrow">HỒ SƠ HIỆP SĨ · CẤP ${p.level}</div><h2 id="profile-name"></h2><div class="character-sheet"><section class="hero-showcase"><div class="hero-halo"></div><canvas id="status-portrait" width="240" height="300" aria-label="Hình nhân vật với vũ khí đang trang bị"></canvas><span class="class-seal">✦ KIẾM SĨ ✦</span><h3>${equippedWeapon(p).name}</h3><p>◈ ${goldLabel()} vàng · ${p.xp} / ${nextXp(p)} EXP</p></section><section><div class="vital-stats">${[['health', 'Sinh lực', `${Math.ceil(p.hp)} / ${maxHp(p)}`], ['attack', 'Tấn công', attackDamage(p)], ['defense', 'Phòng thủ', gearDefense(p) + attributeBonus(p, 'defense')], ['mana', 'Năng lượng', `${Math.floor(p.mp)} / ${maxMp(p)}`]].map(([key, name, value]) => `<div class="vital-card">${statIcon(key)}<div><small>${name}</small><b>${value}</b></div></div>`).join('')}</div><div id="allocation-slot"></div><details class="identity-settings"><summary>Đổi tên hiệp sĩ</summary><label for="rename">Tên hiệp sĩ</label><input id="rename" maxlength="20"><button class="primary" id="rename-button">Lưu tên</button></details></section></div>`);
+    drawPortrait($('status-portrait'), renderer, p);
+    const allocation = document.createElement('div');
+    allocation.className = 'attribute-panel';
+    const refresh = () => {
+      allocation.innerHTML = `<p>Điểm chưa cộng: <b>${game.p.statPoints || 0}</b> · Mỗi cấp +10 điểm</p>`;
+      for (const [key, label] of Object.entries(ATTRIBUTES)) {
+        const row = document.createElement('div'); row.className = 'attribute-row';
+        const text = document.createElement('span');
+        text.innerHTML = statIcon(key);
+        text.append(document.createTextNode(`${label}: ${attributeBonus(game.p, key)} điểm · +${['health', 'mana'].includes(key) ? 10 : 1}/điểm`));
+        const button = document.createElement('button'); button.textContent = '+1'; button.disabled = !(game.p.statPoints > 0);
+        button.onclick = async () => {
+          button.disabled = true;
+          if (network.managed) { try { await network.rpc('action', { action: 'allocate-stat', stat: key }); } catch (error) { toast(error.message); } }
+          else { game.allocateStat(key); game.save(storage); }
+          panel('character'); sync();
         };
-        row.append(text,button);allocation.append(row);
+        row.append(text, button); allocation.append(row);
       }
       const skillHead = document.createElement('p');
       skillHead.style.marginTop = '12px';
@@ -813,7 +884,7 @@ function panel(type) {
         srow.append(stxt, sbtn); allocation.append(srow);
       }
     };
-    refresh();$('allocation-slot').append(allocation);
+    refresh(); $('allocation-slot').append(allocation);
     $('profile-name').textContent = p.name;
     $('rename').value = p.name;
     $('rename-button').onclick = async () => {
@@ -873,20 +944,20 @@ function panel(type) {
       ox = wx - anchorX / zoom;
       oy = wy - anchorY / zoom;
       draw();
-    const mapBar = document.createElement('div');
-    mapBar.className = 'auth-actions';
-    mapBar.style.marginTop = '8px';
-    const wpBtn = document.createElement('button');
-    wpBtn.className = 'primary'; wpBtn.textContent = '✦ Điểm dịch chuyển (T)';
-    wpBtn.onclick = () => waypointPanel();
-    mapBar.appendChild(wpBtn);
-    for (const [label, tx, ty] of [['Làng', 520, 530], ['Rừng Tuyết', 4200, 940], ['Bãi Biển Kraken', 4900, 520], ['Võ Đường', 6100, 520], ['Thành Phố NieR', 7300, 520]]) {
-      const b = document.createElement('button');
-      b.className = 'primary'; b.textContent = label;
-      b.onclick = () => { if (!network.managed) { game.arriveAtMap({ x: tx, y: ty }, label); game.save(storage); close(); } else toast('Đi bộ sang phía đông để tới ' + label); };
-      mapBar.appendChild(b);
-    }
-    content.appendChild(mapBar);
+      const mapBar = document.createElement('div');
+      mapBar.className = 'auth-actions';
+      mapBar.style.marginTop = '8px';
+      const wpBtn = document.createElement('button');
+      wpBtn.className = 'primary'; wpBtn.textContent = '✦ Điểm dịch chuyển (T)';
+      wpBtn.onclick = () => waypointPanel();
+      mapBar.appendChild(wpBtn);
+      for (const [label, tx, ty] of [['Làng', 520, 530], ['Rừng Tuyết', 4200, 940], ['Bãi Biển Kraken', 4900, 520], ['Võ Đường', 6100, 520], ['Thành Phố NieR', 7300, 520]]) {
+        const b = document.createElement('button');
+        b.className = 'primary'; b.textContent = label;
+        b.onclick = () => { if (!network.managed) { game.arriveAtMap({ x: tx, y: ty }, label); game.save(storage); close(); } else toast('Đi bộ sang phía đông để tới ' + label); };
+        mapBar.appendChild(b);
+      }
+      content.appendChild(mapBar);
     };
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
@@ -917,20 +988,20 @@ function panel(type) {
         ox -= dx * (mw / box.width) / zoom;
         oy -= dy * (mh / box.height) / zoom;
         draw();
-    const mapBar = document.createElement('div');
-    mapBar.className = 'auth-actions';
-    mapBar.style.marginTop = '8px';
-    const wpBtn = document.createElement('button');
-    wpBtn.className = 'primary'; wpBtn.textContent = '✦ Điểm dịch chuyển (T)';
-    wpBtn.onclick = () => waypointPanel();
-    mapBar.appendChild(wpBtn);
-    for (const [label, tx, ty] of [['Làng', 520, 530], ['Rừng Tuyết', 4200, 940], ['Bãi Biển Kraken', 4900, 520], ['Võ Đường', 6100, 520], ['Thành Phố NieR', 7300, 520]]) {
-      const b = document.createElement('button');
-      b.className = 'primary'; b.textContent = label;
-      b.onclick = () => { if (!network.managed) { game.arriveAtMap({ x: tx, y: ty }, label); game.save(storage); close(); } else toast('Đi bộ sang phía đông để tới ' + label); };
-      mapBar.appendChild(b);
-    }
-    content.appendChild(mapBar);
+        const mapBar = document.createElement('div');
+        mapBar.className = 'auth-actions';
+        mapBar.style.marginTop = '8px';
+        const wpBtn = document.createElement('button');
+        wpBtn.className = 'primary'; wpBtn.textContent = '✦ Điểm dịch chuyển (T)';
+        wpBtn.onclick = () => waypointPanel();
+        mapBar.appendChild(wpBtn);
+        for (const [label, tx, ty] of [['Làng', 520, 530], ['Rừng Tuyết', 4200, 940], ['Bãi Biển Kraken', 4900, 520], ['Võ Đường', 6100, 520], ['Thành Phố NieR', 7300, 520]]) {
+          const b = document.createElement('button');
+          b.className = 'primary'; b.textContent = label;
+          b.onclick = () => { if (!network.managed) { game.arriveAtMap({ x: tx, y: ty }, label); game.save(storage); close(); } else toast('Đi bộ sang phía đông để tới ' + label); };
+          mapBar.appendChild(b);
+        }
+        content.appendChild(mapBar);
       }
     });
     const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; };
@@ -954,56 +1025,56 @@ function panel(type) {
   if ($('guide-close')) $('guide-close').onclick = close;
 }
 function updateLobbySession() {
-  const button=$('lobby-login');
-  button.disabled=checkingSession;
-  const signedIn=network.account && network.phase!=='signed-out';
-  button.textContent=checkingSession?'Đang kiểm tra đăng nhập…':signedIn?'Tiếp tục vào chơi →':'Vào chơi →';
-  $('lobby-session').textContent=checkingSession?'Đang xác minh phiên đăng nhập…':signedIn?`Đã đăng nhập · ${network.account.username || game.p.name}`:network.phase==='signed-out'?'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.':network.managed && !network.sessionChecked?'Chưa kiểm tra được phiên đăng nhập. Nhấn Vào chơi để thử lại.':'';
+  const button = $('lobby-login');
+  button.disabled = checkingSession;
+  const signedIn = network.account && network.phase !== 'signed-out';
+  button.textContent = checkingSession ? 'Đang kiểm tra đăng nhập…' : signedIn ? 'Tiếp tục vào chơi →' : 'Vào chơi →';
+  $('lobby-session').textContent = checkingSession ? 'Đang xác minh phiên đăng nhập…' : signedIn ? `Đã đăng nhập · ${network.account.username || game.p.name}` : network.phase === 'signed-out' ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : network.managed && !network.sessionChecked ? 'Chưa kiểm tra được phiên đăng nhập. Nhấn Vào chơi để thử lại.' : '';
 }
 function sync() {
   updateLobbySession();
-  const locked=game.combatTarget();
-  $('target-card').hidden=!locked;
-  if(locked) {
-    $('target-name').textContent=locked.name || (locked.type==='slime'?'Slime xanh':locked.type==='wolf'?'Sói rừng':locked.type);
-    $('target-health').textContent=`${Math.max(0,Math.ceil(locked.hp))} / ${locked.maxHp} HP · ${Math.round(Math.hypot(locked.x-game.p.x,locked.y-game.p.y)/20)} m`;
+  const locked = game.combatTarget();
+  $('target-card').hidden = !locked;
+  if (locked) {
+    $('target-name').textContent = locked.name || (locked.type === 'slime' ? 'Slime xanh' : locked.type === 'wolf' ? 'Sói rừng' : locked.type);
+    $('target-health').textContent = `${Math.max(0, Math.ceil(locked.hp))} / ${locked.maxHp} HP · ${Math.round(Math.hypot(locked.x - game.p.x, locked.y - game.p.y) / 20)} m`;
   }
   updateRoomPanel();
-  const sky=daylight(worldSeconds(game));
-  $('day-icon').textContent=sky.night?'☾':'☀';
-  $('day-label').textContent=`Ngày ${String(sky.day).padStart(2,'0')}`;
-  $('day-detail').textContent=`${sky.label} · ${sky.countdown} đến ${sky.night?'ngày':'đêm'}`;
-  $('world-day').classList.toggle('night',sky.night);
+  const sky = daylight(worldSeconds(game));
+  $('day-icon').textContent = sky.night ? '☾' : '☀';
+  $('day-label').textContent = `Ngày ${String(sky.day).padStart(2, '0')}`;
+  $('day-detail').textContent = `${sky.label} · ${sky.countdown} đến ${sky.night ? 'ngày' : 'đêm'}`;
+  $('world-day').classList.toggle('night', sky.night);
   $('save-status').textContent = network.persistence?.error ? 'Chưa lưu được lên DB · đang thử lại' : network.account ? 'Nhân vật được lưu trên DB online' : network.managed ? 'Chơi khách · chưa lưu lên DB' : 'Lưu trên trình duyệt';
   const p = game.p;
-  const currentMap=mapAt(p);
-  $('map-tabs').hidden=p.scene==='home' || p.scene==='arena' || !!p.duel;
-  {let lb=$('duel-leave');if(!lb){lb=document.createElement('button');lb.id='duel-leave';lb.textContent='🏳 Rời trận đấu';lb.style.cssText='position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:20;padding:8px 14px;border-radius:6px;border:1px solid #c2b078;background:#3a1a1f;color:#ffe4a3;font-weight:700;cursor:pointer';lb.hidden=true;lb.onclick=()=>network.send('duel-leave');($('viewport')||document.body).appendChild(lb);}lb.hidden=!p.duel;}
-  for(const tab of $('map-tabs').children) {const active=tab.dataset.map===currentMap.id;tab.classList.toggle('active',active);if(active)tab.setAttribute('aria-current','location');else tab.removeAttribute('aria-current');}
-  $('utility-mount').hidden=!p.horse;
-  const weapon=equippedWeapon(p);
-  $('equipped-weapon').textContent=`${weapon.icon || '⚔'} ${weapon.name} · ${attackDamage(p)} sát thương · Tầm ${weapon.range}`;
-  const attackButton=document.querySelector('[data-action="attack"]');
-  attackButton.querySelector('small').textContent=weapon.auto?'Giữ để đánh':'Tấn công';
-  attackButton.title=`${weapon.name} · ${weapon.strength}`;
+  const currentMap = mapAt(p);
+  $('map-tabs').hidden = p.scene === 'home' || p.scene === 'arena' || !!p.duel;
+  { let lb = $('duel-leave'); if (!lb) { lb = document.createElement('button'); lb.id = 'duel-leave'; lb.textContent = '🏳 Rời trận đấu'; lb.style.cssText = 'position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:20;padding:8px 14px;border-radius:6px;border:1px solid #c2b078;background:#3a1a1f;color:#ffe4a3;font-weight:700;cursor:pointer'; lb.hidden = true; lb.onclick = () => network.send('duel-leave'); ($('viewport') || document.body).appendChild(lb); } lb.hidden = !p.duel; }
+  for (const tab of $('map-tabs').children) { const active = tab.dataset.map === currentMap.id; tab.classList.toggle('active', active); if (active) tab.setAttribute('aria-current', 'location'); else tab.removeAttribute('aria-current'); }
+  $('utility-mount').hidden = !p.horse;
+  const weapon = equippedWeapon(p);
+  $('equipped-weapon').textContent = `${weapon.icon || '⚔'} ${weapon.name} · ${attackDamage(p)} sát thương · Tầm ${weapon.range}`;
+  const attackButton = document.querySelector('[data-action="attack"]');
+  attackButton.querySelector('small').textContent = weapon.auto ? 'Giữ để đánh' : 'Tấn công';
+  attackButton.title = `${weapon.name} · ${weapon.strength}`;
   const sheet = renderer.npc2Sheet;
   const appearanceKey = JSON.stringify([!!(sheet?.complete && sheet.naturalWidth), weapon.id, p.equippedGear]);
   if (appearanceKey !== portraitKey) {
     renderer.drawHudPortrait($('hero-portrait'), p);
     portraitKey = appearanceKey;
   }
-  document.querySelector('.map-card span').textContent=p.scene==='home'?(p.homeId==='yuna'?'NHÀ CỦA YUNA':p.homeId==='bar'?'QUÁN BAR':p.homeId==='prison'?'NHÀ TÙ':p.homeId==='dojo'?'VÕ ĐƯỜNG':'NHÀ CỦA BẠN'):p.scene==='arena'||p.duel?'ĐẤU TRƯỜNG':mapAt(p).name.toUpperCase();
-  document.querySelector('.quest-float').hidden=p.scene==='home';
+  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
+  document.querySelector('.quest-float').hidden = p.scene === 'home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;
   $('hp-fill').style.width = `${Math.min(100, Math.max(0, p.hp / maxHp(p) * 100))}%`;
   $('hp-label').textContent = `${Math.ceil(p.hp)} / ${maxHp(p)}`;
-  $('mp-fill').style.width = `${game.devCheats?100:Math.min(100, Math.max(0, p.mp / maxMp(p) * 100))}%`;
-  $('mp-label').textContent = game.devCheats?'∞ MANA':`${Math.floor(p.mp)} / ${maxMp(p)}`;
+  $('mp-fill').style.width = `${game.devCheats ? 100 : Math.min(100, Math.max(0, p.mp / maxMp(p) * 100))}%`;
+  $('mp-label').textContent = game.devCheats ? '∞ MANA' : `${Math.floor(p.mp)} / ${maxMp(p)}`;
   $('gold').textContent = goldLabel();
-  $('dev-status').hidden=!game.devCheats;
-  $('mount-button').hidden=!p.horse;
-  $('mount-button').textContent=p.mounted?'Xuống ngựa · H':'Lên ngựa · H';
+  $('dev-status').hidden = !game.devCheats;
+  $('mount-button').hidden = !p.horse;
+  $('mount-button').textContent = p.mounted ? 'Xuống ngựa · H' : 'Lên ngựa · H';
   $('potions').textContent = p.potions;
   $('xp-fill').style.width = `${p.xp / nextXp(p) * 100}%`;
   $('xp-label').textContent = `${p.xp} / ${nextXp(p)} EXP`;
@@ -1020,24 +1091,24 @@ function sync() {
     const button = el.closest('button');
     const noMana = !game.devCheats && SKILLS[k] && p.mp < SKILLS[k].mp;
     button.classList.toggle('no-mana', !!noMana);
-    const wrongWeapon=(SKILLS[k]?.weapon && weaponId(p)!==SKILLS[k].weapon) || (SKILLS[k]?.skin && p.equippedGear?.skin!==SKILLS[k].skin);
-    button.hidden=!!wrongWeapon;
+    const wrongWeapon = (SKILLS[k]?.weapon && weaponId(p) !== SKILLS[k].weapon) || (SKILLS[k]?.skin && p.equippedGear?.skin !== SKILLS[k].skin);
+    button.hidden = !!wrongWeapon;
     button.setAttribute('aria-disabled', String(!!noMana || !!wrongWeapon || game.cool[k] > .05));
   }
   const npc = game.nearestNPC();
   const waypoint = npc ? null : game.nearestWaypoint();
   const interaction = npc ? (npc.portal ? npc.name : npc.fighterId ? `Thách đấu ${npc.name}` : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
-  const interacting=!!interaction && !game.combatTarget();
-  primaryAttack.querySelector('.action-icon').textContent=interacting?'?':'⚔';
-  primaryAttack.querySelector('small').textContent=interacting?'Tương tác':equippedWeapon(p).auto?'Giữ để đánh':'Tấn công';
-  primaryAttack.setAttribute('aria-label',interacting?interaction:'Tấn công');
+  const interacting = !!interaction && !game.combatTarget();
+  primaryAttack.querySelector('.action-icon').textContent = interacting ? '?' : '⚔';
+  primaryAttack.querySelector('small').textContent = interacting ? 'Tương tác' : equippedWeapon(p).auto ? 'Giữ để đánh' : 'Tấn công';
+  primaryAttack.setAttribute('aria-label', interacting ? interaction : 'Tấn công');
   $('interact-hint').style.display = interaction ? 'block' : 'none';
   $('interact-hint').textContent = interaction ? `[E] ${interaction}` : '';
 }
-$('go-home').onclick=()=>{const point=game.p.scene==='home'?HOME.exit:HOME.outside;navigate(point.x,point.y,game.p.scene==='home'?'Đến cửa và nhấn E để ra ngoài.':'Đang về nhà. Đến cửa và nhấn E để vào.');};
+$('go-home').onclick = () => { const point = game.p.scene === 'home' ? HOME.exit : HOME.outside; navigate(point.x, point.y, game.p.scene === 'home' ? 'Đến cửa và nhấn E để ra ngoài.' : 'Đang về nhà. Đến cửa và nhấn E để vào.'); };
 function navigate(x, y, message) {
-  if(game.p.scene==='home' && (x!==HOME.exit.x || y!==HOME.exit.y)) {toast('Ra khỏi nhà trước khi đi đến địa điểm khác.');return;}
-  if(activeScreen !== 'world') showScreen('world');
+  if (game.p.scene === 'home' && (x !== HOME.exit.x || y !== HOME.exit.y)) { toast('Ra khỏi nhà trước khi đi đến địa điểm khác.'); return; }
+  if (activeScreen !== 'world') showScreen('world');
   closeIfOpen();
   game.target = {
     x,
@@ -1054,11 +1125,11 @@ document.querySelectorAll('[data-action]').forEach(b => b.onclick = () => {
   sync();
 });
 $('quest-button').onclick = () => {
-  if (game.p.quest === 1 && game.p.kills < 5) navigate(1020, 520, 'Đi qua cầu gỗ để đến khu Slime.');else navigate(420, 480, 'Hãy đến gần Elara rồi nhấn E.');
+  if (game.p.quest === 1 && game.p.kills < 5) navigate(1020, 520, 'Đi qua cầu gỗ để đến khu Slime.'); else navigate(420, 480, 'Hãy đến gần Elara rồi nhấn E.');
 };
-$('pet-shop').onclick=()=>navigate(680,740,'Đến cửa hàng thú cưng ở góc đông nam làng.');
+$('pet-shop').onclick = () => navigate(680, 740, 'Đến cửa hàng thú cưng ở góc đông nam làng.');
 $('village').onclick = () => navigate(460, 510, 'Đang hướng về làng Ánh Dương.');
-$('ogre-camp').onclick=()=>navigate(OGRE_CAMP.x-210,OGRE_CAMP.y,'Trại Nanh Đá ở phía đông. Qua cầu rồi tiếp tục đi về hướng đông.');
+$('ogre-camp').onclick = () => navigate(OGRE_CAMP.x - 210, OGRE_CAMP.y, 'Trại Nanh Đá ở phía đông. Qua cầu rồi tiếp tục đi về hướng đông.');
 $('forest').onclick = () => navigate(1020, 520, 'Khu rừng nằm bên kia cầu gỗ.');
 $('map-button').onclick = () => panel('map');
 document.querySelector('.map-card').onclick = () => panel('map');
@@ -1087,21 +1158,21 @@ function playerPanel(other) {
   };
 }
 $('game').addEventListener('pointerdown', e => {
-  if(game.paused) return;
-  const point=renderer.screenToWorld(e.clientX,e.clientY);
-  const other=(game.others||[]).filter(o=>(o.scene||'world')===(game.p.scene||'world') && Math.hypot(o.x-point.x,o.y-20-point.y)<30)
-    .sort((a,b)=>Math.hypot(a.x-point.x,a.y-20-point.y)-Math.hypot(b.x-point.x,b.y-20-point.y))[0];
-  if(other && network.online) {playerPanel(other);return;}
-  const enemy=game.enemies.filter(enemy=>!enemy.dead && enemy.hp>0 && Math.hypot(enemy.x-point.x,enemy.y-18-point.y)<(enemy.boss?65:32))
-    .sort((a,b)=>Math.hypot(a.x-point.x,a.y-18-point.y)-Math.hypot(b.x-point.x,b.y-18-point.y))[0];
-  if(enemy) {game.selectTarget(enemy.id);sync();return;}
-  game.target=point;
+  if (game.paused) return;
+  const point = renderer.screenToWorld(e.clientX, e.clientY);
+  const other = (game.others || []).filter(o => (o.scene || 'world') === (game.p.scene || 'world') && Math.hypot(o.x - point.x, o.y - 20 - point.y) < 30)
+    .sort((a, b) => Math.hypot(a.x - point.x, a.y - 20 - point.y) - Math.hypot(b.x - point.x, b.y - 20 - point.y))[0];
+  if (other && network.online) { playerPanel(other); return; }
+  const enemy = game.enemies.filter(enemy => !enemy.dead && enemy.hp > 0 && Math.hypot(enemy.x - point.x, enemy.y - 18 - point.y) < (enemy.boss ? 65 : 32))
+    .sort((a, b) => Math.hypot(a.x - point.x, a.y - 18 - point.y) - Math.hypot(b.x - point.x, b.y - 18 - point.y))[0];
+  if (enemy) { game.selectTarget(enemy.id); sync(); return; }
+  game.target = point;
 });
 window.addEventListener('keydown', e => {
-  if(e.key==='Escape' && modal.open && modal.classList.contains('npc-drawer')) {close();return;}
-  if(e.key==='Escape' && (!$('utility-menu').hidden || !$('chat-drawer').hidden)) {
-    $('utility-menu').hidden=true;$('chat-drawer').hidden=true;
-    $('utility-toggle').setAttribute('aria-expanded','false');$('chat-input').blur();return;
+  if (e.key === 'Escape' && modal.open && modal.classList.contains('npc-drawer')) { close(); return; }
+  if (e.key === 'Escape' && (!$('utility-menu').hidden || !$('chat-drawer').hidden)) {
+    $('utility-menu').hidden = true; $('chat-drawer').hidden = true;
+    $('utility-toggle').setAttribute('aria-expanded', 'false'); $('chat-input').blur(); return;
   }
   if (e.key === 'Tab' && activeScreen === 'world' && !e.target.matches('input,textarea,select,[contenteditable="true"]')) {
     e.preventDefault();
@@ -1113,14 +1184,14 @@ window.addEventListener('keydown', e => {
   }
   if (e.target.matches('input,textarea,select,[contenteditable="true"]') || game.paused) return;
   const k = controlKey(e);
-  if(k==='escape') {game.selectTarget(null);sync();return;}
+  if (k === 'escape') { game.selectTarget(null); sync(); return; }
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
-  pressControl(game,k);
-  if(MOVEMENT_KEYS.has(k)) {e.preventDefault();if(network.online) network.tick();}
+  pressControl(game, k);
+  if (MOVEMENT_KEYS.has(k)) { e.preventDefault(); if (network.online) network.tick(); }
   if (e.repeat) return;
   if (k === ' ') game.action('attack');
   for (const [id, skill] of Object.entries(SKILLS)) if (k === skill.key) game.action(id);
-  if(k==='h') {if(network.managed) network.send('mount');else {game.toggleMount();game.save(storage);}sync();}
+  if (k === 'h') { if (network.managed) network.send('mount'); else { game.toggleMount(); game.save(storage); } sync(); }
   if (k === '2') game.action('dash');
   if (k === 'q') game.action('potion');
   if (k === 'r') game.action('mana');
@@ -1129,40 +1200,40 @@ window.addEventListener('keydown', e => {
   if (k === 'm') panel('map');
   if (k === 't') waypointPanel();
 });
-window.addEventListener('keyup', e => {const k=controlKey(e);game.keys.delete(k);if(network.online && MOVEMENT_KEYS.has(k)) network.tick();});
-window.addEventListener('blur', () => {game.keys.clear();heldAttack=false;});
+window.addEventListener('keyup', e => { const k = controlKey(e); game.keys.delete(k); if (network.online && MOVEMENT_KEYS.has(k)) network.tick(); });
+window.addEventListener('blur', () => { game.keys.clear(); heldAttack = false; });
 document.addEventListener('visibilitychange', () => {
-  game.keys.clear();heldAttack=false;
+  game.keys.clear(); heldAttack = false;
   if (document.hidden) game.save(storage);
 });
 const stick = $('joystick'), knob = $('joystick-knob');
 let stickPointer = null;
-function resetStick() { stickPointer = null; game.analog = null; knob.style.transform = ''; if(network.online) network.tick(); }
+function resetStick() { stickPointer = null; game.analog = null; knob.style.transform = ''; if (network.online) network.tick(); }
 function moveStick(e) {
-  if(e.pointerId !== stickPointer) return;
+  if (e.pointerId !== stickPointer) return;
   const r = stick.getBoundingClientRect(), radius = r.width / 2 - 22;
-  let x = (e.clientX-r.left-r.width/2)/radius, y = (e.clientY-r.top-r.height/2)/radius;
-  const n = Math.hypot(x,y); if(n>1) { x/=n; y/=n; }
-  game.analog = n<.12 ? null : {x,y}; game.target = null;
-  knob.style.transform = `translate(${x*radius}px,${y*radius}px)`;
-  if(network.online) network.tick();
+  let x = (e.clientX - r.left - r.width / 2) / radius, y = (e.clientY - r.top - r.height / 2) / radius;
+  const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
+  game.analog = n < .12 ? null : { x, y }; game.target = null;
+  knob.style.transform = `translate(${x * radius}px,${y * radius}px)`;
+  if (network.online) network.tick();
 }
-stick.onpointerdown = e => { if(game.paused || stickPointer !== null) return; e.preventDefault(); stickPointer=e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); };
+stick.onpointerdown = e => { if (game.paused || stickPointer !== null) return; e.preventDefault(); stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); };
 stick.onpointermove = moveStick;
-for(const event of ['pointerup','pointercancel','lostpointercapture']) stick.addEventListener(event,e=>{if(e.pointerId===stickPointer) resetStick();});
-window.addEventListener('blur',resetStick);
-document.addEventListener('visibilitychange',resetStick);
-for(const button of [document.querySelector('[data-action="attack"]'),$('touch-attack')]) {
-  button.addEventListener('pointerdown',event=>{
-    if(game.nearestNPC() && !game.combatTarget()) return;
-    heldAttack=true;button.setPointerCapture(event.pointerId);
-    if(equippedWeapon(game.p).auto) game.action('attack');
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(event, e => { if (e.pointerId === stickPointer) resetStick(); });
+window.addEventListener('blur', resetStick);
+document.addEventListener('visibilitychange', resetStick);
+for (const button of [document.querySelector('[data-action="attack"]'), $('touch-attack')]) {
+  button.addEventListener('pointerdown', event => {
+    if (game.nearestNPC() && !game.combatTarget()) return;
+    heldAttack = true; button.setPointerCapture(event.pointerId);
+    if (equippedWeapon(game.p).auto) game.action('attack');
   });
-  for(const type of ['pointerup','pointercancel','lostpointercapture']) button.addEventListener(type,()=>{heldAttack=false;});
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, () => { heldAttack = false; });
 }
 $('touch-attack').onclick = () => {
   const npc = game.nearestNPC();
-  if (!game.combatTarget() && (npc || game.nearestWaypoint())) game.interact();else game.action('attack');
+  if (!game.combatTarget() && (npc || game.nearestWaypoint())) game.interact(); else game.action('attack');
 };
 $('chat-form').onsubmit = e => {
   e.preventDefault();
@@ -1170,7 +1241,7 @@ $('chat-form').onsubmit = e => {
   if (t) {
     if (network.online) network.request('chat', {
       text: t
-    }).catch(() => toast('Vui lòng đợi trước khi gửi tin tiếp.'));else log(`${game.p.name}: ${t}`);
+    }).catch(() => toast('Vui lòng đợi trước khi gửi tin tiếp.')); else log(`${game.p.name}: ${t}`);
   }
   $('chat-input').value = '';
   $('chat-input').blur();
@@ -1189,9 +1260,9 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   try {
-    if(!game.paused && equippedWeapon(game.p).auto && (heldAttack || game.keys.has(' ')) && now>=nextAutoAttack) game.action('attack');
+    if (!game.paused && equippedWeapon(game.p).auto && (heldAttack || game.keys.has(' ')) && now >= nextAutoAttack) game.action('attack');
     if (!network.managed) game.update(dt);
-    if(activeScreen === 'world') renderer.render(network.renderState());
+    if (activeScreen === 'world') renderer.render(network.renderState());
     ui += dt;
     if (ui > .1) {
       sync();
@@ -1208,18 +1279,18 @@ window.addEventListener('pagehide', () => game.save(storage));
 document.querySelectorAll('[data-screen]').forEach(b => b.onclick = () => showScreen(b.dataset.screen));
 document.querySelectorAll('[data-profile]').forEach(b => b.onclick = () => panel(b.dataset.profile));
 $('lobby-login').onclick = async () => {
-  if(checkingSession) return;
-  if(network.managed && !network.sessionChecked && network.phase!=='signed-out') {
-    checkingSession=true;updateLobbySession();
-    try {await network.join();} catch {toast('Chưa xác minh được phiên đăng nhập. Hãy kiểm tra kết nối rồi thử lại.');return;}
-    finally {checkingSession=false;updateLobbySession();}
+  if (checkingSession) return;
+  if (network.managed && !network.sessionChecked && network.phase !== 'signed-out') {
+    checkingSession = true; updateLobbySession();
+    try { await network.join(); } catch { toast('Chưa xác minh được phiên đăng nhập. Hãy kiểm tra kết nối rồi thử lại.'); return; }
+    finally { checkingSession = false; updateLobbySession(); }
   }
-  if(network.account && network.phase!=='signed-out') chooseRoom();
+  if (network.account && network.phase !== 'signed-out') chooseRoom();
   else accountPanel();
 };
-$('lobby-guest').onclick=()=>chooseRoom();
+$('lobby-guest').onclick = () => chooseRoom();
 $('lobby-room').onclick = roomPanel;
 document.querySelector('.quest-dropdown-body').append(document.querySelector('.quest-card'));
 $('lobby-info').append(document.querySelector('aside'));
-$('map-tabs').innerHTML=MAPS.map(m=>`<span data-map="${m.id}">${m.name}</span>`).join('');
+$('map-tabs').innerHTML = MAPS.map(m => `<span data-map="${m.id}">${m.name}</span>`).join('');
 showScreen('lobby');
