@@ -4,6 +4,8 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { PGlite } from '@electric-sql/pglite';
 import { createGameServer } from '../server.mjs';
+import { dojoFightersAt } from '../dist/src/dojo-art.js';
+import { HOME } from '../dist/src/home.js';
 import { PostgresStore, createStore, credentials, tokenHash } from '../lib/store.mjs';
 
 async function request(origin,path,data,cookie,headers={}) {
@@ -434,4 +436,30 @@ test('allocated stats persist online and logout dismisses hired followers',async
   assert.equal(login.data.player.attributes.attack,1);assert.equal(login.data.player.statPoints,9);
   assert.equal(login.data.player.companion,false);assert.equal(login.data.player.healer,false);assert.equal(login.data.player.pet,'wolf');
  } finally {await app.close();await db.close();}
+});
+
+test('dojo spar opponent appears in online snapshots until the player leaves', async () => {
+  const app = await start(await createStore({}));
+  try {
+    const guest = await request(app.origin, 'join', { name: 'Võ sĩ' });
+    const client = await connect(app.origin, guest.cookie);
+    const { game } = app.sessions.get(guest.cookie.split('=')[1]);
+    const fighter = dojoFightersAt(game.time)[0];
+    Object.assign(game.p, { scene: 'home', homeId: 'dojo', x: fighter.x, y: fighter.y });
+    client.send({ type: 'action', action: 'dojo-spar', fighter: fighter.fighterId, id: 1 });
+    const challenge = await client.next(message => message.type === 'ack' && message.id === 1);
+    assert.equal(challenge.state.dojoFighter.fighterId, fighter.fighterId);
+    assert.equal(challenge.state.dojoFighter.hp, challenge.state.dojoFighter.maxHp);
+
+    const windup = await client.next(message => message.type === 'state' && message.state.dojoFighter?.windup > 0);
+    assert.equal(windup.state.player.hp, challenge.state.player.hp);
+    Object.assign(game.p, HOME.exit);
+    client.send({ type: 'action', action: 'exit-home', id: 2 });
+    const exited = await client.next(message => message.type === 'ack' && message.id === 2);
+    assert.equal(exited.state.player.scene, 'world');
+    assert.equal(exited.state.dojoFighter, null);
+    client.ws.close();
+  } finally {
+    await app.close();
+  }
 });

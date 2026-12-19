@@ -20,7 +20,7 @@ const DOJO_SPRITES = Object.freeze({
   doorExit: [2044, 572, 192, 192]
 });
 
-export const DOJO_BOARD = Object.freeze({ x: 400, y: 190 });
+export const DOJO_WINDUP = 0.75;
 
 export const DOJO_FURNITURE = Object.freeze([
   { x: 64, y: 120, w: 96, h: 96 },   // Left dummy
@@ -35,7 +35,7 @@ export const DOJO_FIGHTERS = Object.freeze({
     name: 'Cammy',
     title: 'Đặc nhiệm Thần ưng',
     hp: 240,
-    attack: 16,
+    damage: 16,
     gold: 55,
     xp: 80,
     src: './assets/tilemap/char/cammy/Gemini_Generated_Image (10).png',
@@ -62,7 +62,7 @@ export const DOJO_FIGHTERS = Object.freeze({
     name: 'Chun-Li',
     title: 'Nữ cảnh sát Quốc tế',
     hp: 280,
-    attack: 18,
+    damage: 18,
     gold: 70,
     xp: 105,
     src: './assets/tilemap/char/chunli/Gemini_Generated_Image (9).png',
@@ -89,7 +89,7 @@ export const DOJO_FIGHTERS = Object.freeze({
     name: 'Mai Shiranui',
     title: 'Nữ Ninja Shiranui',
     hp: 320,
-    attack: 20,
+    damage: 20,
     gold: 90,
     xp: 135,
     src: './assets/tilemap/char/maishiranui/Gemini_Generated_Image (11).png',
@@ -214,23 +214,26 @@ export function paintDojoFromSheet(c, width = 800, height = 600, onReady) {
   draw('gong', 628, 406, 56, 78);
   draw('drum', 688, 406, 56, 78);
 
-  // Notice board in front of altar
-  c.fillStyle = '#3b2416';
-  c.fillRect(360, 146, 80, 46);
-  c.fillStyle = '#e7d2a8';
-  c.fillRect(366, 152, 68, 32);
-  c.fillStyle = '#8b261d';
-  c.fillRect(372, 158, 26, 16);
-  c.fillStyle = '#2d5a7b';
-  c.fillRect(402, 158, 26, 16);
-  c.fillStyle = '#ffe4a3';
-  c.font = 'bold 9px sans-serif';
-  c.textAlign = 'center';
-  c.fillText('BẢNG THÁCH ĐẤU (E)', DOJO_BOARD.x, 142);
-
   // Exit door
   draw('doorExit', 362, 514, 76, 62);
   return true;
+}
+
+export function dojoFightersAt(time, activeFighter) {
+  return Object.values(DOJO_FIGHTERS).map((spec, index) => {
+    if (activeFighter?.fighterId === spec.id) return activeFighter;
+    const phase = time * 0.55 + index * 2;
+    return {
+      id: `dojo-${spec.id}`,
+      fighterId: spec.id,
+      x: 240 + index * 160 + 54 * Math.sin(phase),
+      y: [365, 300, 365][index] + 48 * Math.cos(phase),
+      facing: Math.cos(phase) < 0 ? -1 : 1,
+      walking: true,
+      name: spec.name,
+      role: 'Nhấn E để thách đấu'
+    };
+  });
 }
 
 export function drawDojoFighter(c, entity, time = 0) {
@@ -254,9 +257,9 @@ export function drawDojoFighter(c, entity, time = 0) {
   } else {
     let frames = spec.idle;
     let idx = Math.floor(time * 2.8) % frames.length;
-    if (entity.cooldown > 0.7) {
+    if (entity.windup > 0) {
       frames = spec.attack;
-      const t = (1.1 - Math.min(1.1, entity.cooldown)) / 0.4;
+      const t = 1 - entity.windup / DOJO_WINDUP;
       idx = Math.floor(Math.max(0, Math.min(0.999, t)) * frames.length);
     } else if (entity.walking) {
       frames = spec.run;
@@ -273,13 +276,19 @@ export function drawDojoFighter(c, entity, time = 0) {
   const bw = 48;
   const bx = Math.round(entity.x - bw / 2);
   const by = Math.round(entity.y - 80);
-  c.fillStyle = '#14191d';
-  c.fillRect(bx - 1, by - 1, bw + 2, 6);
-  c.fillStyle = '#d9483b';
-  c.fillRect(bx, by, Math.max(0, Math.round(bw * (entity.hp / (entity.maxHp || 1)))), 4);
-  c.font = 'bold 9px sans-serif';
+  if (entity.maxHp) {
+    c.fillStyle = '#14191d';
+    c.fillRect(bx - 1, by - 1, bw + 2, 6);
+    c.fillStyle = '#d9483b';
+    c.fillRect(bx, by, Math.max(0, Math.round(bw * entity.hp / entity.maxHp)), 4);
+  }
+  c.font = 'bold 11px sans-serif';
   c.textAlign = 'center';
+  c.lineWidth = 3;
+  c.strokeStyle = '#201913';
   c.fillStyle = '#ffe4a3';
-  c.fillText(spec.name, entity.x, by - 4);
+  const label = entity.windup > 0 ? `${spec.name} · Sắp ra đòn!` : spec.name;
+  c.strokeText(label, entity.x, by - 4);
+  c.fillText(label, entity.x, by - 4);
   c.restore();
 }

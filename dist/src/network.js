@@ -21,7 +21,7 @@ export class Network {
   }
   apply(state) {
     // Keep an immutable snapshot for presentation interpolation only.
-    this.previous={player:{...this.game.p},enemies:(this.game.enemies || []).map(e=>({...e})),players:(this.game.others || []).map(p=>({...p}))};
+    this.previous={dojoFighter:this.game.dojoFighter,player:{...this.game.p},enemies:(this.game.enemies || []).map(e=>({...e})),players:(this.game.others || []).map(p=>({...p}))};
     if((this.game.p.scene||'world')!==(state.player.scene||'world') || !sameMap(this.game.p,state.player)) {
       this.previous.player={...state.player};this.game.keys.clear();this.game.analog=null;this.game.target=null;
     }
@@ -29,6 +29,7 @@ export class Network {
     Object.assign(this.game.cool,state.cool);
     if(this.game.combatTargetId!==null && !(state.enemies || []).some(e=>e.id===this.game.combatTargetId && !e.dead && e.hp>0 && Math.hypot(e.x-state.player.x,e.y-state.player.y)<=600)) this.game.combatTargetId=null;
     this.game.enemies=state.enemies;this.game.time=state.time;this.game.others=state.players;
+    this.game.dojoFighter=state.dojoFighter || null;
     this.game.attackAnim=state.attackAnim;this.game.whirling=state.whirling;
     this.game.invulnerable=Math.max(0,Number.isFinite(state.invulnerable)?state.invulnerable:0);
     this.game.effects=state.effects;this.game.vfx=state.vfx || [];this.game.walking=state.walking;
@@ -180,6 +181,8 @@ export class Network {
     const oldPlayers=new Map(this.previous.players.map(p=>[p.id,p]));
     const view=Object.create(this.game);
     view.p=blend(this.game.p,this.previous.player);
+    const fighter=this.game.dojoFighter;
+    if (fighter && fighter.id===this.previous.dojoFighter?.id) view.dojoFighter=blend(fighter,this.previous.dojoFighter);
     view.enemies=this.game.enemies.map(e=>blend(e,oldEnemies.get(e.id)));
     view.others=(this.game.others || []).map(p=>blend(p,oldPlayers.get(p.id)));
     return view;

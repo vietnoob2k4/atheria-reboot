@@ -15,7 +15,6 @@ import { Game, readSave, maxHp, maxMp, nextXp, SKILLS, SHOP, dayKey } from './en
 import { daylight, worldSeconds } from './daylight.js';
 import { Renderer } from './render.js';
 import { npcPortraitHtml } from './npc-portraits.js';
-import { DOJO_FIGHTERS } from './dojo-art.js';
 const $ = id => document.getElementById(id),
   modal = $('modal'),
   modalContent = $('modal-content');
@@ -485,6 +484,15 @@ function npcPanel(id) {
     if(network.managed) network.send(id==='bar-entry'?'enter-bar':id==='prison-entry'?'enter-prison':id==='dojo-entry'?'enter-dojo':id==='yuna-home-entry'?'enter-yuna-home':id==='home-entry'?'enter-home':'exit-home');else {game.changeHome(id!=='home-exit',id==='bar-entry'?'bar':id==='prison-entry'?'prison':id==='dojo-entry'?'dojo':id==='yuna-home-entry'?'yuna':'player');game.save(storage);}
     sync();return;
   }
+  const dojoNPC = game.nearestNPC();
+  if (dojoNPC?.fighterId && dojoNPC.id === id) {
+    heldAttack = false;
+    game.target = null;
+    if (network.managed) network.send('dojo-spar', { fighter: dojoNPC.fighterId });
+    else if (game.startDojoSpar(dojoNPC.fighterId)) game.save(storage);
+    sync();
+    return;
+  }
   if(activeScreen==='shop' && activeShopId===id) {shopPage(id);return;}
   npcDrawer=true;
   try {
@@ -604,15 +612,6 @@ function renderNpcPanel(id) {
   } else if (id === 'marguerite') {
     open(`<div class="eyebrow">CUNG THỦ RỪNG RẬM</div><h2>Marguerite</h2><p>Nữ cung thủ sống trong Rừng Rậm, bắn tên chính xác từ xa. Mời cô ấy đi cùng để được hỗ trợ tầm xa khi chiến đấu.</p><button class="primary" id="hire-marguerite" ${p.margueriteAlly?'disabled':''}>${p.margueriteAlly?'Đang đồng hành cùng bạn':'Mời đi cùng'}</button>`);
     $('hire-marguerite').onclick=async()=>{const button=$('hire-marguerite');button.disabled=true;try{if(network.managed)await network.send('invite-marguerite');else{game.inviteMarguerite();game.save(storage);}npcPanel(id);sync();}catch(error){toast(error.message);button.disabled=false;}};
-  } else if (id === 'dojo-board') {
-    open(`<div class="eyebrow">VÕ ĐƯỜNG THÀNH PHỐ</div><h2>Bảng Thông Báo Thách Đấu</h2><p>Chọn võ sĩ bạn muốn giao đấu trên thảm võ đường:</p><div class="items">${Object.values(DOJO_FIGHTERS).map(f => `<div class="item"><div><strong>${f.name}</strong><br><small>${f.title} · ${f.hp} HP · Thưởng ${f.gold} vàng</small></div><button class="primary" data-dojo-fight="${f.id}">⚔ Thách đấu</button></div>`).join('')}</div>`);
-    content.querySelectorAll('[data-dojo-fight]').forEach(btn => {
-      btn.onclick = async () => {
-        if (network.managed) await network.send('dojo-spar', { fighter: btn.dataset.dojoFight });
-        else { game.startDojoSpar(btn.dataset.dojoFight); game.save(storage); }
-        close(); sync();
-      };
-    });
   } else if (id === 'yamato') {
     open(`<div class="eyebrow">CHIẾN BINH PHƯƠNG ĐÔNG</div><h2>Yamato</h2><p>Yamato đang đứng chờ ở đầu Thị Trấn Hoa Anh Đào. Bạn muốn thách đấu phân tài cao thấp hay mời Yamato đồng hành?</p><div class="auth-actions"><button class="primary" id="spar-yamato">⚔ Thách đấu</button><button class="primary" id="invite-yamato" ${p.yamatoAlly?'disabled':''}>${p.yamatoAlly?'Đang đồng hành':'✦ Đồng hành'}</button></div>`);
     $('spar-yamato').onclick=async()=>{
@@ -1027,7 +1026,7 @@ function sync() {
   }
   const npc = game.nearestNPC();
   const waypoint = npc ? null : game.nearestWaypoint();
-  const interaction = npc ? (npc.portal ? npc.name : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
+  const interaction = npc ? (npc.portal ? npc.name : npc.fighterId ? `Thách đấu ${npc.name}` : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
   const interacting=!!interaction && !game.combatTarget();
   primaryAttack.querySelector('.action-icon').textContent=interacting?'?':'⚔';
   primaryAttack.querySelector('small').textContent=interacting?'Tương tác':equippedWeapon(p).auto?'Giữ để đánh':'Tấn công';
@@ -1163,7 +1162,7 @@ for(const button of [document.querySelector('[data-action="attack"]'),$('touch-a
 }
 $('touch-attack').onclick = () => {
   const npc = game.nearestNPC();
-  if (npc || game.nearestWaypoint()) game.interact();else game.action('attack');
+  if (!game.combatTarget() && (npc || game.nearestWaypoint())) game.interact();else game.action('attack');
 };
 $('chat-form').onsubmit = e => {
   e.preventDefault();

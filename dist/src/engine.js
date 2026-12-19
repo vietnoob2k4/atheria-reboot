@@ -1,7 +1,7 @@
 import {YUNA_CABIN} from './snow.js';
 import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
 import { HOME, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
-import { DOJO_FIGHTERS } from './dojo-art.js';
+import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './dojo-art.js';
 import { GEAR, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
 import { SAW_ORBIT, updateSawOrbit } from './saw-orbit.js';
@@ -156,6 +156,7 @@ export class Game {
     Object.assign(player,normalizeAttributes(player),normalizeGear(player));
     this.events = events;
     this.enemies = makeEnemies();
+    this.dojoFighter = null;
     this.effects = [];
     this.vfx = [];
     this.keys = new Set();
@@ -981,35 +982,78 @@ export class Game {
     this.emit('toast',enter?(homeId==='bar'?'Bạn đã vào Quán Bar.':homeId==='prison'?'Bạn đã vào Nhà Tù.':homeId==='dojo'?'Bạn đã vào Võ Đường.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
   }
   startDojoSpar(fighterId) {
-    if (this.p.scene !== 'home' || this.p.homeId !== 'dojo') return false;
+    const npc = this.nearestNPC();
+    if (this.p.scene !== 'home' || this.p.homeId !== 'dojo' ||
+        this.dojoFighter || !npc?.fighterId || npc.fighterId !== fighterId) return false;
     const spec = DOJO_FIGHTERS[fighterId];
-    if (!spec) return false;
-    this.p.x = 270;
-    this.p.y = 340;
-    this.p.facing = 1;
     this.target = null;
     this.dojoFighter = {
-      id: `dojo-${spec.id}`,
-      fighterId: spec.id,
-      type: spec.id,
-      name: spec.name,
-      x: 530,
-      y: 340,
+      ...npc,
       hp: spec.hp,
       maxHp: spec.hp,
-      attack: spec.attack,
-      facing: -1,
+      damage: spec.damage,
       cooldown: 0.6,
+      windup: 0,
       hit: 0,
-      walking: false,
-      dead: false
+      walking: false
     };
     this.emit('toast', `⚔ Thách đấu ${spec.name} bắt đầu!`);
     return true;
   }
+  updateDojoSpar(dt) {
+    const p = this.p;
+    const fighter = this.dojoFighter;
+    fighter.hit = Math.max(0, fighter.hit - dt);
+    fighter.cooldown = Math.max(0, fighter.cooldown - dt);
+
+    const dx = p.x - fighter.x;
+    const dy = p.y - fighter.y;
+    const distance = Math.hypot(dx, dy);
+    fighter.walking = false;
+
+    if (fighter.windup > 0) {
+      fighter.windup = Math.max(0, fighter.windup - dt);
+      if (fighter.windup > 0) return;
+      fighter.cooldown = 1.65;
+      if (distance > 66 || this.invulnerable > 0) return;
+      const damage = Math.max(3, fighter.damage - gearDefense(p) - attributeBonus(p, 'defense'));
+      p.hp = Math.max(0, p.hp - damage);
+      this.effects.push({ x: p.x, y: p.y - 32, text: `−${damage}`, color: '#ff8a7a', life: 0.7 });
+      if (p.hp <= 0) {
+        this.dojoFighter = null;
+        p.hp = maxHp(p);
+        this.emit('toast', `Bạn đã thất bại trước ${fighter.name} trong Võ Đường!`);
+      }
+      return;
+    }
+
+    if (dx) fighter.facing = dx > 0 ? 1 : -1;
+    if (distance > 58) {
+      const step = Math.min(distance - 48, 95 * dt);
+      const x = fighter.x + dx / distance * step;
+      const y = fighter.y + dy / distance * step;
+      if (!this.isBlocked(x, fighter.y)) fighter.x = x;
+      if (!this.isBlocked(fighter.x, y)) fighter.y = y;
+      fighter.walking = true;
+    } else if (fighter.cooldown === 0) {
+      fighter.windup = DOJO_WINDUP;
+    }
+  }
   nearestNPC() {
     const portal=homePortal(this.p);if(portal) return portal;
-    if(this.p.scene==='home') return null;
+    if (this.p.scene === 'home') {
+      if (this.p.homeId !== 'dojo' || this.dojoFighter) return null;
+      let nearest = null;
+      let range = 84;
+      for (const fighter of dojoFightersAt(this.time)) {
+        const distance = Math.hypot(fighter.x - this.p.x, fighter.y - this.p.y);
+        if (distance <= range) {
+          nearest = fighter;
+          range = distance;
+        }
+      }
+      return nearest;
+    }
     let best = null, bestD = 80;
     for (const raw of NPCS) {
       if(!sameMap(this.p,raw)) continue;
@@ -1096,37 +1140,12 @@ export class Game {
       }
     }
     if(p.scene==='home') {
-      if (p.homeId === 'dojo' && this.dojoFighter && !this.dojoFighter.dead) {
-        const f = this.dojoFighter;
-        f.hit = Math.max(0, f.hit - dt);
-        f.cooldown = Math.max(0, f.cooldown - dt);
-        const dx = p.x - f.x;
-        const dy = p.y - f.y;
-        const dist = Math.hypot(dx, dy);
-        f.facing = dx >= 0 ? 1 : -1;
-        if (dist > 58) {
-          const step = Math.min(dist - 48, 130 * dt);
-          f.x += (dx / dist) * step;
-          f.y += (dy / dist) * step;
-          f.walking = true;
-        } else {
-          f.walking = false;
-          if (f.cooldown <= 0) {
-            f.cooldown = 1.1;
-            const dmg = Math.max(3, f.attack - gearDefense(p) - attributeBonus(p, 'defense'));
-            p.hp = Math.max(0, p.hp - dmg);
-            this.effects.push({ x: p.x, y: p.y - 32, text: `−${dmg}`, color: '#ff8a7a', life: 0.7 });
-            if (p.hp <= 0) {
-              this.dojoFighter = null;
-              p.hp = maxHp(p);
-              this.emit('toast', `Bạn đã thất bại trước ${f.name} trong Võ Đường!`);
-            }
-          }
-        }
-        for (const ef of this.effects) { ef.life -= dt; ef.y -= dt * 23; }
-        this.effects = this.effects.filter(ef => ef.life > 0);
+      if (p.homeId === 'dojo') {
+        if (this.dojoFighter) this.updateDojoSpar(dt);
+        for (const effect of this.effects) { effect.life -= dt; effect.y -= dt * 23; }
+        this.effects = this.effects.filter(effect => effect.life > 0);
       } else {
-        this.effects=[];
+        this.effects = [];
       }
       return;
     }

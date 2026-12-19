@@ -1,6 +1,6 @@
 import { BAR_FURNITURE } from './bar-art.js';
 import { PRISON_FURNITURE } from './prison-art.js';
-import { DOJO_FURNITURE, DOJO_BOARD } from './dojo-art.js';
+import { DOJO_FURNITURE } from './dojo-art.js';
 
 import { BAR_PORTAL, PRISON_PORTAL } from './city-art.js';
 export { BAR_PORTAL, PRISON_PORTAL };
@@ -46,16 +46,6 @@ export function homeBlocked(x, y, homeId = 'player') {
 export function homePortal(p) {
   if (!p) return null;
   if (p.scene === 'home') {
-    if (p.homeId === 'dojo' && Math.hypot(p.x - DOJO_BOARD.x, p.y - DOJO_BOARD.y) <= 84) {
-      return {
-        id: 'dojo-board',
-        name: 'Bảng Thông Báo Võ Đường',
-        role: 'Nhấn E chọn đối thủ thách đấu',
-        portal: true,
-        x: DOJO_BOARD.x,
-        y: DOJO_BOARD.y
-      };
-    }
     if (Math.hypot(p.x - HOME.exit.x, p.y - HOME.exit.y) <= 72) {
       return {
         id: 'home-exit',

@@ -149,6 +149,7 @@ export function createGameServer({store, env=process.env}) {
       petFollowers:active.filter(owner=>owner.game.petFollower).map(owner=>({kind:owner.game.p.pet,x:owner.game.petFollower.x,y:owner.game.petFollower.y,facing:owner.game.petFollower.facing,walking:owner.game.petFollower.walking,own:owner===s,owner:owner.accountId || owner.publicId,name:owner.game.p.name})),
       sawOrbits:active.filter(owner=>owner.game.orbitSaws).map(owner=>({x:owner.game.p.x,y:owner.game.p.y,elapsed:owner.game.orbitSaws.elapsed,own:owner===s})),
       effects:g.effects, walking:g.walking,
+      dojoFighter:g.p.scene==='home' && g.p.homeId==='dojo' ? g.dojoFighter : null,
       account:s.accountId?{username:s.username}:null,
       room:{mode:s.mode,online:roomActive.length,capacity:s.mode==='solo'?1:capacity},
       persistence:{enabled:!!s.accountId, savedAt:s.savedAt, error:s.saveError}};
@@ -213,7 +214,10 @@ export function createGameServer({store, env=process.env}) {
     if(action==='invite-a2') {g.inviteA2();return;}
     if(action==='invite-2b') {g.invite2B();return;}
     if(action==='spar-yamato') {g.startYamatoSpar();return;}
-    if(action==='dojo-spar') {g.startDojoSpar(data.fighter);return;}
+    if(action==='dojo-spar') {
+      if (!g.startDojoSpar(data.fighter)) g.emit('toast', 'Hãy đến gần võ sĩ để thách đấu.');
+      return;
+    }
     if(action==='spar-rebecca') {g.startRebeccaSpar();return;}
     if(action==='duel-invite') {
       if(s.mode==='solo') {g.emit('toast','Vào phòng online để thách đấu.');return;}

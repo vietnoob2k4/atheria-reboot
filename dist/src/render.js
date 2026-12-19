@@ -4,7 +4,7 @@ import { HOME, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL
 import { paintRoomFromSheet } from './home-art.js';
 import { paintBarFromSheet, drawBarCharacters } from './bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './prison-art.js';
-import { paintDojoFromSheet, drawDojoFighter } from './dojo-art.js';
+import { paintDojoFromSheet, drawDojoFighter, dojoFightersAt } from './dojo-art.js';
 import { drawKnight, drawShield } from './hero-art.js';
 import { drawNinjaSkin } from './ninja-skin-art.js';
 import { GEAR } from './equipment.js';
@@ -1688,11 +1688,26 @@ export class Renderer {
     c.fillStyle='#0c1520';c.fillRect(0,0,w,h);c.save();c.translate(-this.cam.x,-this.cam.y);c.drawImage(this.homeTerrain,0,0);
     if (p.homeId === 'bar') drawBarCharacters(c, game.time);
     if (p.homeId === 'prison') drawWardenSadi(c, game.time);
-    if (p.homeId === 'dojo' && game.dojoFighter && !game.dojoFighter.dead) {
-      drawDojoFighter(c, game.dojoFighter, game.time);
+    const fighters = p.homeId === 'dojo' ? dojoFightersAt(game.time, game.dojoFighter) : [];
+    const people = [p, ...fighters].sort((a, b) => a.y - b.y);
+    for (const person of people) {
+      if (person === p) {
+        this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),{...p,attackAnim:game.attackAnim});
+      } else {
+        drawDojoFighter(c, person, game.time);
+      }
     }
-    this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),p);
-    c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-85);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,p.y-85);c.restore();
+    c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-85);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,p.y-85);
+    if (p.homeId === 'dojo') {
+      c.font = 'bold 14px Georgia';
+      for (const effect of game.effects) {
+        c.globalAlpha = Math.min(1, effect.life * 2);
+        c.strokeText(effect.text, effect.x, effect.y);
+        c.fillStyle = effect.color;
+        c.fillText(effect.text, effect.x, effect.y);
+      }
+    }
+    c.restore();
     const mini=this.mini.getContext('2d'),mw=this.mini.width,mh=this.mini.height;
     mini.drawImage(this.homeTerrain,0,0,mw,mh);mini.fillStyle='#fff3ac';mini.beginPath();mini.arc(p.x/HOME.width*mw,p.y/HOME.height*mh,3,0,Math.PI*2);mini.fill();
   }
