@@ -31,6 +31,7 @@ export class Network {
     this.game.enemies=state.enemies;this.game.time=state.time;this.game.others=state.players;
     this.game.dojoFighter=state.dojoFighter || null;
     this.game.attackAnim=state.attackAnim;this.game.whirling=state.whirling;
+    this.game.shield=state.shield || null;
     this.game.invulnerable=Math.max(0,Number.isFinite(state.invulnerable)?state.invulnerable:0);
     this.game.effects=state.effects;this.game.vfx=state.vfx || [];this.game.walking=state.walking;
     this.game.devCheats=state.devCheats===true;

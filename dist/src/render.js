@@ -25,6 +25,7 @@ import { ALLIES } from './companion.js';
 import { drawWaypoint } from './waypoint-art.js';
 import { buildCave, drawCaveAmbience, CAVE_ENTRANCE, buildCaveTerrain, drawCaveEntrance, drawCaveChar } from './cave-art.js';
 import { drawSkillEffects } from './vfx.js';
+import { drawEnergyShield } from './shield-art.js';
 import { drawChief } from './chief-art.js';
 import { drawBlacksmith } from './blacksmith-art.js';
 import { buildCityTerrain } from './city-art.js';
@@ -1450,6 +1451,7 @@ export class Renderer {
         c.save();c.strokeStyle='#d5ead0cc';c.lineWidth=1.5;c.fillStyle='#122b3c55';
         c.beginPath();c.ellipse(p.x,p.y+3,p.mounted?28:23,9,0,0,Math.PI*2);c.fill();c.stroke();c.restore();
         this.rider(c,{...p,attackAnim:game.attackAnim},'#518ca3',game.walking?game.time:0);
+        drawEnergyShield(c, p.x, p.y - (p.mounted ? 50 : 35), game.shield, p.mounted || p.carMounted ? 138 : 114);
         c.font = 'bold 11px sans-serif';
         c.textAlign = 'center';
         c.lineWidth=3;c.strokeStyle='#10232d';
@@ -1465,6 +1467,7 @@ export class Renderer {
       y: other.y,
       draw: () => {
         this.rider(c,other,'#c69aab',game.time);
+        drawEnergyShield(c, other.x, other.y - (other.mounted ? 50 : 35), other.shield, other.mounted || other.carMounted ? 138 : 114);
         c.font = '9px sans-serif';
         c.textAlign = 'center';
         c.fillStyle = '#f2dfad';
@@ -1669,10 +1672,11 @@ export class Renderer {
       c.arc(tx, ty - 20, 7 + Math.sin(game.time * 12 + tx) * 1.5, 0, Math.PI * 2);
       c.fill();
     }
-    const fighters = [{ ...p, self: true }, ...(game.others || []).filter(o => o.scene === 'arena')];
+    const fighters = [{ ...p, self: true, shield: game.shield }, ...(game.others || []).filter(o => o.scene === 'arena')];
     fighters.sort((a, b) => a.y - b.y);
     for (const f of fighters) {
       this.person(c, f.x, f.y, f.self ? '#81b5bc' : '#d66b78', f.self ? (game.walking ? game.time : 0) : game.time, f.facing || 1, true, weaponId(f));
+      drawEnergyShield(c, f.x, f.y - 35, f.shield);
       c.textAlign = 'center';
       c.font = 'bold 10px sans-serif';
       c.fillStyle = f.self ? '#ffffd6' : '#ffb4bc';
@@ -1749,12 +1753,14 @@ export class Renderer {
     for (const person of people) {
       if (person === p) {
         this.person(c,p.x,p.y,'#518ca3',game.walking?game.time:0,p.facing,true,weaponId(p),{...p,attackAnim:game.attackAnim});
+        drawEnergyShield(c, p.x, p.y - 35, game.shield);
       } else {
         drawDojoFighter(c, person, game.time);
       }
     }
     c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-85);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,p.y-85);
     if (p.homeId === 'dojo') {
+      drawSkillEffects(c, game, this.reducedMotion, (...args) => this.rect(...args));
       c.font = 'bold 14px Georgia';
       for (const effect of game.effects) {
         c.globalAlpha = Math.min(1, effect.life * 2);

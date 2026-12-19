@@ -13,6 +13,8 @@ import { drawWeapon, loadAkSprite } from './weapon-art.js';
 import { drawWeaponDealer, loadWeaponDealer } from './weapon-dealer-art.js';
 import { drawMerchant, loadMerchantSprite } from './merchant-art.js';
 import { paintHealthPotionIcons } from './potion-art.js';
+import { paintEnergyShieldIcon } from './shield-art.js';
+import { paintFlurrySlashIcon } from './flurry-slash-art.js';
 import { Network } from './network.js';
 import { Game, readSave, maxHp, maxMp, nextXp, SKILLS, SHOP, dayKey } from './engine.js';
 import { daylight, worldSeconds } from './daylight.js';
@@ -129,7 +131,11 @@ const skillsBar = document.querySelector('.skills');
 const SKILL_ICON_IDX = { whirl: 0, flame: 1, frost: 2, thunder: 3, nova: 4, radiance: 5, orbitSaw: 6, tramKich: 7, hellSlash: 8, meteorRain: 9, infernoNova: 10 };
 for (const [id, skill] of Object.entries(SKILLS)) {
   let button = document.querySelector(`[data-action="${id}"]`);
-  const iconHtml = Object.hasOwn(SKILL_ICON_IDX, id) ? `<span class="skill-icon-img" style="--i:${SKILL_ICON_IDX[id]}"></span>` : skill.icon;
+  const iconHtml = skill.shieldHp
+    ? '<canvas class="energy-shield-icon" width="32" height="32" aria-hidden="true"></canvas>'
+    : id === 'flurrySlash'
+      ? '<canvas class="flurry-slash-icon" width="32" height="32" aria-hidden="true"></canvas>'
+      : Object.hasOwn(SKILL_ICON_IDX, id) ? `<span class="skill-icon-img" style="--i:${SKILL_ICON_IDX[id]}"></span>` : skill.icon;
   if (!button) {
     button = document.createElement('button');
     button.className = `skill ${id}`;
@@ -142,7 +148,10 @@ for (const [id, skill] of Object.entries(SKILLS)) {
   } else {
     button.innerHTML = `<kbd>${skill.key}</kbd>${iconHtml}<small>${skill.name}</small><span class="skill-cost">${skill.mp} MP</span><i id="cool-${id}"></i>`;
   }
-  button.title = `${skill.name} · ${skill.mp} MP · Hồi ${skill.cooldown}s${skill.weapon ? ' · Cặp búa liềm · Bán kính 10m' : ''}`;
+  if (skill.shieldHp) paintEnergyShieldIcon(button.querySelector('canvas'));
+  if (id === 'flurrySlash') paintFlurrySlashIcon(button.querySelector('canvas'));
+  if (skill.weaponKind) button.hidden = equippedWeapon(game.p).kind !== skill.weaponKind;
+  button.title = `${skill.name} · ${skill.mp} MP · Hồi ${skill.cooldown}s${skill.weapon ? ' · Cặp búa liềm · Bán kính 10m' : ''}${skill.shieldHp ? ` · ${skill.shieldHp} HP khiên · ${skill.duration}s` : ''}`;
   button.setAttribute('aria-label', `${button.title} · Phím ${skill.key}`);
 }
 $('viewport').appendChild(skillsBar);
@@ -1069,7 +1078,7 @@ function panel(type) {
     const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, up);
     draw();
-  } else open(`<div class="eyebrow">CẨM NANG TÂN THỦ</div><h2>Chào mừng đến Aetheria</h2><p><b>Khóa mục tiêu:</b> Nhấp vào quái hoặc nhấn Tab để đổi mục tiêu; Esc để bỏ khóa. Chọn mục tiêu trước khi dùng kỹ năng tấn công. Riêng phím 8 — Vòng cưa hộ thể tự kích hoạt quanh người, không cần mục tiêu. Hỏa long và Thiên lôi nhắm vào quái đã khóa; các chiêu vòng tròn vẫn đánh quanh nhân vật, cần mục tiêu nằm trong tầm.</p><p><b>WASD / phím mũi tên</b> để di chuyển, hoặc nhấn vào mặt đất. Chuyển động bằng chuột đi theo đường thẳng; hãy tự đi vòng vật cản.</p><p><b>Space</b>: đánh bằng vũ khí đang cầm · <b>1</b>: Lốc kiếm (18 MP, hồi 5 giây) · <b>2</b>: lướt (10 MP, hồi 3 giây) · <b>Q</b>: bình máu · <b>E</b>: nói chuyện · <b>B</b>: túi đồ.</p><p><b>3 — Hỏa long</b>: bùng lửa phía trước, 16 MP / 4s.<br><b>4 — Băng liên</b>: nổ băng quanh người, làm chậm quái 60% trong 3s, 20 MP / 7s.<br><b>5 — Thiên lôi</b>: tự chọn quái gần nhất trong tầm 240, đánh lan quanh mục tiêu, 24 MP / 8s.<br><b>6 — Tinh tú bộc phá</b>: nổ ánh sáng cầu vồng diện rộng, 40 MP / 16s.</p><p><b>7 — Ánh sáng của Đảng</b>: chiêu riêng của cặp búa liềm. Tỏa cột sáng đỏ–vàng rực rỡ, đánh mọi quái trong bán kính 16m (320 đơn vị), 30 MP / 12s. Chỉ hiện khi trang bị cặp búa liềm.</p><p><b>8 — Vòng cưa hộ thể</b>: 3 lưỡi cưa quay quanh người trong 6 giây, 28 MP / hồi 14 giây. Chỉ gây sát thương khi lưỡi cưa chạm quái, mỗi quái tối đa một lần/0,45 giây. Không cần khóa mục tiêu.</p><p>Các kỹ năng bùng nổ gây sát thương ngay khi kích hoạt. Hỏa long theo hướng mặt; các vòng phép đánh quanh người. MP tự hồi theo thời gian hoặc nghỉ miễn phí tại Orin.</p><p>Gặp Elara ở gần ngôi nhà mái đỏ, nhận nhiệm vụ rồi đi qua cầu sang phía đông. Hạ 5 Slime và trở về nhận thưởng. Mua kiếm ở Thợ rèn và AK ở người buôn vũ khí tại Thành Phố Ánh Dương. Nhấn B để xem điểm mạnh và trang bị vũ khí đã mua. Chỉ cầm 1 vũ khí cùng lúc; cặp búa liềm là 1 bộ. Giữ Space hoặc nút đánh để dùng máy cưa/AK liên tục. Cung và AK tự ngắm quái có đường bắn thông thoáng; thương đâm theo hướng mặt. Orin cũng bán bình máu và cho nghỉ miễn phí.</p><p>Tiến trình tự lưu trên trình duyệt sau mỗi 5 giây. Bản web tĩnh chơi đơn. Khi chạy bằng máy chủ Node.js đi kèm, game có phòng nhiều người chơi và trò chuyện phòng; đăng nhập để lưu nhân vật vào PostgreSQL online. Chơi khách chỉ lưu trong phiên. Khi mất mạng, client tự kết nối lại và không ghi đè nhân vật DB bằng bản chơi đơn.</p><button class="primary" id="guide-close">Bắt đầu khám phá</button>`);
+  } else open(`<div class="eyebrow">CẨM NANG TÂN THỦ</div><h2>Chào mừng đến Aetheria</h2><p><b>Khóa mục tiêu:</b> Nhấp vào quái hoặc nhấn Tab để đổi mục tiêu; Esc để bỏ khóa. Chọn mục tiêu trước khi dùng kỹ năng tấn công. Riêng phím 8 — Vòng cưa hộ thể tự kích hoạt quanh người, không cần mục tiêu. Hỏa long và Thiên lôi nhắm vào quái đã khóa; các chiêu vòng tròn vẫn đánh quanh nhân vật, cần mục tiêu nằm trong tầm.</p><p><b>WASD / phím mũi tên</b> để di chuyển, hoặc nhấn vào mặt đất. Chuyển động bằng chuột đi theo đường thẳng; hãy tự đi vòng vật cản.</p><p><b>Space</b>: đánh bằng vũ khí đang cầm · <b>1</b>: Lốc kiếm (18 MP, hồi 5 giây) · <b>2</b>: lướt (10 MP, hồi 3 giây) · <b>Q</b>: bình máu · <b>E</b>: nói chuyện · <b>B</b>: túi đồ.</p><p><b>3 — Hỏa long</b>: bùng lửa phía trước, 16 MP / 4s.<br><b>4 — Khiên Năng Lượng</b>: 100 HP khiên trong 12 giây, tốn 25 MP, hồi chiêu 20 giây.<br><b>5 — Loạn Trảm</b>: chém các mục tiêu xung quanh, dùng khi cầm kiếm, 20 MP / hồi 6 giây.<br><b>6 — Tinh tú bộc phá</b>: nổ ánh sáng cầu vồng diện rộng, 40 MP / 16s.</p><p><b>7 — Ánh sáng của Đảng</b>: chiêu riêng của cặp búa liềm. Tỏa cột sáng đỏ–vàng rực rỡ, đánh mọi quái trong bán kính 16m (320 đơn vị), 30 MP / 12s. Chỉ hiện khi trang bị cặp búa liềm.</p><p><b>8 — Vòng cưa hộ thể</b>: 3 lưỡi cưa quay quanh người trong 6 giây, 28 MP / hồi 14 giây. Chỉ gây sát thương khi lưỡi cưa chạm quái, mỗi quái tối đa một lần/0,45 giây. Không cần khóa mục tiêu.</p><p>Các kỹ năng bùng nổ gây sát thương ngay khi kích hoạt. Hỏa long theo hướng mặt; các vòng phép đánh quanh người. MP tự hồi theo thời gian hoặc nghỉ miễn phí tại Orin.</p><p>Gặp Elara ở gần ngôi nhà mái đỏ, nhận nhiệm vụ rồi đi qua cầu sang phía đông. Hạ 5 Slime và trở về nhận thưởng. Mua kiếm ở Thợ rèn và AK ở người buôn vũ khí tại Thành Phố Ánh Dương. Nhấn B để xem điểm mạnh và trang bị vũ khí đã mua. Chỉ cầm 1 vũ khí cùng lúc; cặp búa liềm là 1 bộ. Giữ Space hoặc nút đánh để dùng máy cưa/AK liên tục. Cung và AK tự ngắm quái có đường bắn thông thoáng; thương đâm theo hướng mặt. Orin cũng bán bình máu và cho nghỉ miễn phí.</p><p>Tiến trình tự lưu trên trình duyệt sau mỗi 5 giây. Bản web tĩnh chơi đơn. Khi chạy bằng máy chủ Node.js đi kèm, game có phòng nhiều người chơi và trò chuyện phòng; đăng nhập để lưu nhân vật vào PostgreSQL online. Chơi khách chỉ lưu trong phiên. Khi mất mạng, client tự kết nối lại và không ghi đè nhân vật DB bằng bản chơi đơn.</p><button class="primary" id="guide-close">Bắt đầu khám phá</button>`);
   if ($('guide-close')) $('guide-close').onclick = close;
 }
 function updateLobbySession() {
@@ -1118,6 +1127,12 @@ function sync() {
   $('level').textContent = $('level-bottom').textContent = p.level;
   $('hp-fill').style.width = `${Math.min(100, Math.max(0, p.hp / maxHp(p) * 100))}%`;
   $('hp-label').textContent = `${Math.ceil(p.hp)} / ${maxHp(p)}`;
+  const shield = game.shield;
+  $('shield-bar').hidden = !shield;
+  if (shield) {
+    $('shield-fill').style.width = `${100 * shield.hp / shield.maxHp}%`;
+    $('shield-label').textContent = `Khiên ${Math.ceil(shield.hp)} / ${shield.maxHp} · ${Math.ceil(shield.remaining)}s`;
+  }
   $('mp-fill').style.width = `${game.devCheats ? 100 : Math.min(100, Math.max(0, p.mp / maxMp(p) * 100))}%`;
   $('mp-label').textContent = game.devCheats ? '∞ MANA' : `${Math.floor(p.mp)} / ${maxMp(p)}`;
   $('gold').textContent = goldLabel();
@@ -1140,7 +1155,7 @@ function sync() {
     const button = el.closest('button');
     const noMana = !game.devCheats && SKILLS[k] && p.mp < SKILLS[k].mp;
     button.classList.toggle('no-mana', !!noMana);
-    const wrongWeapon = (SKILLS[k]?.weapon && weaponId(p) !== SKILLS[k].weapon) || (SKILLS[k]?.skin && p.equippedGear?.skin !== SKILLS[k].skin);
+    const wrongWeapon = (SKILLS[k].weaponKind && weapon.kind !== SKILLS[k].weaponKind) || (SKILLS[k]?.weapon && weapon.id !== SKILLS[k].weapon) || (SKILLS[k]?.skin && p.equippedGear?.skin !== SKILLS[k].skin);
     button.hidden = !!wrongWeapon;
     button.setAttribute('aria-disabled', String(!!noMana || !!wrongWeapon || game.cool[k] > .05));
   }

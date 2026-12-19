@@ -2,6 +2,7 @@ import { WEAPONS } from './weapons.js';
 import { drawCrossedHammerSickle } from './weapon-art.js';
 import { SKILLS } from './engine.js';
 import { hash } from './world.js';
+import { drawFlurrySlash } from './flurry-slash-art.js';
 const SKILL_VFX_SHEET = {
   whirl: [0, 6], flame: [1, 4], frost: [2, 6], thunder: [3, 6], nova: [4, 6],
   radiance: [5, 6], orbitSaw: [6, 6], tramKich: [7, 6], hellSlash: [8, 7], meteorRain: [9, 7], infernoNova: [10, 7]
@@ -60,6 +61,10 @@ export function drawSkillEffects(c, game, reducedMotion, r) {
   for (const v of game.vfx || []) {
     const progress = Math.max(0, (now - v.start) / v.duration);
     if (progress >= 1) continue;
+    if (v.type === 'flurrySlash') {
+      drawFlurrySlash(c, v, progress, reducedMotion);
+      continue;
+    }
     if (v.type === 'radiance') {
       const rad = v.radius || 320, fade = Math.min(1, (1 - progress) * 2.8);
       c.save(); c.translate(v.x, v.y - 8); c.globalAlpha = fade;

@@ -23,6 +23,31 @@ export const SHOP = Object.freeze({
   armor3: { npc: 'smith', price: 700, name: 'Giáp thép', armor: 3 }
 });
 export const SKILLS = Object.freeze({
+  flurrySlash: Object.freeze({
+    id: 'flurrySlash',
+    key: '5',
+    icon: '⚔',
+    name: 'Loạn Trảm',
+    weaponKind: 'sword',
+    mp: 20,
+    cooldown: 6,
+    radius: 110,
+    damage: 54,
+    color: '#ffc271',
+    duration: 0.65,
+    selfCast: true
+  }),
+  energyShield: Object.freeze({
+    id: 'energyShield',
+    key: '4',
+    icon: '🛡',
+    name: 'Khiên Năng Lượng',
+    mp: 25,
+    cooldown: 20,
+    shieldHp: 100,
+    duration: 12,
+    selfCast: true
+  }),
   ninjitsuTornado: Object.freeze({
     id: 'ninjitsuTornado',
     key: '3',
@@ -161,6 +186,7 @@ export class Game {
     this.events = events;
     this.enemies = makeEnemies();
     this.dojoFighter = null;
+    this.shield = null;
     this.effects = [];
     this.vfx = [];
     this.keys = new Set();
@@ -288,20 +314,7 @@ export class Game {
       const w = equippedWeapon(p);
       this.cool.attack = w.cooldown;
       this.attackAnim = 0.25;
-      if (Math.hypot(this.dojoFighter.x - p.x, this.dojoFighter.y - p.y) <= w.range + 22) {
-        const dmg = attackDamage(p);
-        this.dojoFighter.hp = Math.max(0, this.dojoFighter.hp - dmg);
-        this.dojoFighter.hit = 0.2;
-        this.effects.push({ x: this.dojoFighter.x, y: this.dojoFighter.y - 34, text: `−${dmg}`, color: '#ffe4a3', life: 0.7 });
-        if (this.dojoFighter.hp <= 0) {
-          this.dojoFighter.dead = true;
-          const spec = DOJO_FIGHTERS[this.dojoFighter.fighterId];
-          p.gold += spec.gold;
-          this.gainXp(spec.xp);
-          this.emit('toast', `🏆 Bạn đã thắng ${spec.name}! +${spec.gold} vàng · +${spec.xp} EXP`);
-          this.dojoFighter = null;
-        }
-      }
+      this.hitDojoFighter(attackDamage(p), w.range + 22);
       return;
     }
     if (type === 'potion') {
@@ -354,10 +367,20 @@ export class Game {
     const weapon=equippedWeapon(p);
     const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;
     if (type !== 'attack' && !skill) return;
+    if (skill?.weaponKind && weapon.kind !== skill.weaponKind) {
+      this.emit('toast', 'Trang bị kiếm để dùng Loạn Trảm.');
+      return;
+    }
     if (skill?.weapon && weaponId(p)!==skill.weapon) return this.emit('toast', `Trang bị ${WEAPONS[skill.weapon].name} để dùng ${skill.name}.`);
     if (skill?.skin && p.equippedGear?.skin !== skill.skin) return this.emit('toast', `Trang bị Trang Phục Ninja để dùng ${skill.name}.`);
-    if (!p.demonAlly && this.cool[type] > 0) return;
+    if ((skill?.shieldHp || !p.demonAlly) && this.cool[type] > 0) return;
     if (skill && !this.devCheats && p.mp < skill.mp) return this.emit('toast', `Cần ${skill.mp} MP để dùng ${skill.name}.`);
+    if (skill?.shieldHp) {
+      if (!this.devCheats) p.mp -= skill.mp;
+      this.cool[type] = skill.cooldown;
+      this.shield = { hp: skill.shieldHp, maxHp: skill.shieldHp, remaining: skill.duration };
+      return;
+    }
     let locked=null;
     if (type==='attack' && (!Object.hasOwn(options,'targetId') || options.targetId==null)) {
       const near = this.enemies.filter(e=>!e.dead && e.hp>0 && Math.hypot(e.x-p.x,e.y-p.y)<=Math.max(weapon.range, 200))
@@ -386,6 +409,7 @@ export class Game {
     if(locked && ['flame','thunder'].includes(type)) {center.x=locked.x;center.y=locked.y;}
     const aim=locked?Math.atan2(locked.y-p.y,locked.x-p.x):p.facing>0?0:Math.PI;
     const skillLv = skill ? (p.skillLevels?.[type] || 0) : 0;
+    const skillDamage = skill ? skill.damage + p.level * 4 + skillLv * 12 + weapon.skillBonus + attributeBonus(p, 'attack') : 0;
     if (skill) {
       if(!this.devCheats) p.mp -= skill.mp;
       if(!p.demonAlly) this.cool[type]=skill.cooldown;
@@ -399,9 +423,13 @@ export class Game {
       this.cool.attack = weapon.cooldown;
       this.weaponCombo++;
     }
-    this.attackAnim = (type === 'whirl' || type === 'ninjitsuTornado') ? .55 : Math.min(.25, weapon.cooldown);
+    this.attackAnim = (type === 'whirl' || type === 'ninjitsuTornado') ? .55 : type === 'flurrySlash' ? .38 : Math.min(.25, weapon.cooldown);
     this.whirling = type === 'whirl' || type === 'ninjitsuTornado';
     this.emit('sound', 'attack');
+    if (p.scene === 'home' && type === 'flurrySlash') {
+      this.hitDojoFighter(skillDamage, skill.radius);
+      return true;
+    }
     let candidates=this.enemies.filter(e=>!e.dead && !(e.type==='kassyBoss' && (p.kassyDefeated || p.level<40 || p.y<KASSY_GATE_Y)) && Math.hypot(e.x-center.x,e.y-center.y)<=(skill?skill.radius:weapon.range));
     if (type==='tramKich') {
       const ca=Math.cos(aim), sa=Math.sin(aim);
@@ -430,7 +458,7 @@ export class Game {
       if(!sameMap(p,e)) continue;
       hits++;
       const critical=!skill && weapon.kind==='dagger' && this.weaponCombo%3===0;
-      const damage=skill ? skill.damage+p.level*4+skillLv*12+weapon.skillBonus+attributeBonus(p,'attack') : Math.max(1,Math.round(attackDamage(p)*(critical?2:1)*(weapon.style==='shotgun'?1-.5*Math.hypot(e.x-p.x,e.y-p.y)/weapon.range:1)));
+      const damage=skill ? skillDamage : Math.max(1,Math.round(attackDamage(p)*(critical?2:1)*(weapon.style==='shotgun'?1-.5*Math.hypot(e.x-p.x,e.y-p.y)/weapon.range:1)));
       const actualDamage=Math.min(Math.max(0,e.hp),damage);
       e.hp -= damage;
       e.hit = .2;
@@ -447,6 +475,7 @@ export class Game {
       if (e.hp <= 0) this.rewardKill(e);
     }
     if (!hits && skill) this.emit('log', `${skill.name}: không có mục tiêu trong tầm.`);
+    return true;
   }
   rewardKill(e) {
     if(e.dead) return;
@@ -982,6 +1011,7 @@ export class Game {
   }
   // Teleport this player onto the colosseum sand for a PvP duel (slot: 'A' | 'B').
   enterColosseumDuel(slot = 'A') {
+    this.shield = null;
     const spot = slot === 'B' ? COLOSSEUM_DUEL.spawnB : COLOSSEUM_DUEL.spawnA;
     if (this.p.mounted) this.toggleMount();
     Object.assign(this.p, { scene: 'world', homeId: null, duel: true, x: spot.x, y: spot.y, facing: spot.facing, hp: maxHp(this.p), mp: maxMp(this.p) });
@@ -993,6 +1023,7 @@ export class Game {
     return true;
   }
   exitColosseumDuel(ret) {
+    this.shield = null;
     const back = ret && Number.isFinite(ret.x) && Number.isFinite(ret.y) ? ret : { x: WORLD.spawn.x, y: WORLD.spawn.y };
     Object.assign(this.p, { scene: 'world', homeId: null, duel: false, x: back.x, y: back.y, hp: maxHp(this.p), mp: maxMp(this.p) });
     this.keys.clear(); this.analog = null; this.target = null; this.combatTargetId = null; this.vfx = []; this.effects = [];
@@ -1007,20 +1038,33 @@ export class Game {
     if(this.p.duel && duelBlocked(x,y)) return true;
     return this.p.scene==='arena'?arenaBlocked(x,y):this.p.scene==='home'?homeBlocked(x,y,this.p.homeId):blocked(x,y);
   }
+  absorbShieldDamage(damage) {
+    if (!this.shield) return damage;
+    const absorbed = Math.min(damage, this.shield.hp);
+    this.shield.hp -= absorbed;
+    this.effects.push({ x: this.p.x, y: this.p.y - 46, text: `Khiên −${absorbed}`, color: '#8fe9ff', life: 0.8 });
+    if (this.shield.hp <= 0) {
+      this.shield = null;
+      this.emit('toast', 'Khiên Năng Lượng đã vỡ!');
+    }
+    return damage - absorbed;
+  }
   pvpStrike(type, opponentGame) {
     const legacyArena = this.p.scene === 'arena' && opponentGame?.p.scene === 'arena';
     const colosseumDuel = !!this.p.duel && !!opponentGame?.p.duel && (this.p.scene||'world') === 'world' && (opponentGame.p.scene||'world') === 'world';
     if (!legacyArena && !colosseumDuel) return false;
     const p = this.p, op = opponentGame.p;
     const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;
-    if (type !== 'attack' && !skill) return false;
+    if (skill?.shieldHp || (type !== 'attack' && !skill)) return false;
     const weapon = equippedWeapon(p);
+    if (skill?.weaponKind && weapon.kind !== skill.weaponKind) return false;
     const range = skill ? skill.radius : weapon.range;
     const cx = type === 'flame' ? p.x + p.facing * 90 : p.x;
     const dist = Math.hypot(op.x - cx, op.y - p.y);
     if (dist > range + 16) return false;
-    const raw = skill ? skill.damage + p.level * 4 + weapon.skillBonus + attributeBonus(p, 'attack') : attackDamage(p);
-    const dmg = Math.max(2, Math.round(raw - gearDefense(op) - attributeBonus(op, 'defense')));
+    const raw = skill ? skill.damage + p.level * 4 + (p.skillLevels?.[type] || 0) * 12 + weapon.skillBonus + attributeBonus(p, 'attack') : attackDamage(p);
+    const dmg = opponentGame.absorbShieldDamage(Math.max(2, Math.round(raw - gearDefense(op) - attributeBonus(op, 'defense'))));
+    if (dmg === 0) return true;
     op.hp = Math.max(0, op.hp - dmg);
     const fx = { x: op.x, y: op.y - 32, text: `−${dmg}`, color: skill ? skill.color : '#ff9a85', life: .85 };
     this.effects.push(fx);
@@ -1036,6 +1080,7 @@ export class Game {
     this.p.scene=enter?'home':'world';this.p.homeId=enter?homeId:null;Object.assign(this.p,enter?HOME.spawn:destination);
     this.dismissVampirellaIfLeftHalloween(true);
     this.dojoFighter = null;
+    this.shield = null;
     this.keys.clear();this.analog=null;this.target=null;this.combatTargetId=null;
     this.orbitSaws=null;this.vfx=[];this.effects=[];this.attackAnim=0;
     for(const ally of [this.companion,this.healer,this.samuraiAlly,this.rebeccaAlly,this.minoAlly,this.saintressAlly,this.yamatoAlly,this.margueriteAlly,this.spearAlly,this.demonAlly,this.rifleAlly,this.petFollower]) if(ally) {ally.x=this.p.x;ally.y=this.p.y;ally.path=[];}
@@ -1060,6 +1105,22 @@ export class Game {
     this.emit('toast', `⚔ Thách đấu ${spec.name} bắt đầu!`);
     return true;
   }
+  hitDojoFighter(damage, range) {
+    const fighter = this.dojoFighter;
+    const p = this.p;
+    if (!fighter || fighter.dead || Math.hypot(fighter.x - p.x, fighter.y - p.y) > range) return;
+    fighter.hp = Math.max(0, fighter.hp - damage);
+    fighter.hit = 0.2;
+    this.effects.push({ x: fighter.x, y: fighter.y - 34, text: `−${damage}`, color: '#ffe4a3', life: 0.7 });
+    if (fighter.hp === 0) {
+      fighter.dead = true;
+      const spec = DOJO_FIGHTERS[fighter.fighterId];
+      p.gold += spec.gold;
+      this.gainXp(spec.xp);
+      this.emit('toast', `🏆 Bạn đã thắng ${spec.name}! +${spec.gold} vàng · +${spec.xp} EXP`);
+      this.dojoFighter = null;
+    }
+  }
   updateDojoSpar(dt) {
     const p = this.p;
     const fighter = this.dojoFighter;
@@ -1076,7 +1137,8 @@ export class Game {
       if (fighter.windup > 0) return;
       fighter.cooldown = 1.65;
       if (distance > 66 || this.invulnerable > 0) return;
-      const damage = Math.max(3, fighter.damage - gearDefense(p) - attributeBonus(p, 'defense'));
+      const damage = this.absorbShieldDamage(Math.max(3, fighter.damage - gearDefense(p) - attributeBonus(p, 'defense')));
+      if (damage === 0) return;
       p.hp = Math.max(0, p.hp - damage);
       this.effects.push({ x: p.x, y: p.y - 32, text: `−${damage}`, color: '#ff8a7a', life: 0.7 });
       if (p.hp <= 0) {
@@ -1156,6 +1218,10 @@ export class Game {
     for (const k of Object.keys(this.cool)) this.cool[k] = Math.max(0, this.cool[k] - dt);
     this.attackAnim = Math.max(0, this.attackAnim - dt);
     this.invulnerable = Math.max(0, this.invulnerable - dt);
+    if (this.shield) {
+      this.shield.remaining -= dt;
+      if (this.shield.remaining <= 0) this.shield = null;
+    }
     if (p.mp < maxMp(p)) p.mp = Math.min(maxMp(p), p.mp + dt * 2.5);
     let dx = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0),
       dy = (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0) - (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0);
@@ -1244,6 +1310,7 @@ export class Game {
   samuraiPlan(e, dt, p, distance) { return samuraiPlan(this, e, dt, p, distance); }
   ogreImpact(e) { if(!sameMap(this.p,e)) return; if(this.p.scene!=='home') applyOgreImpact(this, e); }
   defeatPlayer() {
+    this.shield = null;
     this.dismissCompanions();
     const p = this.p;
     p.hp = maxHp(p);
@@ -1334,10 +1401,11 @@ export class Game {
       if(e.type==='frostKing' && (e.frostWind>0 || e.returning))continue;
       const mayStrike = ogreMove ? ogreMove.strike && this.clearShot(p, e) : e.attackTimer <= 0;
       if (distance < (e.reach || 31) && mayStrike && this.invulnerable <= 0) {
-        const damage = Math.max(1, (e.damage || (e.type==='kassyBoss'?55:e.type==='samurai'?42:e.type==='ogre'?22:e.type === 'dragon' ? 30 : e.type === 'oni' ? 24 : e.type === 'kitsune' ? 20 : e.type === 'wolf' ? 14 : 8)) - gearDefense(p) - attributeBonus(p,'defense'));
+        const damage = this.absorbShieldDamage(Math.max(1, (e.damage || (e.type==='kassyBoss'?55:e.type==='samurai'?42:e.type==='ogre'?22:e.type === 'dragon' ? 30 : e.type === 'oni' ? 24 : e.type === 'kitsune' ? 20 : e.type === 'wolf' ? 14 : 8)) - gearDefense(p) - attributeBonus(p,'defense')));
         p.hp -= damage;
         if (!gateOgre) e.attackTimer = 1.2;
         this.invulnerable = .45;
+        if (damage === 0) continue;
         this.effects.push({
           x: p.x,
           y: p.y - 35,

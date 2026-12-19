@@ -72,7 +72,7 @@ export function createGameServer({store, storeManager, env=process.env}) {
     if(mode==='solo' && !s.soloWorld) s.soloWorld={enemies:makeEnemies(),guards:makeGuards()};
     s.mode=mode;s.world=mode==='solo'?s.soloWorld:onlineWorld;
     s.game.enemies=s.world.enemies;s.game.guards=s.world.guards;
-    s.game.keys.clear();s.game.analog=null;s.game.target=null;s.game.combatTargetId=null;s.game.orbitSaws=null;s.game.vfx=[];s.game.effects=[];s.duelPending=null;
+    s.game.keys.clear();s.game.analog=null;s.game.target=null;s.game.combatTargetId=null;s.game.orbitSaws=null;s.game.vfx=[];s.game.effects=[];s.game.shield=null;s.duelPending=null;
     s.game.emit('toast',mode==='solo'?'Đã vào phòng đơn. Quái và nhiệm vụ được chơi riêng.':'Đã vào phòng online. Cùng đồng đội chinh phục boss!');
   }
   async function sessionFor(req) {
@@ -144,8 +144,8 @@ export function createGameServer({store, storeManager, env=process.env}) {
     const active=roomActive.filter(other=>g.p.scene==='home'?other===s:(other.game.p.scene||'world')===(g.p.scene||'world') && sameMap(other.game.p,g.p));
     const guardList=s.world.guards.map(({id,type,name,x,y,facing,walking,running,attackAnim,attacking})=>({id,type,name,x,y,facing,walking,running,attackAnim,attacking}));
     return {player:g.p, enemies:g.p.scene==='home'?[]:s.world.enemies.filter(e=>sameMap(g.p,e)), guards:g.p.scene==='home'?[]:guardList.filter(e=>sameMap(g.p,e)), cool:g.cool, time:g.time, worldTime:precomputed?.worldTime ?? (performance.now()-worldStarted)/1000, devCheats:g.devCheats,
-      players:active.filter(p=>p!==s && (p.game.p.scene||'world')===(g.p.scene||'world')).map(p=>({...p.game.p, id:p.accountId || p.publicId, username:p.username || null})),
-      events:s.events.splice(0), attackAnim:g.attackAnim, whirling:g.whirling, invulnerable:g.invulnerable,
+      players:active.filter(p=>p!==s && (p.game.p.scene||'world')===(g.p.scene||'world')).map(p=>({...p.game.p, id:p.accountId || p.publicId, username:p.username || null, shield:p.game.shield})),
+      events:s.events.splice(0), attackAnim:g.attackAnim, whirling:g.whirling, invulnerable:g.invulnerable, shield:g.shield,
       vfx:active.flatMap(p=>p.game.vfx.map(v=>({...v,start:g.time-(p.game.time-v.start)}))),
       companions:active.flatMap(p=>ALLIES.filter(([,key])=>p.game[key]).map(([kind,key])=>({kind,x:p.game[key].x,y:p.game[key].y,facing:p.game[key].facing,walking:!!p.game[key].walking,running:!!p.game[key].running,attackAnim:p.game[key].attackAnim || 0,owner:p.accountId || p.publicId,own:p===s,name:p.game.p.name}))),
       petFollowers:active.filter(owner=>owner.game.petFollower).map(owner=>({kind:owner.game.p.pet,x:owner.game.petFollower.x,y:owner.game.petFollower.y,facing:owner.game.petFollower.facing,walking:owner.game.petFollower.walking,own:owner===s,owner:owner.accountId || owner.publicId,name:owner.game.p.name})),
@@ -268,8 +268,8 @@ export function createGameServer({store, storeManager, env=process.env}) {
       return;
     }
     if(['attack','dash','potion','mana'].includes(action) || Object.hasOwn(SKILLS,action)) {
-      g.action(action,Object.hasOwn(data,'targetId')?{targetId:data.targetId}:{});
-      if(s.duel && (action==='attack' || Object.hasOwn(SKILLS,action))) {
+      const applied = g.action(action,Object.hasOwn(data,'targetId')?{targetId:data.targetId}:{});
+      if(s.duel && applied && (action==='attack' || Object.hasOwn(SKILLS,action))) {
         g.pvpStrike(action, s.duel.vs.game);
         if(s.duel.vs.game.p.hp<=0) finishDuel(s, s.duel.vs);
       }
