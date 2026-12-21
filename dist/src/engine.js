@@ -583,9 +583,14 @@ export class Game {
   // Teleport this player onto the colosseum sand for a PvP duel (slot: 'A' | 'B').
   enterColosseumDuel(slot = 'A') {
     this.shield = null;
-    const spot = slot === 'B' ? COLOSSEUM_DUEL.spawnB : COLOSSEUM_DUEL.spawnA;
+    const spot = slot === 'B'
+      ? { x: 1410, y: COLOSSEUM_SIDE_ROOM.floorY, facing: -1 }
+      : { x: 860, y: COLOSSEUM_SIDE_ROOM.floorY, facing: 1 };
     if (this.p.mounted) this.toggleMount();
-    Object.assign(this.p, { scene: 'world', homeId: null, duel: true, x: spot.x, y: spot.y, facing: spot.facing, hp: maxHp(this.p), mp: maxMp(this.p) });
+    Object.assign(this.p, { scene: 'home', homeId: 'colosseum_side', duel: true, x: spot.x, y: spot.y, facing: spot.facing, hp: maxHp(this.p), mp: maxMp(this.p) });
+    this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+    this.colosseumSpar = null;
+    this.syncColosseumFollowers();
     this.keys.clear(); this.analog = null; this.target = null; this.combatTargetId = null;
     this.orbitSaws = null; this.vfx = []; this.effects = []; this.attackAnim = 0;
     for (const [, key] of ALLIES) if (this[key]) Object.assign(this[key], { x: spot.x, y: spot.y, path: [] });
@@ -595,8 +600,12 @@ export class Game {
   }
   exitColosseumDuel(ret) {
     this.shield = null;
-    const back = ret && Number.isFinite(ret.x) && Number.isFinite(ret.y) ? ret : { x: WORLD.spawn.x, y: WORLD.spawn.y };
-    Object.assign(this.p, { scene: 'world', homeId: null, duel: false, x: back.x, y: back.y, hp: maxHp(this.p), mp: maxMp(this.p) });
+    const back = ret && Number.isFinite(ret.x) && Number.isFinite(ret.y)
+      ? { scene: ret.scene || 'world', homeId: ret.homeId ?? null, x: ret.x, y: ret.y }
+      : { scene: 'world', homeId: null, x: WORLD.spawn.x, y: WORLD.spawn.y };
+    Object.assign(this.p, { ...back, duel: false, hp: maxHp(this.p), mp: maxMp(this.p) });
+    this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+    this.syncColosseumFollowers();
     this.keys.clear(); this.analog = null; this.target = null; this.combatTargetId = null; this.vfx = []; this.effects = [];
     for (const [, key] of ALLIES) if (this[key]) Object.assign(this[key], { x: back.x, y: back.y, path: [] });
     if (this.petFollower) Object.assign(this.petFollower, { x: back.x, y: back.y, path: [] });
@@ -606,7 +615,7 @@ export class Game {
   isBlocked(x,y) {
     if (this.p.scene !== 'home' && this.p.scene !== 'arena' && y >= KASSY_GATE_Y && this.p.y < KASSY_GATE_Y && this.p.level < 40) return true;
     if((this.p.scene||'world')==='world' && !sameMap(this.p,{x,y})) return true;
-    if(this.p.duel && duelBlocked(x,y)) return true;
+    if(this.p.duel && (this.p.scene || 'world') === 'world' && duelBlocked(x,y)) return true;
     return this.p.scene==='arena'?arenaBlocked(x,y):this.p.scene==='home'?homeBlocked(x,y,this.p.homeId):blocked(x,y);
   }
   absorbShieldDamage(damage) {
@@ -622,7 +631,7 @@ export class Game {
   }
   pvpStrike(type, opponentGame) {
     const legacyArena = this.p.scene === 'arena' && opponentGame?.p.scene === 'arena';
-    const colosseumDuel = !!this.p.duel && !!opponentGame?.p.duel && (this.p.scene||'world') === 'world' && (opponentGame.p.scene||'world') === 'world';
+    const colosseumDuel = !!this.p.duel && !!opponentGame?.p.duel && (this.p.scene || 'world') === (opponentGame.p.scene || 'world') && (this.p.homeId || null) === (opponentGame.p.homeId || null);
     if (!legacyArena && !colosseumDuel) return false;
     const p = this.p, op = opponentGame.p;
     const skill = Object.hasOwn(SKILLS, type) ? SKILLS[type] : null;

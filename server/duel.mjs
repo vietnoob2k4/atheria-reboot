@@ -1,4 +1,5 @@
 import { WORLD } from '../dist/src/world.js';
+import { isSideView } from '../dist/src/home.js';
 
 export function finishDuel(winner, loser, reason) {
   if (!winner?.duel && !loser?.duel) return;
@@ -28,12 +29,12 @@ export function inviteDuel(s, data, sessions) {
   const g = s.game;
   const p = g.p;
   if (s.mode === 'solo') { g.emit('toast', 'Vào phòng online để thách đấu.'); return; }
-  if (p.scene === 'home') { g.emit('toast', 'Ra khỏi nhà trước khi thách đấu.'); return; }
+  if (p.scene === 'home' && !isSideView(p)) { g.emit('toast', 'Ra khỏi nhà trước khi thách đấu.'); return; }
   const target = sessions.values().find(
     (x) => x !== s && (x.accountId || x.publicId) === data.targetId && Date.now() - x.seen < 30000
   );
   if (!target || target.mode !== s.mode) { g.emit('toast', 'Người chơi không còn trực tuyến.'); return; }
-  if (target.game.p.scene === 'home') { g.emit('toast', 'Người chơi đang ở trong nhà.'); return; }
+  if (target.game.p.scene === 'home' && !isSideView(target.game.p)) { g.emit('toast', 'Người chơi đang ở trong nhà.'); return; }
   if (s.duel || target.duel) { g.emit('toast', 'Một trong hai người đang trong trận đấu.'); return; }
   target.duelPending = { from: s, at: Date.now() };
   if (target.events.length < 100) {
@@ -53,9 +54,9 @@ export function respondDuel(s, data, sessions) {
     if (from.events.length < 100) from.events.push({ type: 'toast', text: `${p.name} đã từ chối lời mời thách đấu.` });
     return;
   }
-  if (s.mode !== 'online' || from.mode !== 'online' || s.duel || from.duel || p.scene === 'home' || from.game.p.scene === 'home') return;
-  from.duelReturn = { x: from.game.p.x, y: from.game.p.y, scene: from.game.p.scene || 'world' };
-  s.duelReturn = { x: p.x, y: p.y, scene: p.scene || 'world' };
+  if (s.mode !== 'online' || from.mode !== 'online' || s.duel || from.duel || (p.scene === 'home' && !isSideView(p)) || (from.game.p.scene === 'home' && !isSideView(from.game.p))) return;
+  from.duelReturn = { x: from.game.p.x, y: from.game.p.y, scene: from.game.p.scene || 'world', homeId: from.game.p.homeId || null };
+  s.duelReturn = { x: p.x, y: p.y, scene: p.scene || 'world', homeId: p.homeId || null };
   from.game.enterColosseumDuel('A');
   g.enterColosseumDuel('B');
   from.duel = { vs: s };

@@ -12,7 +12,7 @@ export function buildSnapshot(s, { sessions, capacity, worldStarted }, precomput
   const roomActive = allActive.filter((other) => (s.mode === 'solo' ? other === s : other.mode === 'online'));
   const active = roomActive.filter((other) =>
     g.p.scene === 'home'
-      ? other === s
+      ? (other === s || (s.duel && other === s.duel.vs))
       : (other.game.p.scene || 'world') === (g.p.scene || 'world') && sameMap(other.game.p, g.p)
   );
   const guardList = lightGuards(s.world.guards);

@@ -2023,6 +2023,27 @@ export class Renderer {
       }
       if ((isColosseumSide || isStreetWest || isHellSide) && game.colosseumSpar) drawArenaActor(game.colosseumSpar);
     }
+    if (isSide && game.others?.length) {
+      const heroScale = (isInside || isBarSide || isRoof) ? 1.35 : (isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isColosseumSide || isJungleSide || isHellSide) ? 1.15 : (isStreet || isStreetWest || isStreetBar) ? 1.12 : 2.0;
+      for (const other of game.others) {
+        if ((other.homeId || null) !== (p.homeId || null)) continue;
+        c.save();
+        c.translate(other.x, other.y);
+        c.scale(heroScale, heroScale);
+        this.person(c, 0, 0, '#d4785a', other.walking ? game.time : 0, other.facing || 1, true, weaponId(other), other);
+        drawEnergyShield(c, 0, -35, other.shield);
+        c.restore();
+        c.save();
+        c.textAlign = 'center';
+        c.font = 'bold 11px sans-serif';
+        c.lineWidth = 3;
+        c.strokeStyle = '#142532';
+        c.strokeText(other.name || 'Đối thủ', other.x, other.y - 84);
+        c.fillStyle = '#ff9a85';
+        c.fillText(other.name || 'Đối thủ', other.x, other.y - 84);
+        c.restore();
+      }
+    }
     const fighters = p.homeId === 'dojo' ? dojoFightersAt(game.time, game.dojoFighter) : [];
     const people = [p, ...fighters].sort((a, b) => a.y - b.y);
     for (const person of people) {

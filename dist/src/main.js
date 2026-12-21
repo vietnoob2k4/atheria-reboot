@@ -188,6 +188,11 @@ $('utility-teleport').onclick = () => {
   $('utility-toggle').setAttribute('aria-expanded', 'false');
   waypointPanel();
 };
+$('utility-world-tree').onclick = () => {
+  $('utility-menu').hidden = true;
+  $('utility-toggle').setAttribute('aria-expanded', 'false');
+  worldTreePanel();
+};
 $('close-chat').onclick = () => { $('chat-drawer').hidden = true; $('chat-input').blur(); };
 document.querySelectorAll('[data-utility]').forEach(button => button.onclick = () => {
   $('utility-menu').hidden = true; $('utility-toggle').setAttribute('aria-expanded', 'false');
@@ -218,7 +223,7 @@ game.action = type => {
   if (isSideView(game.p)) {
     if (game.paused || (type === 'attack' && performance.now() < nextAutoAttack)) return;
     if (type === 'attack') nextAutoAttack = performance.now() + equippedWeapon(game.p).cooldown * 1000;
-    if (network.managed && game.colosseumSpar?.roman) return network.send(type);
+    if (network.managed && (game.colosseumSpar?.roman || game.p.duel)) return network.send(type);
     return localAction(type, {});
   }
   if (type === 'attack' && !game.paused && (game.nearestNPC() || game.nearestWaypoint()) && !game.combatTarget()) return game.interact();
@@ -543,6 +548,99 @@ function decorateNpcDrawer(id) {
   body.prepend(plate);
   stage.append(body, bust);
   content.append(stage);
+}
+function worldTreePanel() {
+  game.target = null;
+  const p = game.p;
+  const currentHome = p.scene === 'home' ? (p.homeId || 'player') : null;
+  const nodes = [
+    // Thế Giới Thường & Quỷ Giới (hàng trên)
+    { id: 'hell_side', wp: 'side_hell', label: 'Quỷ Giới', sub: 'Nữ Quỷ 2 & 3', x: 115, y: 58, w: 120 },
+    { id: 'roof', wp: 'side_roof', label: 'Sân Thượng', sub: 'Sứ Giả Quỷ Giới', x: 265, y: 58, w: 125 },
+    { id: 'hall', wp: 'side_hall', label: 'Hành Lang', sub: 'Chung cư', x: 415, y: 58, w: 118 },
+    { id: 'modern', wp: 'side_modern', label: 'Căn Hộ 1202', sub: 'Nhà của bạn', x: 575, y: 58, w: 125 },
+
+    { id: 'street_west', wp: 'side_street_west', label: 'Khu Phố Tây', sub: 'Cammy · Chun-Li · Mai', x: 255, y: 152, w: 140 },
+    { id: 'street', wp: 'side_street', label: 'Khu Phố', sub: 'Perona · Vũ khí', x: 415, y: 152, w: 126 },
+    { id: 'street_bar', wp: 'side_street_bar', label: 'Khu Phố Đêm', sub: 'Cửa Quán Bar', x: 575, y: 152, w: 126 },
+    { id: 'bar_side', wp: 'side_bar', label: 'Quán Bar', sub: 'Bên trong Bar', x: 725, y: 152, w: 116 },
+
+    // Thế Giới Aetheria (hàng dưới)
+    { id: 'mainhouse_inside', wp: 'side_mainhouse_inside', label: 'Trong Nhà Gỗ', sub: 'Tủ đồ', x: 95, y: 268, w: 120 },
+    { id: 'mainhouse', wp: 'side_mainhouse', label: 'Nhà Rừng', sub: 'Perona', x: 235, y: 268, w: 116 },
+    { id: 'village_side', wp: 'side_village', label: 'Làng Ánh Dương', sub: 'Elara · Lính canh', x: 375, y: 268, w: 126 },
+    { id: 'forrest_side', wp: 'side_forrest', label: 'Khu Rừng Sói', sub: 'Sói · Boudica', x: 515, y: 268, w: 120 },
+    { id: 'city_side', wp: 'side_city', label: 'TP Trung Cổ', sub: 'Thợ rèn · Cổng ngục', x: 655, y: 268, w: 126 },
+    { id: 'city_east', wp: 'side_city_east', label: 'Khu Phố Đông', sub: 'Thánh Nữ · Đấu Trường', x: 795, y: 268, w: 128 },
+
+    { id: 'prison_side', wp: 'side_prison', label: 'Nhà Tù', sub: 'Quản Ngục Sadi', x: 655, y: 356, w: 126 },
+    { id: 'colosseum_side', wp: 'side_colosseum', label: 'Đấu Trường', sub: 'PvP & Đấu tập', x: 795, y: 356, w: 128 },
+    { id: 'jungle_side', wp: 'side_jungle', label: 'Rừng Nhiệt Đới', sub: 'Cầu treo · Cổ tích', x: 635, y: 356, w: 0 }
+  ];
+  // Place Rừng Nhiệt Đới to the right-bottom or left of Đấu Trường cleanly
+  const jungleNode = nodes[nodes.length - 1];
+  jungleNode.x = 935;
+  jungleNode.y = 356;
+  jungleNode.w = 128;
+
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const edges = [
+    ['hell_side', 'roof', true],
+    ['roof', 'hall', false],
+    ['hall', 'modern', false],
+    ['hall', 'street', false],
+    ['street_west', 'street', false],
+    ['street', 'street_bar', false],
+    ['street_bar', 'bar_side', false],
+    ['street', 'mainhouse', true],
+    ['mainhouse_inside', 'mainhouse', false],
+    ['mainhouse', 'village_side', false],
+    ['village_side', 'forrest_side', false],
+    ['forrest_side', 'city_side', false],
+    ['city_side', 'city_east', false],
+    ['city_side', 'prison_side', false],
+    ['city_east', 'colosseum_side', false],
+    ['colosseum_side', 'jungle_side', false]
+  ];
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const currentNode = nodes.find(n => n.id === currentHome);
+  const locationText = currentNode
+    ? `Vị trí hiện tại của <b>${esc(p.name)}</b>: <b>${currentNode.label}</b> (${currentNode.sub})`
+    : `Vị trí hiện tại của <b>${esc(p.name)}</b>: <b>${esc(mapAt(p).name)}</b> (bản đồ ngoài trời)`;
+
+  const edgeSvg = edges.map(([aId, bId, portal]) => {
+    const a = byId[aId], b = byId[bId];
+    return `<line class="${portal ? 'wt-edge-portal' : 'wt-edge'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`;
+  }).join('');
+
+  const nodeSvg = nodes.map(n => {
+    const isHere = n.id === currentHome;
+    const h = 44;
+    return `<g class="wt-node${isHere ? ' current' : ''}" data-wt-wp="${n.wp}">
+      <rect x="${n.x - n.w / 2}" y="${n.y - h / 2}" width="${n.w}" height="${h}" />
+      <text class="wt-title" x="${n.x}" y="${n.y - 3}">${n.label}</text>
+      <text x="${n.x}" y="${n.y + 12}" style="font-size:9.5px;fill:#a7c0cc">${n.sub}</text>
+      ${isHere ? `<text class="wt-here" x="${n.x}" y="${n.y - 28}">📍 Bạn đang ở đây</text>` : ''}
+    </g>`;
+  }).join('');
+
+  open(`<div class="eyebrow">BẢN ĐỒ NHÁNH SIDE-VIEW</div><h2>🌳 Cây Thế Giới Aetheria</h2><p>${locationText}</p><div class="world-tree-scroll"><svg class="world-tree-svg" viewBox="0 0 1020 410" aria-label="Cây thế giới side-view">${edgeSvg}${nodeSvg}</svg></div><p style="font-size:12px;opacity:.85">Đường liền: đi bộ/thang máy qua lại · Đường nét đứt: cổng dịch chuyển NPC · Bấm trực tiếp vào một vùng để dịch chuyển.</p>`);
+
+  for (const el of content.querySelectorAll('[data-wt-wp]')) {
+    el.onclick = async () => {
+      if (game.p.duel) return toast('Không thể dịch chuyển khi đang trong trận đấu.');
+      const wpId = el.dataset.wtWp;
+      try {
+        if (network.managed) await network.rpc('action', { action: 'teleport', waypointId: wpId });
+        else game.teleportTo(wpId);
+        close();
+        sync();
+      } catch (err) {
+        toast(err.message);
+      }
+    };
+  }
 }
 function waypointPanel() {
   game.target = null;
@@ -1507,8 +1605,8 @@ function frame(now) {
   last = now;
   try {
     if (!game.paused && equippedWeapon(game.p).auto && (heldAttack || game.keys.has(' ')) && now >= nextAutoAttack) game.action('attack');
-    if (!network.managed || isSideView(game.p)) game.update(dt, true, !network.managed);
-    if (activeScreen === 'world') renderer.render(isSideView(game.p) ? game : network.renderState());
+    if (!network.managed || (isSideView(game.p) && !game.p.duel)) game.update(dt, true, !network.managed);
+    if (activeScreen === 'world') renderer.render((isSideView(game.p) && !game.p.duel) ? game : network.renderState());
     ui += dt;
     if (ui > .1) {
       sync();

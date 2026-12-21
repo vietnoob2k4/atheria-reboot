@@ -27,7 +27,7 @@ export class Network {
     const wasRomanChallenge = this.game.colosseumSpar?.roman;
     const syncRomanChallenge = state.romanChallenge || wasRomanChallenge;
     if (syncRomanChallenge) this.game.colosseumSpar = state.romanChallenge || null;
-    if (!authoritative && sameSideView) {
+    if (!authoritative && sameSideView && !this.game.p.duel && !state.player.duel) {
       if (sameSideRoom && syncRomanChallenge) {
         for (const key of ['hp', 'mp', 'xp', 'level', 'statPoints', 'gold']) this.game.p[key] = state.player[key];
         this.game.shield = state.shield || null;
