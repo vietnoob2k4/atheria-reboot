@@ -8,6 +8,7 @@ const HOME_ACTIONS = Object.freeze({
   'enter-yuna-home': 'yuna',
   'enter-modern': 'modern',
   'enter-roof': 'roof',
+  'enter-hell-side': 'hell_side',
   'enter-mainhouse-inside': 'mainhouse_inside',
   'enter-bar-side': 'bar_side',
   'enter-bar': 'bar',

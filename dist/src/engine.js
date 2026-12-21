@@ -1,7 +1,7 @@
 import { HALLOWEEN } from './art/maps/halloween-art.js';
 import {YUNA_CABIN} from './snow.js';
 import {isHalloweenMap,mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
-import { HOME, MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, ROOF_ROOM, ROOF_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, STREET_BAR_ROOM, STREET_BAR_PLATFORMS, BAR_SIDE_ROOM, BAR_SIDE_PLATFORMS, PRISON_SIDE_ROOM, PRISON_SIDE_PLATFORMS, COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, CITY_EAST_ROOM, CITY_EAST_PLATFORMS, SIDE_WAYPOINTS, SIDE_PILLARS, isSideView, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { HOME, MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, ROOF_ROOM, ROOF_PLATFORMS, HELL_SIDE_ROOM, HELL_SIDE_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, STREET_WEST_ROOM, STREET_WEST_PLATFORMS, STREET_BAR_ROOM, STREET_BAR_PLATFORMS, BAR_SIDE_ROOM, BAR_SIDE_PLATFORMS, PRISON_SIDE_ROOM, PRISON_SIDE_PLATFORMS, COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS, JUNGLE_SIDE_ROOM, JUNGLE_SIDE_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, CITY_EAST_ROOM, CITY_EAST_PLATFORMS, SIDE_WAYPOINTS, SIDE_PILLARS, isSideView, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { STREET_PERONA, STREET_WEAPON_DEALER } from './art/maps/street-art.js';
 import { MAINHOUSE_PERONA } from './art/maps/mainhouse-art.js';
 import { VILLAGE_ELARA } from './art/maps/village-side-art.js';
@@ -10,6 +10,9 @@ import { CITY_COLOSSEUM_GATE, CITY_EAST_SAINTRESS } from './art/maps/city-east-a
 import { PRISON_SADI } from './art/maps/prison-side-art.js';
 import { FORREST_BOUDICA_SPAWN, makeForrestWolves } from './art/maps/forrest-side-art.js';
 import { COLOSSEUM_CHALLENGE, COLOSSEUM_FIGHTERS, ROMAN_CHALLENGERS } from './art/maps/colosseum-side-art.js';
+import { STREET_WEST_FIGHTERS } from './art/maps/street-west-art.js';
+import { HELL_SIDE_FIGHTERS } from './art/maps/hell-side-art.js';
+import { ROOF_DEMON } from './art/chars/roof-demon-art.js';
 import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './art/maps/dojo-art.js';
 import { GEAR, WARDROBE_SKINS, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
@@ -43,8 +46,9 @@ export class Game {
     this.enemies = makeEnemies();
     this.forrestWolves = makeForrestWolves();
     this.forrestBoudica = { ...FORREST_BOUDICA_SPAWN, active: false, walking: false, cooldown: 0, attackAnim: 0 };
-    this.colosseumActors = COLOSSEUM_FIGHTERS.map(f => ({
+    this.colosseumActors = [...COLOSSEUM_FIGHTERS, ...STREET_WEST_FIGHTERS, ...HELL_SIDE_FIGHTERS].map(f => ({
       ...f,
+      homeId: f.homeId || 'colosseum_side',
       homeX: f.x,
       homeY: f.y,
       active: false,
@@ -163,7 +167,7 @@ export class Game {
   }
   combatTarget() {
     if (this.p.scene === 'home') {
-      const fighter = this.p.homeId === 'dojo' ? this.dojoFighter : this.p.homeId === 'colosseum_side' ? this.colosseumSpar : null;
+      const fighter = this.p.homeId === 'dojo' ? this.dojoFighter : ['colosseum_side', 'street_west', 'hell_side'].includes(this.p.homeId) ? this.colosseumSpar : null;
       return fighter && !fighter.dead ? fighter : null;
     }
     return this.enemies.find(e=>sameMap(this.p,e) && e.id===this.combatTargetId && !e.dead && e.hp>0 && Math.hypot(e.x-this.p.x,e.y-this.p.y)<=600) || null;
@@ -200,7 +204,7 @@ export class Game {
             .filter(e => !e.dead && Math.abs(e.x - p.x) <= reach && Math.abs(e.y - p.y) <= 72)
             .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
           if (wolf) this.hitForrestWolf(wolf, attackDamage(p));
-        } else if (p.homeId === 'colosseum_side' && this.colosseumSpar && !this.colosseumSpar.dead) {
+        } else if (['colosseum_side', 'street_west', 'hell_side'].includes(p.homeId) && this.colosseumSpar && !this.colosseumSpar.dead) {
           this.hitColosseumSpar(attackDamage(p), Math.max(88, w.range + 28));
         }
         return;
@@ -230,7 +234,7 @@ export class Game {
             this.hitForrestWolf(wolf, skillDamage);
           }
         }
-      } else if (p.homeId === 'colosseum_side' && this.colosseumSpar && !this.colosseumSpar.dead) {
+      } else if (['colosseum_side', 'street_west', 'hell_side'].includes(p.homeId) && this.colosseumSpar && !this.colosseumSpar.dead) {
         this.hitColosseumSpar(skillDamage, skill.radius);
       }
       return;
@@ -641,13 +645,16 @@ export class Game {
   changeHome(enter,homeId='player') {
     const inHallToModern = enter && homeId==='modern' && this.p.scene==='home' && this.p.homeId==='hall';
     const inHallToRoof = enter && homeId==='roof' && this.p.scene==='home' && this.p.homeId==='hall';
+    const inRoofToHell = enter && homeId==='hell_side' && this.p.scene==='home' && this.p.homeId==='roof';
     const inMainhouseToInside = enter && homeId==='mainhouse_inside' && this.p.scene==='home' && this.p.homeId==='mainhouse';
     const inStreetToBar = enter && homeId==='bar_side' && this.p.scene==='home' && this.p.homeId==='street_bar';
     const inCityToPrison = enter && homeId==='prison_side' && this.p.scene==='home' && this.p.homeId==='city_side';
     const inCityEastToColosseum = enter && homeId==='colosseum_side' && this.p.scene==='home' && this.p.homeId==='city_east';
-    if(enter && !inHallToModern && !inHallToRoof && !inMainhouseToInside && !inStreetToBar && !inCityToPrison && !inCityEastToColosseum && (this.p.scene||'world')!=='world') return false;
-    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='bar_side' ? 'bar-side-entry' : homeId==='prison' ? 'prison-entry' : homeId==='prison_side' ? 'prison-side-entry' : homeId==='colosseum_side' ? 'colosseum-side-entry' : homeId==='dojo' ? 'dojo-entry' : homeId==='yuna' ? 'yuna-home-entry' : homeId==='modern' ? 'modern-entry' : homeId==='roof' ? 'roof-entry' : homeId==='mainhouse_inside' ? 'mainhouse-inside-entry' : 'home-entry') : 'home-exit';
-    if((!inHallToModern && !inHallToRoof && !inMainhouseToInside && !inStreetToBar && !inCityToPrison && !inCityEastToColosseum && (this.p.scene==='home')===enter) || homePortal(this.p)?.id!==expectedPortal) return false;
+    if(enter && !inHallToModern && !inHallToRoof && !inRoofToHell && !inMainhouseToInside && !inStreetToBar && !inCityToPrison && !inCityEastToColosseum && (this.p.scene||'world')!=='world') return false;
+    const expectedPortal = enter ? (homeId==='bar' ? 'bar-entry' : homeId==='bar_side' ? 'bar-side-entry' : homeId==='prison' ? 'prison-entry' : homeId==='prison_side' ? 'prison-side-entry' : homeId==='colosseum_side' ? 'colosseum-side-entry' : homeId==='hell_side' ? 'roof-demon' : homeId==='dojo' ? 'dojo-entry' : homeId==='yuna' ? 'yuna-home-entry' : homeId==='modern' ? 'modern-entry' : homeId==='roof' ? 'roof-entry' : homeId==='mainhouse_inside' ? 'mainhouse-inside-entry' : 'home-entry') : 'home-exit';
+    if (inRoofToHell) {
+      if (Math.hypot(this.p.x - ROOF_DEMON.x, this.p.y - ROOF_DEMON.y) > 96) return false;
+    } else if((!inHallToModern && !inHallToRoof && !inMainhouseToInside && !inStreetToBar && !inCityToPrison && !inCityEastToColosseum && (this.p.scene==='home')===enter) || homePortal(this.p)?.id!==expectedPortal) return false;
     if(enter && this.p.mounted) this.toggleMount();
     const prevHome = this.p.homeId;
     const exitToHall = !enter && (prevHome==='modern' || prevHome==='street' || prevHome==='roof');
@@ -656,6 +663,7 @@ export class Game {
     const exitToStreetBar = !enter && prevHome==='bar_side';
     const exitToCitySide = !enter && prevHome==='prison_side';
     const exitToCityEast = !enter && prevHome==='colosseum_side';
+    const exitToRoof = !enter && prevHome==='hell_side';
     const destination=prevHome==='bar'?BAR_PORTAL.outside:prevHome==='prison'?PRISON_PORTAL.outside:prevHome==='dojo'?DOJO_PORTAL.outside:prevHome==='yuna'?YUNA_CABIN.outside:prevHome==='hall'?WORLD.spawn:HOME.outside;
     if (exitToStreet) {
       this.p.scene='home';this.p.homeId='street';Object.assign(this.p,STREET_ROOM.spawn);this.p.facing=1;
@@ -667,14 +675,16 @@ export class Game {
       this.p.scene='home';this.p.homeId='city_side';Object.assign(this.p,CITY_PRISON_GATE);this.p.facing=-1;
     } else if (exitToCityEast) {
       this.p.scene='home';this.p.homeId='city_east';Object.assign(this.p,CITY_COLOSSEUM_GATE);this.p.facing=-1;
+    } else if (exitToRoof) {
+      this.p.scene='home';this.p.homeId='roof';Object.assign(this.p,{x:ROOF_DEMON.x-44,y:ROOF_DEMON.y});this.p.facing=1;
     } else if (exitToHall) {
       this.p.scene='home';this.p.homeId='hall';
       Object.assign(this.p, prevHome==='street' ? { x: HALL_ROOM.elevator.x, y: HALL_ROOM.floorY } : prevHome==='roof' ? HALL_ROOM.stairLanding : HALL_ROOM.spawn);
       this.p.facing = prevHome==='roof' ? -1 : 1;
     } else {
       this.p.scene=enter?'home':'world';this.p.homeId=enter?homeId:null;
-      Object.assign(this.p,enter?(homeId==='modern'?(inHallToModern?MODERN_ROOM.exit:MODERN_ROOM.spawn):homeId==='roof'?ROOF_ROOM.spawn:homeId==='prison_side'?PRISON_SIDE_ROOM.spawn:homeId==='colosseum_side'?COLOSSEUM_SIDE_ROOM.spawn:homeId==='mainhouse_inside'?MAINHOUSE_INSIDE_ROOM.spawn:homeId==='bar_side'?BAR_SIDE_ROOM.spawn:HOME.spawn):destination);
-      if (inHallToModern || inHallToRoof || inCityToPrison || inCityEastToColosseum) this.p.facing=1;
+      Object.assign(this.p,enter?(homeId==='modern'?(inHallToModern?MODERN_ROOM.exit:MODERN_ROOM.spawn):homeId==='roof'?ROOF_ROOM.spawn:homeId==='hell_side'?HELL_SIDE_ROOM.spawn:homeId==='prison_side'?PRISON_SIDE_ROOM.spawn:homeId==='colosseum_side'?COLOSSEUM_SIDE_ROOM.spawn:homeId==='mainhouse_inside'?MAINHOUSE_INSIDE_ROOM.spawn:homeId==='bar_side'?BAR_SIDE_ROOM.spawn:HOME.spawn):destination);
+      if (inHallToModern || inHallToRoof || inRoofToHell || inCityToPrison || inCityEastToColosseum) this.p.facing=1;
       if (inMainhouseToInside) this.p.facing=-1;
       if (inStreetToBar) this.p.facing=1;
     }
@@ -687,7 +697,7 @@ export class Game {
     this.keys.clear();this.analog=null;this.target=null;this.combatTargetId=null;
     this.orbitSaws=null;this.vfx=[];this.effects=[];this.attackAnim=0;
     for(const ally of [this.companion,this.healer,this.samuraiAlly,this.rebeccaAlly,this.minoAlly,this.saintressAlly,this.yamatoAlly,this.margueriteAlly,this.spearAlly,this.demonAlly,this.rifleAlly,this.petFollower]) if(ally) {ally.x=this.p.x;ally.y=this.p.y;ally.path=[];}
-    this.emit('toast',exitToStreet?'Bạn đã đi thang máy xuống Phố.':exitToMainhouse?'Bạn đã ra ngoài nhà gỗ.':exitToStreetBar?'Bạn đã ra khỏi Quán Bar.':exitToCitySide?'Bạn đã ra khỏi Nhà Tù Trung Cổ.':exitToCityEast?'Bạn đã ra khỏi Đấu Trường.':exitToHall?(prevHome==='street'?'Bạn đã đi thang máy lên hành lang.':prevHome==='roof'?'Bạn đã xuống cầu thang hành lang.':'Bạn đã ra hành lang căn hộ.'):enter?(homeId==='bar'||homeId==='bar_side'?'Bạn đã vào Quán Bar.':homeId==='prison'||homeId==='prison_side'?'Bạn đã vào Nhà Tù.':homeId==='colosseum_side'?'Bạn đã bước vào bên trong Đấu Trường.':homeId==='dojo'?'Bạn đã vào Võ Đường.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':homeId==='modern'?'Bạn đã vào căn hộ 1202.':homeId==='roof'?'Bạn đã lên mái nhà chung cư.':homeId==='mainhouse_inside'?'Bạn đã bước vào bên trong ngôi nhà.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
+    this.emit('toast',exitToStreet?'Bạn đã đi thang máy xuống Phố.':exitToMainhouse?'Bạn đã ra ngoài nhà gỗ.':exitToStreetBar?'Bạn đã ra khỏi Quán Bar.':exitToCitySide?'Bạn đã ra khỏi Nhà Tù Trung Cổ.':exitToCityEast?'Bạn đã ra khỏi Đấu Trường.':exitToRoof?'Bạn đã rời Quỷ Giới, trở về sân thượng.':exitToHall?(prevHome==='street'?'Bạn đã đi thang máy lên hành lang.':prevHome==='roof'?'Bạn đã xuống cầu thang hành lang.':'Bạn đã ra hành lang căn hộ.'):enter?(homeId==='bar'||homeId==='bar_side'?'Bạn đã vào Quán Bar.':homeId==='prison'||homeId==='prison_side'?'Bạn đã vào Nhà Tù.':homeId==='colosseum_side'?'Bạn đã bước vào bên trong Đấu Trường.':homeId==='hell_side'?'Bạn đã bước vào Quỷ Giới!':homeId==='dojo'?'Bạn đã vào Võ Đường.':homeId==='yuna'?'Bạn đã vào nhà của Yuna.':homeId==='modern'?'Bạn đã vào căn hộ 1202.':homeId==='roof'?'Bạn đã lên mái nhà chung cư.':homeId==='mainhouse_inside'?'Bạn đã bước vào bên trong ngôi nhà.':'Chào mừng về nhà!'):'Bạn đã ra ngoài.');return true;
   }
   syncColosseumFollowers() {
     if (!this.colosseumActors) return;
@@ -698,10 +708,10 @@ export class Game {
         actor.y = this.p.y;
         actor.facing = this.p.facing || 1;
         idx++;
-      } else if (this.p.scene === 'home' && this.p.homeId === 'colosseum_side') {
+      } else if (this.p.scene === 'home' && this.p.homeId === (actor.homeId || 'colosseum_side')) {
         actor.x = actor.homeX;
         actor.y = actor.homeY;
-        actor.facing = actor.fighterId === 'rebecca' ? -1 : 1;
+        actor.facing = actor.fighterId === 'rebecca' || actor.fighterId === 'mai' ? -1 : 1;
       }
       actor.walking = false;
       actor.running = false;
@@ -711,8 +721,9 @@ export class Game {
   toggleColosseumFollow(fighterId, follow) {
     const actor = this.colosseumActors?.find(a => a.fighterId === fighterId);
     if (!actor) return false;
+    const actorHome = actor.homeId || 'colosseum_side';
     const nearActor = Math.hypot(this.p.x - actor.x, this.p.y - actor.y) <= 120;
-    if (this.p.scene !== 'home' || (!actor.active && this.p.homeId !== 'colosseum_side') || !nearActor) {
+    if (this.p.scene !== 'home' || (!actor.active && this.p.homeId !== actorHome) || !nearActor) {
       this.emit('toast', `Hãy đến gần ${actor.name} trước.`);
       return false;
     }
@@ -725,8 +736,8 @@ export class Game {
     return true;
   }
   startColosseumSpar(fighterId) {
-    if (this.p.scene !== 'home' || this.p.homeId !== 'colosseum_side' || this.colosseumSpar) return false;
-    const challenge = ROMAN_CHALLENGERS.find(opponent => opponent.fighterId === fighterId);
+    if (this.p.scene !== 'home' || !['colosseum_side', 'street_west', 'hell_side'].includes(this.p.homeId) || this.colosseumSpar) return false;
+    const challenge = this.p.homeId === 'colosseum_side' ? ROMAN_CHALLENGERS.find(opponent => opponent.fighterId === fighterId) : null;
     if (challenge && this.nearestNPC()?.id !== COLOSSEUM_CHALLENGE.id) {
       this.emit('toast', 'Hãy đến gần điểm chọn đối thủ trong Đấu Trường.');
       return false;
@@ -736,7 +747,7 @@ export class Game {
       x: COLOSSEUM_CHALLENGE.x + 165,
       y: COLOSSEUM_CHALLENGE.y,
       facing: -1
-    } : this.colosseumActors?.find(a => a.fighterId === fighterId);
+    } : this.colosseumActors?.find(a => a.fighterId === fighterId && (a.homeId || 'colosseum_side') === this.p.homeId);
     if (!challenge && (!actor || Math.hypot(this.p.x - actor.x, this.p.y - actor.y) > 120)) {
       if (actor) this.emit('toast', `Hãy đến gần ${actor.name} để đấu tập.`);
       return false;
@@ -831,8 +842,18 @@ export class Game {
         continue;
       }
       if (!actor.active) {
-        actor.walking = false;
-        actor.running = false;
+        if (actor.patrol && p.homeId === (actor.homeId || 'colosseum_side')) {
+          const [minX, maxX] = actor.patrol;
+          actor.facing = actor.facing < 0 ? -1 : 1;
+          actor.x += actor.facing * (actor.speed || 48) * dt;
+          if (actor.x <= minX) { actor.x = minX; actor.facing = 1; }
+          else if (actor.x >= maxX) { actor.x = maxX; actor.facing = -1; }
+          actor.walking = true;
+          actor.running = false;
+        } else {
+          actor.walking = false;
+          actor.running = false;
+        }
         continue;
       }
       const targetWolf = p.homeId === 'forrest_side'
@@ -977,6 +998,9 @@ export class Game {
           role: this.forrestBoudica.active ? 'Nhấn E để nói chuyện (Đang đồng hành)' : 'Nhấn E để mời đồng hành'
         };
       }
+      if (this.p.homeId === 'roof' && Math.hypot(this.p.x - ROOF_DEMON.x, this.p.y - ROOF_DEMON.y) <= 84) {
+        return { ...ROOF_DEMON, role: 'Nhấn E để chọn đi tới Quỷ Giới' };
+      }
       if (this.p.homeId === 'city_east' && Math.hypot(this.p.x - CITY_EAST_SAINTRESS.x, this.p.y - CITY_EAST_SAINTRESS.y) <= 78) {
         return CITY_EAST_SAINTRESS;
       }
@@ -990,11 +1014,13 @@ export class Game {
           return { ...PRISON_SADI, role: 'Nhấn E để nói chuyện' };
         }
       }
-      if (this.p.homeId === 'colosseum_side' && !this.colosseumSpar) {
-        const challenge = COLOSSEUM_CHALLENGE;
-        if (Math.hypot(challenge.x - this.p.x, challenge.y - this.p.y) <= challenge.radius) return challenge;
+      if (['colosseum_side', 'street_west', 'hell_side'].includes(this.p.homeId) && !this.colosseumSpar) {
+        if (this.p.homeId === 'colosseum_side') {
+          const challenge = COLOSSEUM_CHALLENGE;
+          if (Math.hypot(challenge.x - this.p.x, challenge.y - this.p.y) <= challenge.radius) return challenge;
+        }
         const nearest = this.colosseumActors
-          ?.filter(a => Math.hypot(a.x - this.p.x, a.y - this.p.y) <= 84)
+          ?.filter(a => ((a.homeId || 'colosseum_side') === this.p.homeId || a.active) && Math.hypot(a.x - this.p.x, a.y - this.p.y) <= 84)
           .sort((a, b) => Math.hypot(a.x - this.p.x, a.y - this.p.y) - Math.hypot(b.x - this.p.x, b.y - this.p.y))[0];
         if (nearest) {
           return {
@@ -1003,7 +1029,7 @@ export class Game {
           };
         }
       }
-      if (this.p.homeId !== 'colosseum_side') {
+      if (!['colosseum_side', 'street_west', 'hell_side'].includes(this.p.homeId)) {
         const activeFollower = this.colosseumActors
           ?.filter(a => a.active && Math.hypot(a.x - this.p.x, a.y - this.p.y) <= 78)
           .sort((a, b) => Math.hypot(a.x - this.p.x, a.y - this.p.y) - Math.hypot(b.x - this.p.x, b.y - this.p.y))[0];
@@ -1080,7 +1106,7 @@ export class Game {
       this.updateColosseumActors(dt);
       if (p.homeId === 'forrest_side') {
         this.updateForrestCombat(dt);
-      } else if (p.homeId === 'colosseum_side' && this.colosseumSpar &&
+      } else if (['colosseum_side', 'street_west', 'hell_side'].includes(p.homeId) && this.colosseumSpar &&
                  (simulateRomanChallenge || !this.colosseumSpar.roman)) {
         this.updateColosseumSpar(dt);
       }
@@ -1275,6 +1301,44 @@ export class Game {
         this.emit('toast', 'Bạn đã quay lại Thành Phố Trung Cổ.');
         return;
       }
+      if (p.homeId === 'colosseum_side' && !this.colosseumSpar && dx < 0 && nx <= 228) {
+        p.homeId = 'jungle_side';
+        Object.assign(p, { x: JUNGLE_SIDE_ROOM.width - 76, y: JUNGLE_SIDE_ROOM.floorY });
+        p.facing = -1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.syncColosseumFollowers();
+        this.emit('toast', 'Bạn đã tiến vào Rừng Rậm Nhiệt Đới.');
+        return;
+      }
+      if (p.homeId === 'jungle_side' && dx > 0 && nx >= JUNGLE_SIDE_ROOM.width - 48) {
+        p.homeId = 'colosseum_side';
+        Object.assign(p, { x: 265, y: COLOSSEUM_SIDE_ROOM.floorY });
+        p.facing = 1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.syncColosseumFollowers();
+        this.emit('toast', 'Bạn đã quay lại bên trong Đấu Trường.');
+        return;
+      }
+      if (p.homeId === 'street' && dx < 0 && nx <= 42) {
+        p.homeId = 'street_west';
+        Object.assign(p, { x: STREET_WEST_ROOM.width - 80, y: STREET_WEST_ROOM.sidewalkY });
+        p.facing = -1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.emit('toast', 'Bạn đã đi sang Khu Phố Tây.');
+        return;
+      }
+      if (p.homeId === 'street_west' && dx > 0 && nx >= STREET_WEST_ROOM.width - 42) {
+        p.homeId = 'street';
+        Object.assign(p, { x: 76, y: STREET_ROOM.sidewalkY });
+        p.facing = 1;
+        this.vy = 0; this.grounded = true; this.flying = false; this.jumpWasHeld = false;
+        this.target = null;
+        this.emit('toast', 'Bạn đã quay lại Khu Phố.');
+        return;
+      }
       if (p.homeId === 'street' && dx > 0 && nx >= STREET_ROOM.width - 42) {
         p.homeId = 'street_bar';
         Object.assign(p, STREET_BAR_ROOM.spawn);
@@ -1299,8 +1363,8 @@ export class Game {
     const jumpPressed = jumpHeld && !this.jumpWasHeld;
     this.jumpWasHeld = jumpHeld;
 
-    const platforms = p.homeId === 'hall' ? HALL_PLATFORMS : p.homeId === 'roof' ? ROOF_PLATFORMS : p.homeId === 'prison_side' ? PRISON_SIDE_PLATFORMS : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_PLATFORMS : p.homeId === 'street' ? STREET_PLATFORMS : p.homeId === 'street_bar' ? STREET_BAR_PLATFORMS : p.homeId === 'bar_side' ? BAR_SIDE_PLATFORMS : p.homeId === 'mainhouse' ? MAINHOUSE_PLATFORMS : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_PLATFORMS : p.homeId === 'village_side' ? VILLAGE_SIDE_PLATFORMS : p.homeId === 'forrest_side' ? FORREST_SIDE_PLATFORMS : p.homeId === 'city_east' ? CITY_EAST_PLATFORMS : p.homeId === 'city_side' ? CITY_SIDE_PLATFORMS : MODERN_PLATFORMS;
-    const floorY = p.homeId === 'hall' ? HALL_ROOM.floorY : p.homeId === 'roof' ? ROOF_ROOM.floorY : p.homeId === 'prison_side' ? PRISON_SIDE_ROOM.floorY : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_ROOM.floorY : p.homeId === 'street' ? STREET_ROOM.floorY : p.homeId === 'street_bar' ? STREET_BAR_ROOM.floorY : p.homeId === 'bar_side' ? BAR_SIDE_ROOM.floorY : p.homeId === 'mainhouse' ? MAINHOUSE_ROOM.floorY : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.floorY : p.homeId === 'village_side' ? VILLAGE_SIDE_ROOM.floorY : p.homeId === 'forrest_side' ? FORREST_SIDE_ROOM.floorY : p.homeId === 'city_east' ? CITY_EAST_ROOM.floorY : p.homeId === 'city_side' ? CITY_SIDE_ROOM.floorY : MODERN_ROOM.floorY;
+    const platforms = p.homeId === 'hall' ? HALL_PLATFORMS : p.homeId === 'roof' ? ROOF_PLATFORMS : p.homeId === 'hell_side' ? HELL_SIDE_PLATFORMS : p.homeId === 'prison_side' ? PRISON_SIDE_PLATFORMS : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_PLATFORMS : p.homeId === 'jungle_side' ? JUNGLE_SIDE_PLATFORMS : p.homeId === 'street' ? STREET_PLATFORMS : p.homeId === 'street_west' ? STREET_WEST_PLATFORMS : p.homeId === 'street_bar' ? STREET_BAR_PLATFORMS : p.homeId === 'bar_side' ? BAR_SIDE_PLATFORMS : p.homeId === 'mainhouse' ? MAINHOUSE_PLATFORMS : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_PLATFORMS : p.homeId === 'village_side' ? VILLAGE_SIDE_PLATFORMS : p.homeId === 'forrest_side' ? FORREST_SIDE_PLATFORMS : p.homeId === 'city_east' ? CITY_EAST_PLATFORMS : p.homeId === 'city_side' ? CITY_SIDE_PLATFORMS : MODERN_PLATFORMS;
+    const floorY = p.homeId === 'hall' ? HALL_ROOM.floorY : p.homeId === 'roof' ? ROOF_ROOM.floorY : p.homeId === 'hell_side' ? HELL_SIDE_ROOM.floorY : p.homeId === 'prison_side' ? PRISON_SIDE_ROOM.floorY : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_ROOM.floorY : p.homeId === 'jungle_side' ? JUNGLE_SIDE_ROOM.floorY : p.homeId === 'street' ? STREET_ROOM.floorY : p.homeId === 'street_west' ? STREET_WEST_ROOM.floorY : p.homeId === 'street_bar' ? STREET_BAR_ROOM.floorY : p.homeId === 'bar_side' ? BAR_SIDE_ROOM.floorY : p.homeId === 'mainhouse' ? MAINHOUSE_ROOM.floorY : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.floorY : p.homeId === 'village_side' ? VILLAGE_SIDE_ROOM.floorY : p.homeId === 'forrest_side' ? FORREST_SIDE_ROOM.floorY : p.homeId === 'city_east' ? CITY_EAST_ROOM.floorY : p.homeId === 'city_side' ? CITY_SIDE_ROOM.floorY : MODERN_ROOM.floorY;
     // Auto-step up stone stairs on the left side of prison_side when walking left
     if (p.homeId === 'prison_side' && this.grounded && !downHeld && dx < 0 && p.x >= 220 && p.x <= 380) {
       const nextStep = platforms
@@ -1333,7 +1397,7 @@ export class Game {
       this.flying = false;
       const prevY = p.y;
       let nextY = prevY + this.vy * dt;
-      const minY = p.homeId === 'roof' ? 60 : p.homeId === 'prison_side' ? 64 : p.homeId === 'colosseum_side' ? 56 : (p.homeId === 'street' || p.homeId === 'street_bar') ? 110 : p.homeId === 'bar_side' ? 140 : (p.homeId === 'mainhouse' || p.homeId === 'village_side' || p.homeId === 'forrest_side' || p.homeId === 'city_side' || p.homeId === 'city_east') ? 96 : p.homeId === 'mainhouse_inside' ? 124 : 196;
+      const minY = p.homeId === 'roof' ? 60 : (p.homeId === 'prison_side' || p.homeId === 'jungle_side') ? 64 : (p.homeId === 'colosseum_side' || p.homeId === 'hell_side') ? 56 : (p.homeId === 'street' || p.homeId === 'street_west' || p.homeId === 'street_bar') ? 110 : p.homeId === 'bar_side' ? 140 : (p.homeId === 'mainhouse' || p.homeId === 'village_side' || p.homeId === 'forrest_side' || p.homeId === 'city_side' || p.homeId === 'city_east') ? 96 : p.homeId === 'mainhouse_inside' ? 124 : 196;
       if (nextY < minY) { nextY = minY; if (this.vy < 0) this.vy = 0; }
       if (p.homeId === 'modern' && p.x >= 352 && p.x <= 386 && nextY < 240) { nextY = 240; if (this.vy < 0) this.vy = 0; }
       if (this.vy >= 0) {

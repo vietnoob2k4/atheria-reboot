@@ -183,6 +183,11 @@ $('utility-chat').onclick = () => {
   $('chat-drawer').hidden = false; $('utility-menu').hidden = true;
   $('utility-toggle').setAttribute('aria-expanded', 'false'); $('chat-input').focus();
 };
+$('utility-teleport').onclick = () => {
+  $('utility-menu').hidden = true;
+  $('utility-toggle').setAttribute('aria-expanded', 'false');
+  waypointPanel();
+};
 $('close-chat').onclick = () => { $('chat-drawer').hidden = true; $('chat-input').blur(); };
 document.querySelectorAll('[data-utility]').forEach(button => button.onclick = () => {
   $('utility-menu').hidden = true; $('utility-toggle').setAttribute('aria-expanded', 'false');
@@ -543,10 +548,10 @@ function waypointPanel() {
   game.target = null;
   const canTravel = !game.p.duel;
   const hint = canTravel
-    ? 'Chọn bất kỳ điểm nào để dịch chuyển ngay (tạm thời mở khóa toàn bộ).'
+    ? 'Chọn bất kỳ điểm nào để dịch chuyển ngay.'
     : 'Không thể dịch chuyển khi đang trong trận đấu.';
   const allPoints = [...SIDE_WAYPOINTS, ...WAYPOINTS];
-  open(`<div class="eyebrow">TRỤ DỊCH CHUYỂN</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>${hint}</p><p id="waypoint-status" role="status" hidden></p><div class="items">${allPoints.map(w =>
+  open(`<div class="eyebrow">DỊCH CHUYỂN NHANH</div><h2>Mạng lưới Dịch chuyển Aetheria</h2><p>${hint}</p><p id="waypoint-status" role="status" hidden></p><div class="items">${allPoints.map(w =>
     `<div class="item"><b>${w.name}</b><button class="primary" data-wp="${w.id}" ${canTravel ? '' : 'disabled'}>Dịch chuyển</button></div>`
   ).join('')}</div>`);
   const buttons = [...content.querySelectorAll('[data-wp]:enabled')];
@@ -752,18 +757,32 @@ function renderNpcPanel(id) {
       else { game.toggleSpearAlly(follow); game.save(storage); }
       npcPanel(id); sync();
     };
+  } else if (id === 'roof-demon') {
+    open(`<div class="eyebrow">SỨ GIẢ QUỶ GIỚI · SÂN THƯỢNG</div><h2>Cánh cổng dẫn tới Quỷ Giới</h2><p>Ta là <b>Nữ Quỷ Dẫn Đường</b>. Nếu ngươi đủ can đảm bước qua kết giới trên sân thượng này, ta có thể đưa ngươi tiến thẳng vào <b>Quỷ Giới</b> rực lửa dung nham.</p><div class="auth-actions"><button class="primary" id="enter-hell-side-btn">🔥 Đi tới Quỷ Giới</button><button id="close-roof-demon">Ở lại sân thượng</button></div>`);
+    $('enter-hell-side-btn').onclick = async () => {
+      if (network.managed) await network.send('enter-hell-side');
+      else { game.changeHome(true, 'hell_side'); game.save(storage); }
+      close(); sync();
+    };
+    $('close-roof-demon').onclick = close;
   } else if (id === 'prison-sadi') {
     open(`<div class="eyebrow">QUẢN NGỤC · SADI</div><h2>Trại giam Hoàng Thành</h2><p>Chào lữ khách, ta là <b>Quản Ngục Sadi</b> phụ trách khu ngục tối của Thành phố Trung Cổ. Mọi phạm nhân nguy hiểm đều bị giam giữ sau những song sắt dưới này — hãy giữ trật tự khi đi qua các tầng xà lim.</p>`);
-  } else if (id === 'colosseum-marl' || id === 'colosseum-mino' || id === 'colosseum-rebecca') {
+  } else if (['colosseum-marl', 'colosseum-mino', 'colosseum-rebecca', 'street-cammy', 'street-chunli', 'street-mai', 'hell-demon2', 'hell-demon3'].includes(id)) {
     const actor = game.colosseumActors?.find(a => a.id === id);
     if (!actor) return;
-    const inArena = p.homeId === 'colosseum_side';
+    const inArena = p.homeId === (actor.homeId || 'colosseum_side');
     const bios = {
       marl: 'Võ sĩ quyền cước nhanh nhẹn luôn tập luyện trên cát Đấu Trường. Có thể đi theo hỗ trợ hoặc đấu tập cận chiến.',
       mino: 'Chiến binh cầm đại phủ dũng mãnh của Đấu Trường Hoàng Thành. Sức đánh mạnh mẽ khi đồng hành hoặc đấu tập.',
-      rebecca: 'Nữ đấu sĩ kiếm thuật chuẩn xác đang canh giữ sảnh Đấu Trường. Sẵn sàng đồng hành hoặc tỷ thí giao hữu.'
+      rebecca: 'Nữ đấu sĩ kiếm thuật chuẩn xác đang canh giữ sảnh Đấu Trường. Sẵn sàng đồng hành hoặc tỷ thí giao hữu.',
+      cammy: 'Đặc nhiệm Delta Red với tốc độ ra đòn chớp nhoáng trên phố Tây. Sẵn sàng đồng hành hoặc tỷ thí cùng bạn.',
+      chunli: 'Thanh tra Interpol tinh thông Bách Liệt Cước và Khí Công Chưởng. Có thể mời đi theo hoặc thách đấu trực tiếp.',
+      mai: 'Nữ ninja Shiranui sử dụng quạt lửa uyển chuyển. Có thể đồng hành chiến đấu hoặc tỷ thí giao hữu.',
+      hell_demon2: 'Nữ Quỷ sử dụng Hỏa Chùy rực lửa tuần tra dưới vực dung nham Quỷ Giới.',
+      hell_demon3: 'Nữ Quỷ Cánh Đỏ cầm đại rìu canh giữ các tầng đá obsidian trong Quỷ Giới.'
     };
-    open(`<div class="eyebrow">${actor.title.toUpperCase()} · ${actor.name.toUpperCase()}</div><h2>${actor.active ? 'Đang đồng hành cùng bạn' : 'Chờ chiến tại Đấu Trường'}</h2><p>${bios[actor.fighterId] || ''}</p><div class="auth-actions">${inArena ? '<button class="primary" id="colosseum-spar">⚔ Đấu tập</button>' : ''}<button class="${inArena ? '' : 'primary'}" id="colosseum-follow">${actor.active ? 'Đứng chờ tại đây' : '✦ Đi theo'}</button><button id="colosseum-close">Đóng</button></div>`);
+    const homeLabel = (actor.homeId || 'colosseum_side') === 'street_west' ? 'Chờ chiến tại Khu Phố Tây' : (actor.homeId || 'colosseum_side') === 'hell_side' ? 'Tuần tra tại Quỷ Giới' : 'Chờ chiến tại Đấu Trường';
+    open(`<div class="eyebrow">${actor.title.toUpperCase()} · ${actor.name.toUpperCase()}</div><h2>${actor.active ? 'Đang đồng hành cùng bạn' : homeLabel}</h2><p>${bios[actor.fighterId] || ''}</p><div class="auth-actions">${inArena ? '<button class="primary" id="colosseum-spar">⚔ Thách đấu</button>' : ''}<button class="${inArena ? '' : 'primary'}" id="colosseum-follow">${actor.active ? 'Đứng chờ tại đây' : '✦ Đồng hành'}</button><button id="colosseum-close">Đóng</button></div>`);
     if ($('colosseum-spar')) {
       $('colosseum-spar').onclick = async () => {
         if (network.managed) await network.send('colosseum-spar', { fighter: actor.fighterId });
@@ -1254,7 +1273,7 @@ function sync() {
     renderer.drawHudPortrait($('hero-portrait'), p);
     portraitKey = appearanceKey;
   }
-  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'bar_side' ? 'QUÁN BAR' : p.homeId === 'street_bar' ? 'KHU PHỐ ĐÊM · QUÁN BAR' : p.homeId === 'prison_side' ? 'NHÀ TÙ TRUNG CỔ' : p.homeId === 'colosseum_side' ? 'ĐẤU TRƯỜNG TRUNG CỔ' : p.homeId === 'city_east' ? 'AETHERIA · KHU PHỐ ĐÔNG' : p.homeId === 'city_side' ? 'AETHERIA · THÀNH PHỐ TRUNG CỔ' : p.homeId === 'forrest_side' ? 'AETHERIA · KHU RỪNG SÓI' : p.homeId === 'village_side' ? 'AETHERIA · LÀNG ÁNH DƯƠNG' : p.homeId === 'mainhouse_inside' ? 'AETHERIA · TRONG NHÀ' : p.homeId === 'mainhouse' ? 'AETHERIA · NHÀ RỪNG' : p.homeId === 'street' ? 'KHU PHỐ' : p.homeId === 'roof' ? 'TẦNG THƯỢNG CHUNG CƯ' : p.homeId === 'hall' ? 'HÀNH LANG CĂN HỘ' : p.homeId === 'modern' ? 'CĂN HỘ HIỆN ĐẠI' : p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
+  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'bar_side' ? 'QUÁN BAR' : p.homeId === 'street_bar' ? 'KHU PHỐ ĐÊM · QUÁN BAR' : p.homeId === 'prison_side' ? 'NHÀ TÙ TRUNG CỔ' : p.homeId === 'colosseum_side' ? 'ĐẤU TRƯỜNG TRUNG CỔ' : p.homeId === 'jungle_side' ? 'AETHERIA · RỪNG RẬM NHIỆT ĐỚI' : p.homeId === 'city_east' ? 'AETHERIA · KHU PHỐ ĐÔNG' : p.homeId === 'city_side' ? 'AETHERIA · THÀNH PHỐ TRUNG CỔ' : p.homeId === 'forrest_side' ? 'AETHERIA · KHU RỪNG SÓI' : p.homeId === 'village_side' ? 'AETHERIA · LÀNG ÁNH DƯƠNG' : p.homeId === 'mainhouse_inside' ? 'AETHERIA · TRONG NHÀ' : p.homeId === 'mainhouse' ? 'AETHERIA · NHÀ RỪNG' : p.homeId === 'street' ? 'KHU PHỐ' : p.homeId === 'street_west' ? 'KHU PHỐ TÂY' : p.homeId === 'roof' ? 'TẦNG THƯỢNG CHUNG CƯ' : p.homeId === 'hell_side' ? 'QUỶ GIỚI' : p.homeId === 'hall' ? 'HÀNH LANG CĂN HỘ' : p.homeId === 'modern' ? 'CĂN HỘ HIỆN ĐẠI' : p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden = p.scene === 'home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;

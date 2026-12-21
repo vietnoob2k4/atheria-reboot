@@ -15,14 +15,19 @@ import { BAR_SIDE_ROOM, BAR_SIDE_PLATFORMS, barSideBlocked } from './art/maps/ba
 import { ROOF_ROOM, ROOF_PLATFORMS, roofBlocked } from './art/maps/roof-art.js';
 import { PRISON_SIDE_ROOM, PRISON_SIDE_PLATFORMS, prisonSideBlocked } from './art/maps/prison-side-art.js';
 import { COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS, colosseumSideBlocked } from './art/maps/colosseum-side-art.js';
-export { MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, ROOF_ROOM, ROOF_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, CITY_EAST_ROOM, CITY_EAST_PLATFORMS, STREET_BAR_ROOM, STREET_BAR_PLATFORMS, BAR_SIDE_ROOM, BAR_SIDE_PLATFORMS, PRISON_SIDE_ROOM, PRISON_SIDE_PLATFORMS, COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS };
-export const isSideView = p => p?.scene === 'home' && ['modern', 'hall', 'roof', 'street', 'street_bar', 'bar_side', 'mainhouse', 'mainhouse_inside', 'village_side', 'forrest_side', 'city_side', 'city_east', 'prison_side', 'colosseum_side'].includes(p?.homeId);
+import { JUNGLE_SIDE_ROOM, JUNGLE_SIDE_PLATFORMS, jungleSideBlocked } from './art/maps/jungle-side-art.js';
+import { STREET_WEST_ROOM, STREET_WEST_PLATFORMS, streetWestBlocked } from './art/maps/street-west-art.js';
+import { HELL_SIDE_ROOM, HELL_SIDE_PLATFORMS, hellSideBlocked } from './art/maps/hell-side-art.js';
+export { MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, ROOF_ROOM, ROOF_PLATFORMS, HELL_SIDE_ROOM, HELL_SIDE_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, STREET_WEST_ROOM, STREET_WEST_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, CITY_EAST_ROOM, CITY_EAST_PLATFORMS, STREET_BAR_ROOM, STREET_BAR_PLATFORMS, BAR_SIDE_ROOM, BAR_SIDE_PLATFORMS, PRISON_SIDE_ROOM, PRISON_SIDE_PLATFORMS, COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS, JUNGLE_SIDE_ROOM, JUNGLE_SIDE_PLATFORMS };
+export const isSideView = p => p?.scene === 'home' && ['modern', 'hall', 'roof', 'hell_side', 'street', 'street_west', 'street_bar', 'bar_side', 'mainhouse', 'mainhouse_inside', 'village_side', 'forrest_side', 'city_side', 'city_east', 'prison_side', 'colosseum_side', 'jungle_side'].includes(p?.homeId);
 
 export const SIDE_WAYPOINTS = Object.freeze([
   { id: 'side_modern', homeId: 'modern', name: 'Căn hộ 1202', spawn: MODERN_ROOM.spawn },
   { id: 'side_hall', homeId: 'hall', name: 'Hành lang căn hộ', spawn: HALL_ROOM.spawn },
   { id: 'side_roof', homeId: 'roof', name: 'Mái nhà chung cư', spawn: ROOF_ROOM.spawn },
+  { id: 'side_hell', homeId: 'hell_side', name: 'Quỷ Giới', spawn: HELL_SIDE_ROOM.spawn },
   { id: 'side_street', homeId: 'street', name: 'Khu Phố (Thế Giới Thường)', spawn: STREET_ROOM.spawn },
+  { id: 'side_street_west', homeId: 'street_west', name: 'Khu Phố Tây (Thế Giới Thường)', spawn: STREET_WEST_ROOM.spawn },
   { id: 'side_street_bar', homeId: 'street_bar', name: 'Khu Phố Đêm · Quán Bar', spawn: STREET_BAR_ROOM.spawn },
   { id: 'side_bar', homeId: 'bar_side', name: 'Bên trong Quán Bar', spawn: BAR_SIDE_ROOM.spawn },
   { id: 'side_mainhouse', homeId: 'mainhouse', name: 'Aetheria · Nhà Rừng', spawn: MAINHOUSE_ROOM.spawn },
@@ -32,6 +37,7 @@ export const SIDE_WAYPOINTS = Object.freeze([
   { id: 'side_city', homeId: 'city_side', name: 'Aetheria · Thành Phố Trung Cổ', spawn: CITY_SIDE_ROOM.spawn },
   { id: 'side_city_east', homeId: 'city_east', name: 'Aetheria · Khu Phố Đông', spawn: CITY_EAST_ROOM.spawn },
   { id: 'side_colosseum', homeId: 'colosseum_side', name: 'Aetheria · Bên Trong Đấu Trường', spawn: COLOSSEUM_SIDE_ROOM.spawn },
+  { id: 'side_jungle', homeId: 'jungle_side', name: 'Aetheria · Rừng Rậm Nhiệt Đới', spawn: JUNGLE_SIDE_ROOM.spawn },
   { id: 'side_prison', homeId: 'prison_side', name: 'Aetheria · Nhà Tù Trung Cổ', spawn: PRISON_SIDE_ROOM.spawn }
 ]);
 
@@ -108,6 +114,7 @@ export function homeBlocked(x, y, homeId = 'player') {
   if (homeId === 'modern') return modernBlocked(x, y);
   if (homeId === 'hall') return hallBlocked(x, y);
   if (homeId === 'street') return streetBlocked(x, y);
+  if (homeId === 'street_west') return streetWestBlocked(x, y);
   if (homeId === 'mainhouse') return mainhouseBlocked(x, y);
   if (homeId === 'mainhouse_inside') return mainhouseInsideBlocked(x, y);
   if (homeId === 'village_side') return villageSideBlocked(x, y);
@@ -117,8 +124,10 @@ export function homeBlocked(x, y, homeId = 'player') {
   if (homeId === 'street_bar') return streetBarBlocked(x, y);
   if (homeId === 'bar_side') return barSideBlocked(x, y);
   if (homeId === 'roof') return roofBlocked(x, y);
+  if (homeId === 'hell_side') return hellSideBlocked(x, y);
   if (homeId === 'prison_side') return prisonSideBlocked(x, y);
   if (homeId === 'colosseum_side') return colosseumSideBlocked(x, y);
+  if (homeId === 'jungle_side') return jungleSideBlocked(x, y);
   if (x < 56 || x > HOME.width - 56 || y < 115 || y > HOME.height - 42) return true;
   const items = homeId === 'bar' ? BAR_FURNITURE : homeId === 'prison' ? PRISON_FURNITURE : homeId === 'dojo' ? DOJO_FURNITURE : HOME.furniture;
   for (const f of items) {
@@ -248,15 +257,15 @@ export function homePortal(p) {
       }
       return null;
     }
-    const exit = p.homeId === 'modern' ? MODERN_ROOM.exit : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.exit : p.homeId === 'bar_side' ? BAR_SIDE_ROOM.exit : p.homeId === 'prison_side' ? PRISON_SIDE_ROOM.exit : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_ROOM.exit : HOME.exit;
+    const exit = p.homeId === 'modern' ? MODERN_ROOM.exit : p.homeId === 'mainhouse_inside' ? MAINHOUSE_INSIDE_ROOM.exit : p.homeId === 'bar_side' ? BAR_SIDE_ROOM.exit : p.homeId === 'prison_side' ? PRISON_SIDE_ROOM.exit : p.homeId === 'colosseum_side' ? COLOSSEUM_SIDE_ROOM.exit : p.homeId === 'hell_side' ? HELL_SIDE_ROOM.exit : HOME.exit;
     const nearExit = p.homeId === 'prison_side'
       ? (Math.hypot(p.x - exit.x, p.y - exit.y) <= 84 || Math.hypot(p.x - exit.x, p.y - PRISON_SIDE_ROOM.floorY) <= 84)
       : Math.hypot(p.x - exit.x, p.y - exit.y) <= 72;
     if (nearExit) {
       return {
         id: 'home-exit',
-        name: p.homeId === 'bar' || p.homeId === 'bar_side' ? 'Ra khỏi quán bar' : p.homeId === 'prison' || p.homeId === 'prison_side' ? 'Ra khỏi nhà tù' : p.homeId === 'colosseum_side' ? 'Ra khỏi Đấu Trường' : p.homeId === 'dojo' ? 'Ra khỏi võ đường' : p.homeId === 'modern' ? 'Ra hành lang căn hộ' : p.homeId === 'mainhouse_inside' ? 'Ra ngoài nhà gỗ' : 'Ra khỏi nhà',
-        role: p.homeId === 'bar' || p.homeId === 'prison' || p.homeId === 'dojo' ? 'Nhấn E để ra Thành Phố' : p.homeId === 'prison_side' ? 'Nhấn E để ra Thành Phố Trung Cổ' : p.homeId === 'bar_side' ? 'Nhấn E để ra Khu Phố Đêm' : p.homeId === 'modern' ? 'Nhấn E để ra hành lang' : p.homeId === 'mainhouse_inside' ? 'Nhấn E để ra khu rừng Aetheria' : 'Nhấn E để ra khu rừng',
+        name: p.homeId === 'bar' || p.homeId === 'bar_side' ? 'Ra khỏi quán bar' : p.homeId === 'prison' || p.homeId === 'prison_side' ? 'Ra khỏi nhà tù' : p.homeId === 'colosseum_side' ? 'Ra khỏi Đấu Trường' : p.homeId === 'hell_side' ? 'Quay lại Sân Thượng' : p.homeId === 'dojo' ? 'Ra khỏi võ đường' : p.homeId === 'modern' ? 'Ra hành lang căn hộ' : p.homeId === 'mainhouse_inside' ? 'Ra ngoài nhà gỗ' : 'Ra khỏi nhà',
+        role: p.homeId === 'bar' || p.homeId === 'prison' || p.homeId === 'dojo' ? 'Nhấn E để ra Thành Phố' : p.homeId === 'prison_side' ? 'Nhấn E để ra Thành Phố Trung Cổ' : p.homeId === 'hell_side' ? 'Nhấn E để trở về sân thượng' : p.homeId === 'bar_side' ? 'Nhấn E để ra Khu Phố Đêm' : p.homeId === 'modern' ? 'Nhấn E để ra hành lang' : p.homeId === 'mainhouse_inside' ? 'Nhấn E để ra khu rừng Aetheria' : 'Nhấn E để ra khu rừng',
         portal: true,
         x: exit.x,
         y: p.homeId === 'prison_side' && Math.abs(p.y - PRISON_SIDE_ROOM.floorY) <= 50 ? PRISON_SIDE_ROOM.floorY : exit.y
