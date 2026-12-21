@@ -1,6 +1,32 @@
 // Guards AI: Boudica roaming monster-hunter + 5 main village guards
 // (2 stationed in front of Chief's house, 3 patrolling around the village)
 import { blocked, WEST_FOREST, WORLD } from './world.js';
+import { CITY_SIDE_ROOM } from './art/maps/city-side-art.js';
+import { CITY_EAST_ROOM } from './art/maps/city-east-art.js';
+
+const CITY_PATROLS = {
+  city_side: { floorY: CITY_SIDE_ROOM.floorY, routes: [[140, 865, 54, 2], [960, 1750, 49, 15]] },
+  city_east: { floorY: CITY_EAST_ROOM.floorY, routes: [[140, 900, 52, 5], [990, 1730, 50, 18]] }
+};
+
+export function cityGuardsAt(homeId, time = 0) {
+  const district = CITY_PATROLS[homeId];
+  if (!district) return [];
+  return district.routes.map(([left, right, speed, offset]) => {
+    const travelTime = (right - left) / speed;
+    const legTime = travelTime + 1;
+    const cycle = (time + offset) % (2 * legTime);
+    const forward = cycle < legTime;
+    const leg = forward ? cycle : cycle - legTime;
+    const distance = Math.min(leg, travelTime) * speed;
+    return {
+      x: forward ? left + distance : right - distance,
+      y: district.floorY,
+      facing: forward ? 1 : -1,
+      walking: leg < travelTime
+    };
+  });
+}
 
 export const GUARD_ZONE = Object.freeze({ x1: 0, x2: WORLD.width, y1: 0, y2: WORLD.height });
 export const GUARD_SIGHT = 420;

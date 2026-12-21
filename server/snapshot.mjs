@@ -81,6 +81,7 @@ export function buildSnapshot(s, { sessions, capacity, worldStarted }, precomput
     effects: g.effects,
     walking: g.walking,
     sprinting: !!g.sprinting,
+    romanChallenge: g.p.scene === 'home' && g.p.homeId === 'colosseum_side' && g.colosseumSpar?.roman ? g.colosseumSpar : null,
     dojoFighter: g.p.scene === 'home' && g.p.homeId === 'dojo' ? g.dojoFighter : null,
     account: s.accountId ? { username: s.username } : null,
     room: { mode: s.mode, online: roomActive.length, capacity: s.mode === 'solo' ? 1 : capacity },

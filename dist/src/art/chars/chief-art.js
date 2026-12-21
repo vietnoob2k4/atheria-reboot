@@ -1,17 +1,17 @@
 // Village Chief (Elara) & Hyori (Agricultural Produce Vendor) sprite renderers
-const ELARA_CHIEF_SHEET_SRC = './assets/tilemap/char/elara/Gemini_Generated_Image (7).png';
+const ELARA_CHIEF_SHEET_SRC = './assets/tilemap/char/elara/Gemini_Generated_Image (13).png';
 const HYOURI_SHEET_SRC = './assets/tilemap/char/HYOURI MIYAZAKI/Gemini_Generated_Image (1).png';
 
-// Elara Village Chief: 8 front-facing standing idle frames [sx, sy, sw, sh, anchorX, anchorY]
+// Front-facing idle frames [sx, sy, sw, sh, anchorX, anchorY].
+// The final pose shares its crop with the image watermark.
 const ELARA_FRAMES = Object.freeze([
-  [54, 324, 313, 1046, 156, 1046],
-  [379, 324, 313, 1046, 156, 1046],
-  [703, 324, 312, 1046, 156, 1046],
-  [1026, 324, 313, 1046, 156, 1046],
-  [1350, 324, 313, 1046, 156, 1046],
-  [1673, 324, 313, 1046, 156, 1046],
-  [1998, 324, 313, 1046, 156, 1046],
-  [2321, 324, 314, 1046, 157, 1046]
+  [51, 322, 317, 1051, 160, 1051],
+  [377, 322, 316, 1051, 158, 1051],
+  [701, 322, 316, 1051, 158, 1051],
+  [1024, 322, 316, 1051, 158, 1051],
+  [1348, 322, 316, 1051, 158, 1051],
+  [1672, 322, 317, 1051, 158, 1051],
+  [1995, 322, 318, 1051, 159, 1051]
 ]);
 
 // Hyori Miyazaki: standing & cheerful idle frames [sx, sy, sw, sh, anchorX, anchorY]
@@ -30,11 +30,11 @@ const HYOURI_FRAMES = Object.freeze({
   ]
 });
 
-const ELARA_SCALE = 78 / 1046;
+const ELARA_SCALE = 78 / 1051;
 const HYOURI_SCALE = 74 / 442;
 
 const sheets = {
-  elara: { canvas: null, loading: false, src: ELARA_CHIEF_SHEET_SRC },
+  elara: { canvas: null, loading: false, src: ELARA_CHIEF_SHEET_SRC, transparent: true },
   hyouri: { canvas: null, loading: false, src: HYOURI_SHEET_SRC }
 };
 
@@ -78,7 +78,7 @@ function getSheet(key) {
     entry.loading = true;
     const img = new Image();
     img.onload = () => {
-      try { entry.canvas = buildTransparentSheet(img); } catch { entry.canvas = img; }
+      try { entry.canvas = entry.transparent ? img : buildTransparentSheet(img); } catch { entry.canvas = img; }
     };
     img.src = entry.src;
   }

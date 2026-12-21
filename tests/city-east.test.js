@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { Game, freshPlayer, readSave } from '../dist/src/engine.js';
 import { CITY_SIDE_ROOM, CITY_EAST_ROOM, CITY_EAST_PLATFORMS, COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS, SIDE_PILLARS, homePortal, isSideView } from '../dist/src/home.js';
 import { CITY_COLOSSEUM_GATE, cityEastBlocked } from '../dist/src/art/maps/city-east-art.js';
-import { colosseumSideBlocked, COLOSSEUM_FIGHTERS } from '../dist/src/art/maps/colosseum-side-art.js';
+import { colosseumSideBlocked, COLOSSEUM_CHALLENGE, COLOSSEUM_FIGHTERS, ROMAN_CHALLENGERS } from '../dist/src/art/maps/colosseum-side-art.js';
 import { transactAction } from '../server/actions.mjs';
+import { buildSnapshot } from '../server/snapshot.mjs';
+import { Network } from '../dist/src/network.js';
 
 test('walking right from city_side enters city_east and walking left returns to city_side', () => {
   const g = new Game(freshPlayer());
@@ -152,4 +154,43 @@ test('Marl, Mino, and Rebecca wait in colosseum_side and can follow or spar', ()
   }
   assert.equal(g.colosseumSpar, null);
   assert.ok(g.p.gold >= rebDef.gold);
+});
+
+test('the arena challenge offers either Roman opponent and synchronizes the result', () => {
+  for (const opponent of ROMAN_CHALLENGERS) {
+    const events = [];
+    const game = new Game(freshPlayer(), (type, text) => events.push([type, text]));
+    const client = new Game(freshPlayer());
+    const network = new Network(client, () => {});
+    const session = { game, mode: 'solo', world: { guards: [], enemies: [] }, events: [] };
+    const room = { sessions: new Map(), capacity: 1, worldStarted: performance.now() };
+    const snapshot = () => structuredClone(buildSnapshot(session, room));
+
+    assert.equal(game.startColosseumSpar(opponent.fighterId), false);
+    Object.assign(game.p, {
+      scene: 'home', homeId: 'colosseum_side', ...COLOSSEUM_SIDE_ROOM.spawn
+    });
+    assert.equal(game.startColosseumSpar(opponent.fighterId), false);
+    Object.assign(game.p, { x: COLOSSEUM_CHALLENGE.x, y: COLOSSEUM_CHALLENGE.y });
+    game.interact();
+    assert.deepEqual(events.at(-1), ['npc', COLOSSEUM_CHALLENGE.id]);
+
+    transactAction({ s: session, action: 'colosseum-spar', data: { fighter: opponent.fighterId } });
+    network.apply(snapshot(), true);
+    assert.equal(client.combatTarget()?.fighterId, opponent.fighterId);
+    assert.equal(client.combatTarget()?.hp, opponent.hp);
+    assert.equal(game.startColosseumSpar(opponent.fighterId), false);
+
+    for (let i = 0; i < 25; i++) game.update(0.05, false);
+    const gold = game.p.gold;
+    for (let i = 0; i < 150 && game.colosseumSpar; i++) {
+      game.cool.attack = 0;
+      transactAction({ s: session, action: 'attack' });
+    }
+    assert.equal(game.colosseumSpar, null);
+    network.apply(snapshot());
+    assert.equal(client.combatTarget(), null);
+    assert.equal(client.p.gold, gold + opponent.gold);
+    assert.equal(game.nearestNPC()?.id, COLOSSEUM_CHALLENGE.id);
+  }
 });

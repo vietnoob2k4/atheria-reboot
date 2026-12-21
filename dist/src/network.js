@@ -24,7 +24,15 @@ export class Network {
     // Keep an immutable snapshot for presentation interpolation only.
     const sameSideView = isSideView(this.game.p) && isSideView(state.player);
     const sameSideRoom = sameSideView && this.game.p.homeId === state.player.homeId;
+    const wasRomanChallenge = this.game.colosseumSpar?.roman;
+    const syncRomanChallenge = state.romanChallenge || wasRomanChallenge;
+    if (syncRomanChallenge) this.game.colosseumSpar = state.romanChallenge || null;
     if (!authoritative && sameSideView) {
+      if (sameSideRoom && syncRomanChallenge) {
+        for (const key of ['hp', 'mp', 'xp', 'level', 'statPoints', 'gold']) this.game.p[key] = state.player[key];
+        this.game.shield = state.shield || null;
+        this.game.effects = state.effects;
+      }
       this.game.others = state.players;
       this.game.devCheats = state.devCheats === true;
       this.game.worldTime = Number.isFinite(state.worldTime) ? state.worldTime : 0;
@@ -40,7 +48,7 @@ export class Network {
     if((this.game.p.scene||'world')!==(state.player.scene||'world') || !sameMap(this.game.p,state.player)) {
       this.previous.player={...state.player};this.game.keys.clear();this.game.analog=null;this.game.target=null;
     }
-    const keepLocalVfx = sameSideRoom && ((this.game.vfx && this.game.vfx.length > 0) || this.game.attackAnim > 0);
+    const keepLocalVfx = sameSideRoom && !syncRomanChallenge && ((this.game.vfx && this.game.vfx.length > 0) || this.game.attackAnim > 0);
     const prevTime = this.game.time;
     const prevVfx = this.game.vfx;
     const prevEffects = this.game.effects;
@@ -48,7 +56,7 @@ export class Network {
     const prevAttackDur = this.game.attackAnimDuration;
     const prevWhirling = this.game.whirling;
     Object.assign(this.game.p,state.player);
-    if (!sameSideRoom) Object.assign(this.game.cool,state.cool);
+    if (!sameSideRoom || syncRomanChallenge) Object.assign(this.game.cool,state.cool);
     if(this.game.combatTargetId!==null && !(state.enemies || []).some(e=>e.id===this.game.combatTargetId && !e.dead && e.hp>0 && Math.hypot(e.x-state.player.x,e.y-state.player.y)<=600)) this.game.combatTargetId=null;
     this.game.enemies=state.enemies;this.game.time=keepLocalVfx ? prevTime : state.time;this.game.others=state.players;
     this.game.dojoFighter=state.dojoFighter || null;
@@ -56,7 +64,7 @@ export class Network {
     if (keepLocalVfx) this.game.attackAnimDuration = prevAttackDur;
     else if (Number.isFinite(state.attackAnimDuration)) this.game.attackAnimDuration=state.attackAnimDuration;
     this.game.whirling=keepLocalVfx ? prevWhirling : state.whirling;
-    if (!sameSideRoom) this.game.shield=state.shield || null;
+    if (!sameSideRoom || syncRomanChallenge) this.game.shield=state.shield || null;
     this.game.invulnerable=Math.max(0,Number.isFinite(state.invulnerable)?state.invulnerable:0);
     this.game.effects=keepLocalVfx ? prevEffects : state.effects;this.game.vfx=keepLocalVfx ? prevVfx : (state.vfx || []);this.game.walking=state.walking;this.game.sprinting=!!state.sprinting;
     this.game.devCheats=state.devCheats===true;

@@ -1,4 +1,4 @@
-import { mapAt } from '../maps.js';
+import { isHalloweenMap } from '../maps.js';
 import { NPCS, npcPosition } from '../world.js';
 import { maxMp } from '../player-save.js';
 
@@ -248,7 +248,7 @@ export function recruitExtra(game, id) {
 
 export function dismissVampirellaIfOutside(game, notify = true) {
   if (!game.p.vampirellaAlly && !game.vampirellaAlly) return false;
-  const inHalloween = (game.p.scene || 'world') === 'world' && mapAt(game.p).id === 'halloween';
+  const inHalloween = (game.p.scene || 'world') === 'world' && isHalloweenMap(game.p);
   if (inHalloween) return false;
   game.p.vampirellaAlly = false;
   game.vampirellaAlly = null;
@@ -258,8 +258,7 @@ export function dismissVampirellaIfOutside(game, notify = true) {
 
 export function inviteVampirellaNpc(game) {
   const npc = NPCS.find((n) => n.id === 'vampirella');
-  if (!npc || !game.nearNpc('vampirella', 'Vampirella')) return false;
-  if ((game.p.scene || 'world') !== 'world' || mapAt(game.p).id !== 'halloween') {
+  if ((game.p.scene || 'world') !== 'world' || !isHalloweenMap(game.p)) {
     game.emit('toast', 'Vampirella chỉ có thể đồng hành trong Vùng Đất Halloween.');
     return false;
   }
@@ -267,8 +266,9 @@ export function inviteVampirellaNpc(game) {
     game.emit('toast', 'Vampirella đã là đồng đội của bạn.');
     return false;
   }
+  if (!npc || !game.nearNpc('vampirella', 'Vampirella')) return false;
   game.p.vampirellaAlly = true;
-  game.vampirellaAlly = { x: npc.x, y: npc.y, facing: -1, cooldown: 0 };
+  game.vampirellaAlly = { x: npc.x, y: npc.y, facing: npc.facing, cooldown: 0 };
   game.emit('toast', 'Vampirella đã đồng hành cùng bạn trong Vùng Đất Halloween!');
   return true;
 }

@@ -13,6 +13,14 @@ export const CITY_EAST_ROOM = Object.freeze({
   spawn: { x: 85, y: 348 }
 });
 
+export const CITY_EAST_SAINTRESS = Object.freeze({
+  id: 'saintress',
+  name: 'Thánh Nữ',
+  x: 416,
+  y: CITY_EAST_ROOM.floorY,
+  facing: -1
+});
+
 export const CITY_COLOSSEUM_GATE = Object.freeze({
   x: 1600,
   y: CITY_EAST_ROOM.floorY

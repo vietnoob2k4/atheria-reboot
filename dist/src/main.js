@@ -1,4 +1,5 @@
 import { MAPS, mapAt } from './maps.js';
+import { COLOSSEUM_CHALLENGE, ROMAN_CHALLENGERS } from './art/maps/colosseum-side-art.js';
 import { HOME, MODERN_ROOM, HALL_ROOM, ROOF_ROOM, STREET_ROOM, PRISON_SIDE_ROOM, COLOSSEUM_SIDE_ROOM, SIDE_WAYPOINTS, isSideView } from './home.js';
 import { drawGearIcon, isHeroSheetReady } from './art/chars/hero-art.js';
 import { GEAR, GEAR_SLOTS, WARDROBE_SKINS, gearDefense } from './equipment.js';
@@ -212,6 +213,7 @@ game.action = type => {
   if (isSideView(game.p)) {
     if (game.paused || (type === 'attack' && performance.now() < nextAutoAttack)) return;
     if (type === 'attack') nextAutoAttack = performance.now() + equippedWeapon(game.p).cooldown * 1000;
+    if (network.managed && game.colosseumSpar?.roman) return network.send(type);
     return localAction(type, {});
   }
   if (type === 'attack' && !game.paused && (game.nearestNPC() || game.nearestWaypoint()) && !game.combatTarget()) return game.interact();
@@ -618,6 +620,23 @@ function wardrobePanel() {
   }
 }
 function npcPanel(id) {
+  if (id === COLOSSEUM_CHALLENGE.id) {
+    open(`<h2>Chọn đối thủ</h2><div class="auth-actions">${ROMAN_CHALLENGERS.map(opponent =>
+      `<button class="primary" data-roman-opponent="${opponent.fighterId}">Đấu với ${opponent.name}</button>`
+    ).join('')}<button id="roman-challenge-close">Đóng</button></div>`);
+    const choices = content.querySelectorAll('[data-roman-opponent]');
+    for (const button of choices) {
+      button.onclick = async () => {
+        for (const choice of choices) choice.disabled = true;
+        const fighter = button.dataset.romanOpponent;
+        if (network.managed) await network.send('colosseum-spar', { fighter });
+        else game.startColosseumSpar(fighter);
+        if (button.isConnected && modal.open) close();
+      };
+    }
+    $('roman-challenge-close').onclick = close;
+    return;
+  }
   if (id === 'home-wardrobe') { wardrobePanel(); return; }
   if (id === 'home-entry' || id === 'home-exit' || id === 'modern-entry' || id === 'roof-entry' || id === 'mainhouse-inside-entry' || id === 'bar-side-entry' || id === 'prison-side-entry' || id === 'colosseum-side-entry' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
     game.keys.clear(); game.target = null; game.analog = null;
@@ -799,21 +818,22 @@ function renderNpcPanel(id) {
       close(); sync();
     };
     $('stay-aetheria').onclick = close;
-  } else if (id === 'street-perona') {
-    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Đến thế giới Aetheria</h2><p>Horohorohoro! Chào lữ khách, thế giới phép thuật <b>Aetheria</b> đang chờ bạn khám phá. Bạn có muốn đến <b>Aetheria</b> không?</p><div class="auth-actions"><button class="primary" id="enter-aetheria">Đến Aetheria</button><button id="stay-street">Ở lại phố</button></div>`);
-    $('enter-aetheria').onclick = async () => {
-      if (network.managed) await network.send('travel-aetheria');
-      else { game.travelAetheria(); game.save(storage); }
-      close(); sync();
-    };
-    $('stay-street').onclick = close;
-  } else if (id === 'perona') {
-    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Vùng Đất Halloween</h2><p>Horohorohoro! Khu rừng bí ngô và lâu đài ma ám đang chờ bạn. Bạn có muốn bước vào <b>Vùng Đất Halloween</b> không?</p><button class="primary" id="enter-halloween">Vào Vùng Đất Halloween</button>`);
+  } else if (id === 'street-perona' || id === 'perona') {
+    const fromStreet = id === 'street-perona';
+    open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>${fromStreet ? 'Bạn muốn đi đâu?' : 'Vùng Đất Halloween'}</h2><p>${fromStreet ? 'Horohorohoro! Bạn muốn khám phá Aetheria hay ghé khu rừng bí ngô?' : 'Horohorohoro! Khu rừng bí ngô và lâu đài ma ám đang chờ bạn. Bạn có muốn bước vào <b>Vùng Đất Halloween</b> không?'}</p><div class="auth-actions">${fromStreet ? '<button class="primary" id="enter-aetheria">Đến Aetheria</button>' : ''}<button class="primary" id="enter-halloween">Đến Vùng Đất Halloween</button><button id="stay-with-perona">Đóng</button></div>`);
     $('enter-halloween').onclick = async () => {
       if (network.managed) await network.send('travel-halloween');
-      else { game.travelHalloween(true); game.save(storage); }
-      close(); sync();
+      else game.travelHalloween(true);
+      close();
     };
+    if (fromStreet) {
+      $('enter-aetheria').onclick = async () => {
+        if (network.managed) await network.send('travel-aetheria');
+        else game.travelAetheria();
+        close();
+      };
+    }
+    $('stay-with-perona').onclick = close;
   } else if (id === 'perona_return') {
     open(`<div class="eyebrow">CÔNG CHÚA MA · PERONA</div><h2>Trở về Thành Phố</h2><p>Bạn muốn rời khỏi Vùng Đất Halloween và quay lại <b>Thành Phố Ánh Dương</b> không?</p><button class="primary" id="leave-halloween">Trở về Thành Phố</button>`);
     $('leave-halloween').onclick = async () => {
@@ -862,8 +882,15 @@ function renderNpcPanel(id) {
     open(`<div class="eyebrow">CHIẾN BINH THÀNH PHỐ ÁNH DƯƠNG</div><h2>2B</h2><p>Nữ chiến binh YoRHa tại quảng trường Thành Phố Ánh Dương. Mời 2B đồng hành để hỗ trợ chiến đấu cận chiến.</p><button class="primary" id="hire-b2" ${p.b2Ally ? 'disabled' : ''}>${p.b2Ally ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng'}</button>`);
     $('hire-b2').onclick = async () => { const button = $('hire-b2'); button.disabled = true; try { if (network.managed) await network.send('invite-2b'); else { game.invite2B(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
   } else if (id === 'vampirella') {
-    open(`<div class="eyebrow">NỮ MA CÀ RỒNG · VÙNG ĐẤT HALLOWEEN</div><h2>Vampirella</h2><p>Nữ ma cà rồng bí ẩn canh giữ Vùng Đất Halloween. Cô ấy có thể đồng hành và chiến đấu cùng bạn, nhưng <b>chỉ ở trong Vùng Đất Halloween</b>.</p><button class="primary" id="hire-vampirella" ${p.vampirellaAlly ? 'disabled' : ''}>${p.vampirellaAlly ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng (Halloween)'}</button>`);
-    $('hire-vampirella').onclick = async () => { const button = $('hire-vampirella'); button.disabled = true; try { if (network.managed) await network.send('invite-vampirella'); else { game.inviteVampirella(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
+    open(`<div class="eyebrow">NỮ MA CÀ RỒNG · VÙNG ĐẤT HALLOWEEN</div><h2>Vampirella</h2><p>Nữ ma cà rồng canh giữ vùng đất Halloween. Cô ấy sẽ đi theo và đánh quái gần bạn khi cả hai còn ở trong vùng này.</p><div class="auth-actions"><button class="primary" id="hire-vampirella">Đi theo hỗ trợ</button><button id="close-vampirella">Đóng</button></div>`);
+    $('hire-vampirella').onclick = async () => {
+      const button = $('hire-vampirella');
+      button.disabled = true;
+      if (network.managed) await network.send('invite-vampirella');
+      else game.inviteVampirella();
+      if (button.isConnected && modal.open) close();
+    };
+    $('close-vampirella').onclick = close;
   } else if (id === 'marguerite') {
     open(`<div class="eyebrow">CUNG THỦ RỪNG RẬM</div><h2>Marguerite</h2><p>Nữ cung thủ sống trong Rừng Rậm, bắn tên chính xác từ xa. Mời cô ấy đi cùng để được hỗ trợ tầm xa khi chiến đấu.</p><button class="primary" id="hire-marguerite" ${p.margueriteAlly ? 'disabled' : ''}>${p.margueriteAlly ? 'Đang đồng hành cùng bạn' : 'Mời đi cùng'}</button>`);
     $('hire-marguerite').onclick = async () => { const button = $('hire-marguerite'); button.disabled = true; try { if (network.managed) await network.send('invite-marguerite'); else { game.inviteMarguerite(); game.save(storage); } npcPanel(id); sync(); } catch (error) { toast(error.message); button.disabled = false; } };
@@ -892,7 +919,8 @@ function renderNpcPanel(id) {
       } catch (error) { toast(error.message); button.disabled = false; }
     };
   } else if (id === 'saintress') {
-    open(`<div class="eyebrow">THÁNH NỮ THÀNH PHỐ ÁNH DƯƠNG</div><h2>Thánh Nữ</h2><p>Cô ấy ban phước lành cho các lữ khách tại quảng trường thành phố. Bạn có thể xin bình máu hoặc mời Thánh Nữ đi cùng để chiến đấu và trị thương theo thời gian.</p><div class="auth-actions"><button class="primary" id="claim-saintress-potion"><canvas class="health-potion-art" width="32" height="32" data-health-potion aria-hidden="true"></canvas> Nhận 2 bình máu</button><button class="primary" id="hire-saintress" ${p.saintressAlly ? 'disabled' : ''}>${p.saintressAlly ? 'Đang đồng hành' : '✦ Đồng hành & Trị thương'}</button></div>`);
+    const atCathedral = p.scene === 'home' && p.homeId === 'city_east';
+    open(`<div class="eyebrow">${atCathedral ? 'NHÀ THỜ · KHU PHỐ ĐÔNG' : 'THÁNH NỮ THÀNH PHỐ ÁNH DƯƠNG'}</div><h2>Thánh Nữ</h2><p>${atCathedral ? 'Thánh Nữ ban phước lành và tặng bình máu cho lữ khách ghé nhà thờ.' : 'Bạn có thể xin bình máu hoặc mời Thánh Nữ đi cùng để chiến đấu và trị thương theo thời gian.'}</p><div class="auth-actions"><button class="primary" id="claim-saintress-potion"><canvas class="health-potion-art" width="32" height="32" data-health-potion aria-hidden="true"></canvas> Nhận 2 bình máu</button>${atCathedral ? '' : `<button class="primary" id="hire-saintress" ${p.saintressAlly ? 'disabled' : ''}>${p.saintressAlly ? 'Đang đồng hành' : '✦ Đồng hành & Trị thương'}</button>`}</div>`);
     paintHealthPotionIcons(content);
     $('claim-saintress-potion').onclick = async () => {
       $('claim-saintress-potion').disabled = true;
@@ -900,6 +928,7 @@ function renderNpcPanel(id) {
       else { game.claimSaintressPotion(); game.save(storage); }
       npcPanel(id); sync();
     };
+    if (atCathedral) return;
     $('hire-saintress').onclick = async () => {
       const button = $('hire-saintress'); button.disabled = true;
       try {
@@ -1265,7 +1294,7 @@ function sync() {
   }
   const npc = game.nearestNPC();
   const waypoint = npc ? null : game.nearestWaypoint();
-  const interaction = npc ? (npc.id === 'home-wardrobe' ? 'Mở tủ đồ' : npc.portal ? npc.name : npc.fighterId ? `Thách đấu ${npc.name}` : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
+  const interaction = npc ? (npc.id === 'home-wardrobe' ? 'Mở tủ đồ' : (npc.portal || npc.id === COLOSSEUM_CHALLENGE.id) ? npc.name : npc.fighterId ? `Thách đấu ${npc.name}` : `Nói chuyện với ${npc.name}`) : waypoint ? `Mở điểm dịch chuyển · ${waypoint.name}` : '';
   const interacting = !!interaction && !game.combatTarget();
   primaryAttack.querySelector('.action-icon').textContent = interacting ? '?' : '⚔';
   primaryAttack.querySelector('small').textContent = interacting ? 'Tương tác' : equippedWeapon(p).auto ? 'Giữ để đánh' : 'Tấn công';
@@ -1459,7 +1488,7 @@ function frame(now) {
   last = now;
   try {
     if (!game.paused && equippedWeapon(game.p).auto && (heldAttack || game.keys.has(' ')) && now >= nextAutoAttack) game.action('attack');
-    if (!network.managed || isSideView(game.p)) game.update(dt);
+    if (!network.managed || isSideView(game.p)) game.update(dt, true, !network.managed);
     if (activeScreen === 'world') renderer.render(isSideView(game.p) ? game : network.renderState());
     ui += dt;
     if (ui > .1) {

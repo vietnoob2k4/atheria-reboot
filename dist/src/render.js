@@ -13,8 +13,9 @@ import { paintMainhouseInsideFromSheet } from './art/maps/mainhouse-inside-art.j
 import { paintVillageSideFromSheet, VILLAGE_ELARA, villageSideGuardsAt } from './art/maps/village-side-art.js';
 import { paintForrestSideFromSheet } from './art/maps/forrest-side-art.js';
 import { paintCitySideFromSheet, CITY_BLACKSMITH, CITY_PRISON_GATE } from './art/maps/city-side-art.js';
-import { paintCityEastFromSheet, CITY_COLOSSEUM_GATE } from './art/maps/city-east-art.js';
-import { paintColosseumSideFromSheet } from './art/maps/colosseum-side-art.js';
+import { paintCityEastFromSheet, CITY_COLOSSEUM_GATE, CITY_EAST_SAINTRESS } from './art/maps/city-east-art.js';
+import { drawRomanChallenger } from './art/enemies/roman-art.js';
+import { COLOSSEUM_CHALLENGE, paintColosseumSideFromSheet } from './art/maps/colosseum-side-art.js';
 import { paintPrisonSideFromSheet, PRISON_SADI } from './art/maps/prison-side-art.js';
 import { paintBarFromSheet, drawBarCharacters, drawBarSideCharacters, BAR_SIDE_ACTORS } from './art/maps/bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './art/maps/prison-art.js';
@@ -45,11 +46,12 @@ import { drawBlacksmith } from './art/chars/blacksmith-art.js';
 import { buildCityTerrain } from './art/maps/city-art.js';
 import { buildColosseumTerrain } from './art/maps/colosseum-art.js';
 import { buildJapanTerrain, buildJapanBossTerrain, drawJapanChar } from './art/maps/japan-art.js';
-import { buildHalloweenTerrain } from './art/maps/halloween-art.js';
+import { buildHalloweenTerrain, buildHalloweenCastleTerrain } from './art/maps/halloween-art.js';
 import { drawSamuraiPuppet } from './art/bosses/samurai-puppet-art.js';
 import { paintWestForestGardenAndPond, paintVillageRiver, paintNorthPondExtras } from './art/maps/terrain-art.js';
 import { drawBoudica } from './art/chars/boudica-art.js';
-import { drawVillageGuard } from './art/chars/guard-art.js';
+import { drawCityGuard, drawVillageGuard } from './art/chars/guard-art.js';
+import { cityGuardsAt } from './guards.js';
 import { drawWolfEnemy } from './art/enemies/wolf-art.js';
 import { drawRobberEnemy } from './art/enemies/robber-art.js';
 import { drawRebecca } from './art/chars/rebecca-art.js';
@@ -59,6 +61,7 @@ import { drawSaintress } from './art/chars/saintress-art.js';
 import { drawYamato } from './art/chars/yamato-art.js';
 import { drawMarguerite } from './art/chars/marguerite-art.js';
 import { drawA2, draw2B } from './art/chars/nier-art.js';
+import { drawHalloweenEnemy } from './art/enemies/halloween-enemy-art.js';
 import { drawVampirella } from './art/chars/vampirella-art.js';
 import { buildJungleTerrain } from './art/maps/jungle-art.js';
 import { buildHellTerrain, drawHellDemon, drawHellGate, HELL_GATE_POS } from './art/maps/hell-art.js';
@@ -983,6 +986,7 @@ export class Renderer {
   }
   enemy(c, e, t) {
     if (e.type === 'ogre' || e.type === 'ogreGuard') return drawOgre(c, e, t);
+    if ((e.type === 'bat' || e.type === 'vampireQueen') && drawHalloweenEnemy(c, e, t)) return;
     if (e.type === 'wolf') return drawWolfEnemy(c, e, t, this.player);
     if (e.type === 'robber') return drawRobberEnemy(c, e, t, this.player);
     if (e.type === 'rebecca_spar') return drawRebecca(c, e, t, this.player);
@@ -1247,6 +1251,11 @@ export class Renderer {
         this.cityTerrain = buildCityTerrain(region.w, region.h, () => { this.cityTerrain = null; });
       }
       c.drawImage(this.cityTerrain, region.x, region.y);
+    } else if (region.id === 'halloween_castle') {
+      if (!this.halloweenCastleTerrain) {
+        this.halloweenCastleTerrain = buildHalloweenCastleTerrain(region.w, region.h, () => { this.halloweenCastleTerrain = null; });
+      }
+      c.drawImage(this.halloweenCastleTerrain, region.x, region.y);
     } else if (region.id === 'halloween') {
       if (!this.halloweenTerrain) {
         this.halloweenTerrain = buildHalloweenTerrain(region.w, region.h, () => { this.halloweenTerrain = null; });
@@ -1339,6 +1348,11 @@ export class Renderer {
       edgeLabel('← Thị Trấn Hoa Anh Đào', region.x + 125, 540);
     } else if (region.id === 'hell') {
       edgeLabel('Rừng Tây · Nhà Của Bạn →', region.x + region.w - 115, 725);
+    } else if (region.id === 'halloween_castle') {
+      if (!this.halloweenCastleTerrain) {
+        this.halloweenCastleTerrain = buildHalloweenCastleTerrain(region.w, region.h, () => { this.halloweenCastleTerrain = null; });
+      }
+      c.drawImage(this.halloweenCastleTerrain, region.x, region.y);
     } else if (region.id === 'halloween') {
       if (!this.halloweenTerrain) {
         this.halloweenTerrain = buildHalloweenTerrain(region.w, region.h, () => { this.halloweenTerrain = null; });
@@ -1436,11 +1450,11 @@ export class Renderer {
         c.textAlign = 'center';
         c.font = '9px sans-serif';
         c.fillStyle = '#e7dda7';
-        const shopkeeperOffset = n.id === 'merchant' || n.id === 'weapondealer' ? 34 : 0;
-        c.fillText(n.name, n.x, n.y - 62 - shopkeeperOffset);
+        const nameOffset = n.id === 'merchant' || n.id === 'weapondealer' ? 34 : n.id === 'vampirella' ? 28 : 0;
+        c.fillText(n.name, n.x, n.y - 62 - nameOffset);
         c.font = '7px sans-serif';
         c.fillStyle = '#e7e9d7';
-        c.fillText(n.role, n.x, n.y - 52 - shopkeeperOffset);
+        c.fillText(n.role, n.x, n.y - 52 - nameOffset);
         const mark = n.id === 'gifter' && !p.gift ? '🎁' : n.id === 'daily' && p.daily?.day !== dayKey() ? '★' : '';
         if (mark) {
           c.font = 'bold 16px Georgia';
@@ -1860,6 +1874,22 @@ export class Renderer {
       c.fillText(VILLAGE_ELARA.name, VILLAGE_ELARA.x, VILLAGE_ELARA.y - 88);
       c.restore();
     }
+    if (isCitySide || isCityEast) {
+      for (const guard of cityGuardsAt(p.homeId, game.time)) drawCityGuard(c, guard, game.time);
+    }
+    if (isCityEast) {
+      const saintress = CITY_EAST_SAINTRESS;
+      drawSaintress(c, saintress, game.time);
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#142532';
+      c.fillStyle = '#f3d98b';
+      c.strokeText(saintress.name, saintress.x, saintress.y - 88);
+      c.fillText(saintress.name, saintress.x, saintress.y - 88);
+      c.restore();
+    }
     if (isCitySide) {
       drawBlacksmith(c, CITY_BLACKSMITH, game.time);
       c.save();
@@ -1919,27 +1949,46 @@ export class Renderer {
       c.fillText(PRISON_SADI.name, PRISON_SADI.x, PRISON_SADI.y - 84);
       c.restore();
     }
+    if (isColosseumSide && !game.colosseumSpar) {
+      const { name, x, y } = COLOSSEUM_CHALLENGE;
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 13px sans-serif';
+      c.lineWidth = 4;
+      c.strokeStyle = '#142532';
+      c.fillStyle = '#ffd27a';
+      c.strokeText(name, x, y - 42);
+      c.fillText(name, x, y - 42);
+      c.beginPath();
+      c.moveTo(x - 5, y - 31);
+      c.lineTo(x + 5, y - 31);
+      c.lineTo(x, y - 25);
+      c.fill();
+      c.restore();
+    }
     if (isSide && game.colosseumActors) {
       const drawArenaActor = (actor) => {
         const fn = actor.fighterId === 'rebecca' ? drawRebecca : actor.fighterId === 'mino' ? drawMino : drawMarl;
         c.save();
         c.translate(actor.x, actor.y);
         c.scale(1.12, 1.12);
-        fn(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
+        if (actor.roman) drawRomanChallenger(c, actor, game.time);
+        else fn(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
         c.restore();
         c.save();
         c.textAlign = 'center';
         c.font = 'bold 12px sans-serif';
         c.lineWidth = 3;
         c.strokeStyle = '#142532';
-        const label = actor.spar ? `${actor.name} · Đấu tập` : actor.active ? `${actor.name} · Đồng hành` : actor.name;
-        c.strokeText(label, actor.x, actor.y - 92);
+        const label = actor.roman ? actor.name : actor.spar ? `${actor.name} · Đấu tập` : actor.active ? `${actor.name} · Đồng hành` : actor.name;
+        const labelY = actor.y - (actor.fighterId === 'romanboss' ? 138 : 92);
+        c.strokeText(label, actor.x, labelY);
         c.fillStyle = actor.spar ? '#ff8b78' : actor.color || '#ffe28a';
-        c.fillText(label, actor.x, actor.y - 92);
+        c.fillText(label, actor.x, labelY);
         if (actor.spar && actor.maxHp) {
           const bw = 54;
           const bx = Math.round(actor.x - bw / 2);
-          const by = Math.round(actor.y - 108);
+          const by = Math.round(labelY - 16);
           c.fillStyle = '#14191d';
           c.fillRect(bx - 1, by - 1, bw + 2, 6);
           c.fillStyle = '#e04f44';
@@ -2176,6 +2225,11 @@ export class Renderer {
         this.cityTerrain = buildCityTerrain(m.w, m.h, () => { this.cityTerrain = null; });
       }
       c.drawImage(this.cityTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
+    } else if (m.id === 'halloween_castle') {
+      if (!this.halloweenCastleTerrain) {
+        this.halloweenCastleTerrain = buildHalloweenCastleTerrain(m.w, m.h, () => { this.halloweenCastleTerrain = null; });
+      }
+      c.drawImage(this.halloweenCastleTerrain, 0, 0, m.w, m.h, 0, 0, w, h);
     } else if (m.id === 'halloween') {
       if (!this.halloweenTerrain) {
         this.halloweenTerrain = buildHalloweenTerrain(m.w, m.h, () => { this.halloweenTerrain = null; });

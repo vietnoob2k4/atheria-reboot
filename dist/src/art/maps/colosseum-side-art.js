@@ -13,6 +13,19 @@ export const COLOSSEUM_SIDE_ROOM = Object.freeze({
   exit: { x: 1138, y: 348 }
 });
 
+export const COLOSSEUM_CHALLENGE = Object.freeze({
+  id: 'colosseum-challenge',
+  name: 'Chọn đối thủ',
+  x: 1430,
+  y: COLOSSEUM_SIDE_ROOM.floorY,
+  radius: 84
+});
+
+export const ROMAN_CHALLENGERS = Object.freeze([
+  { fighterId: 'romansoldier', name: 'Lính La Mã', hp: 200, damage: 13, gold: 35, xp: 55, roman: true },
+  { fighterId: 'romanboss', name: 'Boss La Mã', hp: 650, damage: 30, gold: 110, xp: 160, roman: true }
+]);
+
 export const COLOSSEUM_FIGHTERS = Object.freeze([
   {
     id: 'colosseum-marl',

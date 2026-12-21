@@ -5,7 +5,7 @@ import { NORTH_FIELD_MAP } from './north-field.js';
 import { CITY_MAP } from './city.js';
 import { COLOSSEUM_MAP } from './colosseum.js';
 import { JUNGLE_MAP } from './jungle.js';
-import { HALLOWEEN_MAP } from './halloween.js';
+import { HALLOWEEN_MAP, HALLOWEEN_CASTLE_MAP } from './halloween.js';
 import { CAVE_REGION } from './cave.js';
 
 export const MAP_REGISTRY = Object.freeze([
@@ -20,6 +20,7 @@ export const MAP_REGISTRY = Object.freeze([
   COLOSSEUM_MAP,
   JUNGLE_MAP,
   HALLOWEEN_MAP,
+  HALLOWEEN_CASTLE_MAP,
   CAVE_REGION
 ]);
 

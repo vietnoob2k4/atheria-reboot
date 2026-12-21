@@ -6,4 +6,7 @@ node_modules/
 
 releases/*.zip
 data/
+!/dist/src/data/
+/dist/src/data/*
+!/dist/src/data/enemies.js
 .neon

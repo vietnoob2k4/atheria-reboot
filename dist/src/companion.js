@@ -1,6 +1,6 @@
 // Support character companion logic.
 import { blocked, WORLD } from './world.js';
-import { mapAt } from './maps.js';
+import { isHalloweenMap, sameMap } from './maps.js';
 import { HALLOWEEN } from './art/maps/halloween-art.js';
 
 export const ALLIES = Object.freeze([
@@ -454,7 +454,7 @@ export const update2BAlly = (game, dt) => updateBladeAlly(game, game?.b2Ally, dt
 export function updateVampirellaAlly(game, dt) {
   const ally = game?.vampirellaAlly;
   if (!ally) return;
-  if (!game?.p || (game.p.scene || 'world') !== 'world' || mapAt(game.p).id !== 'halloween') {
+  if (!game?.p || (game.p.scene || 'world') !== 'world' || !isHalloweenMap(game.p)) {
     if (game?.p) game.p.vampirellaAlly = false;
     game.vampirellaAlly = null;
     return;
@@ -463,9 +463,16 @@ export function updateVampirellaAlly(game, dt) {
   if (ally.cooldown > 0) ally.cooldown = Math.max(0, ally.cooldown - dt);
 
   let nearest = null;
-  let bestDist = 300;
+  if (!sameMap(ally, game.p) || Math.hypot(game.p.x - ally.x, game.p.y - ally.y) > 350) {
+    Object.assign(ally, { x: game.p.x, y: game.p.y, walking: false, running: false });
+    return;
+  }
+
+  const assistRange = 300;
+  let bestDist = assistRange;
   for (const e of game.enemies || []) {
-    if (e.dead || e.hp <= 0 || mapAt(e).id !== 'halloween') continue;
+    if (e.dead || e.hp <= 0 || !sameMap(e, game.p)) continue;
+    if (Math.hypot(e.x - game.p.x, e.y - game.p.y) >= assistRange) continue;
     const d = Math.hypot(e.x - ally.x, e.y - ally.y);
     if (d < bestDist) { bestDist = d; nearest = e; }
   }

@@ -1,15 +1,15 @@
 import { HALLOWEEN } from './art/maps/halloween-art.js';
 import {YUNA_CABIN} from './snow.js';
-import {mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
+import {isHalloweenMap,mapAt,sameMap,transitionPoint,northPassage,eastPassage} from './maps.js';
 import { HOME, MODERN_ROOM, MODERN_PLATFORMS, HALL_ROOM, HALL_PLATFORMS, ROOF_ROOM, ROOF_PLATFORMS, STREET_ROOM, STREET_PLATFORMS, STREET_BAR_ROOM, STREET_BAR_PLATFORMS, BAR_SIDE_ROOM, BAR_SIDE_PLATFORMS, PRISON_SIDE_ROOM, PRISON_SIDE_PLATFORMS, COLOSSEUM_SIDE_ROOM, COLOSSEUM_SIDE_PLATFORMS, MAINHOUSE_ROOM, MAINHOUSE_PLATFORMS, MAINHOUSE_INSIDE_ROOM, MAINHOUSE_INSIDE_PLATFORMS, VILLAGE_SIDE_ROOM, VILLAGE_SIDE_PLATFORMS, FORREST_SIDE_ROOM, FORREST_SIDE_PLATFORMS, CITY_SIDE_ROOM, CITY_SIDE_PLATFORMS, CITY_EAST_ROOM, CITY_EAST_PLATFORMS, SIDE_WAYPOINTS, SIDE_PILLARS, isSideView, HOME_WARDROBE, nearHomeWardrobe, homeBlocked, homePortal, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { STREET_PERONA, STREET_WEAPON_DEALER } from './art/maps/street-art.js';
 import { MAINHOUSE_PERONA } from './art/maps/mainhouse-art.js';
 import { VILLAGE_ELARA } from './art/maps/village-side-art.js';
 import { CITY_BLACKSMITH, CITY_PRISON_GATE } from './art/maps/city-side-art.js';
-import { CITY_COLOSSEUM_GATE } from './art/maps/city-east-art.js';
+import { CITY_COLOSSEUM_GATE, CITY_EAST_SAINTRESS } from './art/maps/city-east-art.js';
 import { PRISON_SADI } from './art/maps/prison-side-art.js';
 import { FORREST_BOUDICA_SPAWN, makeForrestWolves } from './art/maps/forrest-side-art.js';
-import { COLOSSEUM_FIGHTERS } from './art/maps/colosseum-side-art.js';
+import { COLOSSEUM_CHALLENGE, COLOSSEUM_FIGHTERS, ROMAN_CHALLENGERS } from './art/maps/colosseum-side-art.js';
 import { DOJO_FIGHTERS, DOJO_WINDUP, dojoFightersAt } from './art/maps/dojo-art.js';
 import { GEAR, WARDROBE_SKINS, normalizeGear, gearDefense } from './equipment.js';
 import { ATTRIBUTES, normalizeAttributes, attributeBonus } from './attributes.js';
@@ -99,7 +99,7 @@ export class Game {
     this.margueriteAlly = player.margueriteAlly ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.a2Ally = player.a2Ally ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
     this.b2Ally = player.b2Ally ? {x:player.x, y:player.y, facing:player.facing || 1, cooldown:0} : null;
-    const inHalloween = (this.p.scene || 'world') === 'world' && mapAt(this.p).id === 'halloween';
+    const inHalloween = (this.p.scene || 'world') === 'world' && isHalloweenMap(this.p);
     if (!inHalloween) this.p.vampirellaAlly = false;
     this.vampirellaAlly = inHalloween && this.p.vampirellaAlly ? {x:player.x, y:player.y, facing:player.facing || -1, cooldown:0} : null;
     this.rifleAlly=player.rifleAlly?{x:player.x,y:player.y,facing:player.facing||1,cooldown:0}:null;
@@ -162,7 +162,10 @@ export class Game {
     }
   }
   combatTarget() {
-    if(this.p.scene==='home') return this.p.homeId==='dojo' && this.dojoFighter && !this.dojoFighter.dead ? this.dojoFighter : null;
+    if (this.p.scene === 'home') {
+      const fighter = this.p.homeId === 'dojo' ? this.dojoFighter : this.p.homeId === 'colosseum_side' ? this.colosseumSpar : null;
+      return fighter && !fighter.dead ? fighter : null;
+    }
     return this.enemies.find(e=>sameMap(this.p,e) && e.id===this.combatTargetId && !e.dead && e.hp>0 && Math.hypot(e.x-this.p.x,e.y-this.p.y)<=600) || null;
   }
   selectTarget(id) {
@@ -460,6 +463,7 @@ export class Game {
     this.analog = null;
     this.p.scene = 'world';
     this.p.homeId = null;
+    this.colosseumSpar = null;
     this.arriveAtMap({ x: wp.x, y: wp.y + 18 }, wp.name);
     return true;
   }
@@ -469,10 +473,22 @@ export class Game {
   hireHealer() { return hireHealerNpc(this); }
   claimChiefSword() { return claimChiefWeapon(this); }
   travelHalloween(enter = true) {
-    const npc = NPCS.find(n => n.id === (enter ? 'perona' : 'perona_return'));
-    if (!npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 110) {
+    const fromStreet = enter && this.p.scene === 'home' && this.p.homeId === 'street';
+    const inWorld = (this.p.scene || 'world') === 'world';
+    const npc = fromStreet ? STREET_PERONA : NPCS.find(n => n.id === (enter ? 'perona' : 'perona_return'));
+    if ((!fromStreet && !inWorld) || !npc || Math.hypot(this.p.x - npc.x, this.p.y - npc.y) >= 110) {
       this.emit('toast', 'Hãy đến gần Perona để dịch chuyển.');
       return false;
+    }
+    if (fromStreet) {
+      this.p.scene = 'world';
+      this.p.homeId = null;
+      this.keys.clear();
+      this.analog = null;
+      this.vy = 0;
+      this.grounded = true;
+      this.flying = false;
+      this.jumpWasHeld = false;
     }
     const dest = enter ? HALLOWEEN.entry : HALLOWEEN.returnCity;
     const label = enter ? 'Vùng Đất Halloween' : 'Thành Phố Ánh Dương';
@@ -510,7 +526,10 @@ export class Game {
   inviteRebecca() { return inviteStandardAlly(this, 'rebecca'); }
   inviteMino() { return inviteStandardAlly(this, 'mino'); }
   claimSaintressPotion() { return claimSaintressPotions(this); }
-  inviteSaintress() { return inviteStandardAlly(this, 'saintress'); }
+  inviteSaintress() {
+    if ((this.p.scene || 'world') !== 'world') return false;
+    return inviteStandardAlly(this, 'saintress');
+  }
   inviteMarguerite() { return inviteStandardAlly(this, 'marguerite'); }
   inviteA2() { return inviteStandardAlly(this, 'a2'); }
   invite2B() { return inviteStandardAlly(this, 'b2'); }
@@ -707,14 +726,26 @@ export class Game {
   }
   startColosseumSpar(fighterId) {
     if (this.p.scene !== 'home' || this.p.homeId !== 'colosseum_side' || this.colosseumSpar) return false;
-    const actor = this.colosseumActors?.find(a => a.fighterId === fighterId);
-    if (!actor || Math.hypot(this.p.x - actor.x, this.p.y - actor.y) > 120) {
+    const challenge = ROMAN_CHALLENGERS.find(opponent => opponent.fighterId === fighterId);
+    if (challenge && this.nearestNPC()?.id !== COLOSSEUM_CHALLENGE.id) {
+      this.emit('toast', 'Hãy đến gần điểm chọn đối thủ trong Đấu Trường.');
+      return false;
+    }
+    const actor = challenge ? {
+      ...challenge,
+      x: COLOSSEUM_CHALLENGE.x + 165,
+      y: COLOSSEUM_CHALLENGE.y,
+      facing: -1
+    } : this.colosseumActors?.find(a => a.fighterId === fighterId);
+    if (!challenge && (!actor || Math.hypot(this.p.x - actor.x, this.p.y - actor.y) > 120)) {
       if (actor) this.emit('toast', `Hãy đến gần ${actor.name} để đấu tập.`);
       return false;
     }
-    actor.active = false;
-    actor.walking = false;
-    actor.running = false;
+    if (!challenge) {
+      actor.active = false;
+      actor.walking = false;
+      actor.running = false;
+    }
     this.target = null;
     this.colosseumSpar = {
       ...actor,
@@ -728,7 +759,7 @@ export class Game {
       attackAnim: 0,
       spar: true
     };
-    this.emit('toast', `⚔ Đấu tập với ${actor.name} bắt đầu!`);
+    this.emit('toast', `⚔ ${challenge ? 'Trận đấu' : 'Đấu tập'} với ${actor.name} bắt đầu!`);
     return true;
   }
   hitColosseumSpar(damage, range) {
@@ -946,6 +977,9 @@ export class Game {
           role: this.forrestBoudica.active ? 'Nhấn E để nói chuyện (Đang đồng hành)' : 'Nhấn E để mời đồng hành'
         };
       }
+      if (this.p.homeId === 'city_east' && Math.hypot(this.p.x - CITY_EAST_SAINTRESS.x, this.p.y - CITY_EAST_SAINTRESS.y) <= 78) {
+        return CITY_EAST_SAINTRESS;
+      }
       if (this.p.homeId === 'city_side') {
         if (Math.hypot(this.p.x - CITY_BLACKSMITH.x, this.p.y - CITY_BLACKSMITH.y) <= 84) {
           return { ...CITY_BLACKSMITH, role: 'Nhấn E để rèn & mua vũ khí' };
@@ -957,6 +991,8 @@ export class Game {
         }
       }
       if (this.p.homeId === 'colosseum_side' && !this.colosseumSpar) {
+        const challenge = COLOSSEUM_CHALLENGE;
+        if (Math.hypot(challenge.x - this.p.x, challenge.y - this.p.y) <= challenge.radius) return challenge;
         const nearest = this.colosseumActors
           ?.filter(a => Math.hypot(a.x - this.p.x, a.y - this.p.y) <= 84)
           .sort((a, b) => Math.hypot(a.x - this.p.x, a.y - this.p.y) - Math.hypot(b.x - this.p.x, b.y - this.p.y))[0];
@@ -992,6 +1028,7 @@ export class Game {
     }
     let best = null, bestD = 80;
     for (const raw of NPCS) {
+      if (raw.id === 'vampirella' && this.p.vampirellaAlly) continue;
       if(!sameMap(this.p,raw)) continue;
       const n=npcPosition(raw,this.time);
       const d = Math.hypot(n.x - this.p.x, n.y - this.p.y);
@@ -1020,7 +1057,7 @@ export class Game {
       this.emit('toast', 'Hoàn thành nhiệm vụ! +80 vàng · +120 EXP');
     }
   }
-  update(dt, simulateEnemies = true) {
+  update(dt, simulateEnemies = true, simulateRomanChallenge = true) {
     this.worldTime = (performance.now()-this.worldStarted)/1000;
     if (this.paused) return;
     dt = Math.min(dt, .05);
@@ -1036,13 +1073,15 @@ export class Game {
       this.shield.remaining -= dt;
       if (this.shield.remaining <= 0) this.shield = null;
     }
+    if (this.saintressPotionCd > 0) this.saintressPotionCd = Math.max(0, this.saintressPotionCd - dt);
     if (p.mp < maxMp(p)) p.mp = Math.min(maxMp(p), p.mp + dt * 2.5);
     if (isSideView(p)) {
       this.updateSideView(dt);
       this.updateColosseumActors(dt);
       if (p.homeId === 'forrest_side') {
         this.updateForrestCombat(dt);
-      } else if (p.homeId === 'colosseum_side' && this.colosseumSpar) {
+      } else if (p.homeId === 'colosseum_side' && this.colosseumSpar &&
+                 (simulateRomanChallenge || !this.colosseumSpar.roman)) {
         this.updateColosseumSpar(dt);
       }
       for (const f of this.effects) { f.life -= dt; f.y -= dt * 23; }
@@ -1109,7 +1148,6 @@ export class Game {
     updateHealer(this,dt,maxHp(p));
     updateSamuraiAlly(this,dt);
     updateRebeccaAlly(this,dt);
-    if (this.saintressPotionCd > 0) this.saintressPotionCd = Math.max(0, this.saintressPotionCd - dt);
     updateMinoAlly(this,dt);
     updateSaintressAlly(this,dt,maxHp(p));
     updateYamatoAlly(this,dt);
@@ -1442,6 +1480,9 @@ export class Game {
     for (const e of enemies) {
       if(!sameMap(this.p,e)) continue;
       const gateOgre = e.type === 'ogre' || e.type === 'ogreGuard';
+      const isVampireQueen = e.type === 'vampireQueen';
+      const isFlying = e.type === 'bat' || isVampireQueen;
+      if (isFlying) e.attackAnim = Math.max(0, (e.attackAnim || 0) - dt);
       e.hit = Math.max(0, e.hit - dt);
       e.slow = Math.max(0, (e.slow || 0) - dt);
       e.stun = Math.max(0, (e.stun || 0) - dt);
@@ -1458,6 +1499,11 @@ export class Game {
             e.ogreSwing = 0;
             e.walking = false;
             e.attackTimer = 0;
+          }
+          if (isFlying) {
+            e.queenWindup = 0;
+            e.attackTimer = 0;
+            e.walking = false;
           }
           e.frostWind=0;e.frostCd=3;e.frostPulse=false;
           e.slamWind=0;e.slamBurst=0;e.slamPulse=false;e.slamCd=3;
@@ -1479,7 +1525,7 @@ export class Game {
       }
       if (e.boss) e.stun = 0;
       if (e.stun > 0) {
-        if (gateOgre) e.walking = false;
+        if (gateOgre || isFlying) e.walking = false;
         continue;
       }
       const distance = Math.hypot(e.x - p.x, e.y - p.y);
@@ -1495,18 +1541,36 @@ export class Game {
       }
       const ogreMove = gateOgre ? this.ogrePlan(e, dt, p, distance) : null;
       if (ogreMove) ({tx, ty} = ogreMove);
-      else if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath','samurai_puppet'].includes(e.type)?(distance<420?{tx:p.x,ty:p.y}:{tx:e.homeX,ty:e.homeY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
+      else if (isVampireQueen) {
+        const nearLair = Math.hypot(p.x - e.homeX, p.y - e.homeY) <= 475;
+        const pursuing = nearLair && distance < 360;
+        tx = pursuing ? p.x : e.homeX;
+        ty = pursuing ? p.y : e.homeY;
+      } else if (e.boss) ({tx,ty}=e.type==='kassyBoss'?{tx:p.x,ty:p.y}:['kraken','mahoraga','sukuna','goliath','samurai_puppet'].includes(e.type)?(distance<420?{tx:p.x,ty:p.y}:{tx:e.homeX,ty:e.homeY}):e.type==='frostKing'?frostPlan(this,e,dt,p,distance):e.type==='samurai'?samuraiPlan(this,e,dt,p,distance):bossPlan(this,e,dt,p,distance));
       if (['kassyBoss','kraken','mahoraga','sukuna','goliath','dragon','samurai','frostKing'].includes(e.type)) e.facing = p.x >= e.x ? 1 : -1;
       const d = Math.hypot(tx - e.x, ty - e.y);
-      if (gateOgre) e.walking = false;
-      if (d > 20) {
+      if (gateOgre || isFlying) e.walking = false;
+      if (isFlying && distance < e.reach && p.x !== e.x) e.facing = p.x > e.x ? 1 : -1;
+      let queenStrike = false;
+      if (isVampireQueen) {
+        if (distance >= e.reach) e.queenWindup = 0;
+        else if (e.attackTimer <= 0) {
+          e.queenWindup = e.queenWindup > 0 ? e.queenWindup - dt : 0.65;
+          if (e.queenWindup > 0) continue;
+          e.queenWindup = 0;
+          e.attackTimer = e.attackCooldown;
+          e.attackAnim = 0.42;
+          queenStrike = true;
+        }
+      }
+      if (d > 20 && !queenStrike) {
         const speed = (e.speed || (e.type==='kassyBoss'?76:e.type==='samurai'?64:e.type==='ogre'?58:e.type === 'dragon' ? 52 : e.type === 'kitsune' ? 72 : e.type === 'oni' ? 56 : e.type === 'wolf' ? 65 : 38)) * (e.slow > 0 ? .4 : 1);
         const nx = e.x + (tx - e.x) / d * dt * speed,
           ny = e.y + (ty - e.y) / d * dt * speed;
         if (!blocked(nx, ny)) {
           e.x = nx;
           e.y = ny;
-          if (gateOgre) {
+          if (gateOgre || isFlying) {
             e.walking = true;
             if (tx !== e.x) e.facing = tx > e.x ? 1 : -1;
           }
@@ -1514,11 +1578,13 @@ export class Game {
       }
       e.attackTimer -= dt;
       if(e.type==='frostKing' && (e.frostWind>0 || e.returning))continue;
-      const mayStrike = ogreMove ? ogreMove.strike && this.clearShot(p, e) : e.attackTimer <= 0;
+      const mayStrike = isVampireQueen ? queenStrike && this.clearShot(p, e)
+        : ogreMove ? ogreMove.strike && this.clearShot(p, e) : e.attackTimer <= 0;
       if (distance < (e.reach || 31) && mayStrike && this.invulnerable <= 0) {
         const damage = this.absorbShieldDamage(Math.max(1, (e.damage || (e.type==='kassyBoss'?55:e.type==='samurai'?42:e.type==='ogre'?22:e.type === 'dragon' ? 30 : e.type === 'oni' ? 24 : e.type === 'kitsune' ? 20 : e.type === 'wolf' ? 14 : 8)) - gearDefense(p) - attributeBonus(p,'defense')));
         p.hp -= damage;
-        if (!gateOgre) e.attackTimer = 1.2;
+        if (!gateOgre && !isVampireQueen) e.attackTimer = 1.2;
+        if (isFlying) e.attackAnim = 0.42;
         this.invulnerable = .45;
         if (damage === 0) continue;
         this.effects.push({

@@ -6,6 +6,11 @@ export function mapAt(p) {
   return MAPS.find((m) => p.x >= m.x && p.x < m.x + m.w && p.y >= m.y && p.y < m.y + m.h) || MAPS[1];
 }
 
+export function isHalloweenMap(p) {
+  const { id } = mapAt(p);
+  return id === 'halloween' || id === 'halloween_castle';
+}
+
 export function sameMap(a, b) {
   return mapAt(a).id === mapAt(b).id;
 }
