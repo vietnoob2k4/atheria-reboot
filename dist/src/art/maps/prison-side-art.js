@@ -21,6 +21,11 @@ export const PRISON_SADI = Object.freeze({
   facing: -1
 });
 
+export const PRISON_SEWER_GATE = Object.freeze({
+  x: 2140,
+  y: PRISON_SIDE_ROOM.floorY
+});
+
 // Two-story dungeon platforms, stairs & ladders aligned to the rendered prison (2320x408)
 export const PRISON_SIDE_PLATFORMS = Object.freeze([
   { x1: 54, x2: 245, y: 178, passThrough: true },    // Upper entrance & iron gate deck

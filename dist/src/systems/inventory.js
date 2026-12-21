@@ -1,4 +1,4 @@
-import { nearHomeWardrobe } from '../home.js';
+import { nearHomeWardrobe, isSideView } from '../home.js';
 import { GEAR, WARDROBE_SKINS } from '../equipment.js';
 import { PETS } from '../pets.js';
 import { WEAPONS, weaponSoldBy, weaponId, ownedWeapons } from '../weapons.js';
@@ -75,7 +75,7 @@ export function rentHorseMount(game) {
 }
 
 export function togglePlayerMount(game) {
-  if (game.p.scene === 'home') return false;
+  if (game.p.scene === 'home' && !isSideView(game.p)) return false;
   if (game.p.car) {
     const fraction = Math.max(0, Math.min(1, game.p.hp / maxHp(game.p)));
     game.p.carMounted = !game.p.carMounted;

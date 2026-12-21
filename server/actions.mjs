@@ -14,6 +14,7 @@ const HOME_ACTIONS = Object.freeze({
   'enter-bar': 'bar',
   'enter-prison': 'prison',
   'enter-prison-side': 'prison_side',
+  'enter-sewer-side': 'sewer_side',
   'enter-colosseum-side': 'colosseum_side',
   'enter-dojo': 'dojo'
 });
@@ -26,6 +27,7 @@ const SIMPLE_GAME_METHODS = Object.freeze({
   'equip-pet': (g, d) => g.equipPet(d.pet),
   'rent-horse': (g) => g.rentHorse(),
   'mount': (g) => g.toggleMount(),
+  'drive-dodge': (g) => g.driveStreetDodge(),
   'buy-car': (g) => g.buyCar(),
   'recruit-extra': (g, d) => g.recruitExtraAlly(d.id),
   'hire-healer': (g) => g.hireHealer(),
