@@ -25,6 +25,41 @@ export const CITY_PRISON_GATE = Object.freeze({
   y: CITY_SIDE_ROOM.floorY
 });
 
+export const CITY_SIDE_COMPANIONS = Object.freeze([
+  {
+    id: 'city-2b',
+    fighterId: 'nier2b',
+    homeId: 'city_side',
+    name: '2B',
+    title: 'YoRHa No.2 Type B',
+    x: 520,
+    y: CITY_SIDE_ROOM.floorY,
+    facing: 1,
+    hp: 360,
+    damage: 24,
+    allyDmg: 24,
+    gold: 85,
+    xp: 130,
+    color: '#dce4ef'
+  },
+  {
+    id: 'city-a2',
+    fighterId: 'niera2',
+    homeId: 'city_side',
+    name: 'A2',
+    title: 'YoRHa Type A No.2',
+    x: 1320,
+    y: CITY_SIDE_ROOM.floorY,
+    facing: -1,
+    hp: 370,
+    damage: 26,
+    allyDmg: 26,
+    gold: 88,
+    xp: 132,
+    color: '#f08a96'
+  }
+]);
+
 // One-way platforms: arch, wooden balconies, battlements, market stall + cobblestone road
 export const CITY_SIDE_PLATFORMS = Object.freeze([
   { x1: 185, x2: 315, y: 224, passThrough: true },   // Stone arch

@@ -561,16 +561,20 @@ function worldTreePanel() {
     { id: 'modern', wp: 'side_modern', label: 'Căn Hộ 1202', sub: 'Nhà của bạn', x: 575, y: 58, w: 125 },
 
     { id: 'street_west', wp: 'side_street_west', label: 'Khu Phố Tây', sub: 'Cammy · Chun-Li · Mai', x: 255, y: 152, w: 140 },
-    { id: 'street', wp: 'side_street', label: 'Khu Phố', sub: 'Perona · Vũ khí', x: 415, y: 152, w: 126 },
+    { id: 'street', wp: 'side_street', label: 'Khu Phố', sub: 'Perona · Gojo · Vũ khí', x: 415, y: 152, w: 126 },
+    { id: 'jjk_side', wp: 'side_jjk', label: 'Lĩnh Vực JJK', sub: 'Sukuna · Mahoraga', x: 745, y: 58, w: 132 },
     { id: 'street_bar', wp: 'side_street_bar', label: 'Khu Phố Đêm', sub: 'Cửa Quán Bar', x: 575, y: 152, w: 126 },
     { id: 'bar_side', wp: 'side_bar', label: 'Quán Bar', sub: 'Bên trong Bar', x: 725, y: 152, w: 116 },
 
     // Thế Giới Aetheria (hàng dưới)
     { id: 'mainhouse_inside', wp: 'side_mainhouse_inside', label: 'Trong Nhà Gỗ', sub: 'Tủ đồ', x: 95, y: 268, w: 120 },
+    { id: 'backforrest', wp: 'side_backforrest', label: 'Rừng Sau Nhà', sub: 'Cửa hang · Suối rừng', x: 95, y: 356, w: 128 },
+    { id: 'backforrest_west', wp: 'side_backforrest_west', label: 'Đền Rồng Tây', sub: 'Boss Hỏa Long Vorgath', x: 95, y: 432, w: 136 },
+    { id: 'cave_side', wp: 'side_cave', label: 'Hang Động', sub: 'Elda · Delva · Misery', x: 235, y: 356, w: 132 },
     { id: 'mainhouse', wp: 'side_mainhouse', label: 'Nhà Rừng', sub: 'Perona', x: 235, y: 268, w: 116 },
     { id: 'village_side', wp: 'side_village', label: 'Làng Ánh Dương', sub: 'Elara · Lính canh', x: 375, y: 268, w: 126 },
     { id: 'forrest_side', wp: 'side_forrest', label: 'Khu Rừng Sói', sub: 'Sói · Boudica', x: 515, y: 268, w: 120 },
-    { id: 'city_side', wp: 'side_city', label: 'TP Trung Cổ', sub: 'Thợ rèn · Cổng ngục', x: 655, y: 268, w: 126 },
+    { id: 'city_side', wp: 'side_city', label: 'TP Trung Cổ', sub: '2B · A2 · Thợ rèn', x: 655, y: 268, w: 126 },
     { id: 'city_east', wp: 'side_city_east', label: 'Khu Phố Đông', sub: 'Thánh Nữ · Đấu Trường', x: 795, y: 268, w: 128 },
     { id: 'japan_side', wp: 'side_japan', label: 'Hoa Anh Đào', sub: 'Đền Thần Nhật Bản', x: 935, y: 268, w: 128 },
     { id: 'ninja_village', wp: 'side_ninja_village', label: 'Làng Ninja', sub: 'Asagi · Asuka · Sakura', x: 1085, y: 268, w: 132 },
@@ -593,10 +597,14 @@ function worldTreePanel() {
     ['hall', 'modern', false],
     ['hall', 'street', false],
     ['street_west', 'street', false],
+    ['street', 'jjk_side', true],
     ['street', 'street_bar', false],
     ['street_bar', 'bar_side', false],
     ['street', 'mainhouse', true],
     ['mainhouse_inside', 'mainhouse', false],
+    ['backforrest', 'mainhouse', false],
+  ['backforrest_west', 'backforrest', false],
+  ['backforrest', 'cave_side', true],
     ['mainhouse', 'village_side', false],
     ['village_side', 'forrest_side', false],
     ['forrest_side', 'city_side', false],
@@ -631,7 +639,7 @@ function worldTreePanel() {
     </g>`;
   }).join('');
 
-  open(`<div class="eyebrow">BẢN ĐỒ NHÁNH SIDE-VIEW</div><h2>🌳 Cây Thế Giới Aetheria</h2><p>${locationText}</p><div class="world-tree-scroll"><svg class="world-tree-svg" viewBox="0 0 1170 410" aria-label="Cây thế giới side-view">${edgeSvg}${nodeSvg}</svg></div><p style="font-size:12px;opacity:.85">Đường liền: đi bộ/thang máy qua lại · Đường nét đứt: cổng dịch chuyển NPC · Bấm trực tiếp vào một vùng để dịch chuyển.</p>`);
+  open(`<div class="eyebrow">BẢN ĐỒ NHÁNH SIDE-VIEW</div><h2>🌳 Cây Thế Giới Aetheria</h2><p>${locationText}</p><div class="world-tree-scroll"><svg class="world-tree-svg" viewBox="0 0 1170 472" aria-label="Cây thế giới side-view">${edgeSvg}${nodeSvg}</svg></div><p style="font-size:12px;opacity:.85">Đường liền: đi bộ/thang máy qua lại · Đường nét đứt: cổng dịch chuyển NPC · Bấm trực tiếp vào một vùng để dịch chuyển.</p>`);
 
   for (const el of content.querySelectorAll('[data-wt-wp]')) {
     el.onclick = async () => {
@@ -747,9 +755,9 @@ function npcPanel(id) {
     return;
   }
   if (id === 'home-wardrobe') { wardrobePanel(); return; }
-  if (id === 'home-entry' || id === 'home-exit' || id === 'modern-entry' || id === 'roof-entry' || id === 'mainhouse-inside-entry' || id === 'bar-side-entry' || id === 'prison-side-entry' || id === 'sewer-side-entry' || id === 'colosseum-side-entry' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
+  if (id === 'home-entry' || id === 'home-exit' || id === 'modern-entry' || id === 'roof-entry' || id === 'mainhouse-inside-entry' || id === 'bar-side-entry' || id === 'prison-side-entry' || id === 'sewer-side-entry' || id === 'cave-side-entry' || id === 'colosseum-side-entry' || id === 'yuna-home-entry' || id === 'bar-entry' || id === 'prison-entry' || id === 'dojo-entry') {
     game.keys.clear(); game.target = null; game.analog = null;
-    if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'bar-side-entry' ? 'enter-bar-side' : id === 'prison-side-entry' ? 'enter-prison-side' : id === 'sewer-side-entry' ? 'enter-sewer-side' : id === 'colosseum-side-entry' ? 'enter-colosseum-side' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'modern-entry' ? 'enter-modern' : id === 'roof-entry' ? 'enter-roof' : id === 'mainhouse-inside-entry' ? 'enter-mainhouse-inside' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'bar-side-entry' ? 'bar_side' : id === 'prison-side-entry' ? 'prison_side' : id === 'sewer-side-entry' ? 'sewer_side' : id === 'colosseum-side-entry' ? 'colosseum_side' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : id === 'modern-entry' ? 'modern' : id === 'roof-entry' ? 'roof' : id === 'mainhouse-inside-entry' ? 'mainhouse_inside' : 'player'); game.save(storage); }
+    if (network.managed) network.send(id === 'bar-entry' ? 'enter-bar' : id === 'bar-side-entry' ? 'enter-bar-side' : id === 'prison-side-entry' ? 'enter-prison-side' : id === 'sewer-side-entry' ? 'enter-sewer-side' : id === 'cave-side-entry' ? 'enter-cave-side' : id === 'colosseum-side-entry' ? 'enter-colosseum-side' : id === 'prison-entry' ? 'enter-prison' : id === 'dojo-entry' ? 'enter-dojo' : id === 'yuna-home-entry' ? 'enter-yuna-home' : id === 'modern-entry' ? 'enter-modern' : id === 'roof-entry' ? 'enter-roof' : id === 'mainhouse-inside-entry' ? 'enter-mainhouse-inside' : id === 'home-entry' ? 'enter-home' : 'exit-home'); else { game.changeHome(id !== 'home-exit', id === 'bar-entry' ? 'bar' : id === 'bar-side-entry' ? 'bar_side' : id === 'prison-side-entry' ? 'prison_side' : id === 'sewer-side-entry' ? 'sewer_side' : id === 'cave-side-entry' ? 'cave_side' : id === 'colosseum-side-entry' ? 'colosseum_side' : id === 'prison-entry' ? 'prison' : id === 'dojo-entry' ? 'dojo' : id === 'yuna-home-entry' ? 'yuna' : id === 'modern-entry' ? 'modern' : id === 'roof-entry' ? 'roof' : id === 'mainhouse-inside-entry' ? 'mainhouse_inside' : 'player'); game.save(storage); }
     sync(); return;
   }
   const dojoNPC = game.nearestNPC();
@@ -879,10 +887,48 @@ function renderNpcPanel(id) {
     $('close-roof-demon').onclick = close;
   } else if (id === 'prison-sadi') {
     open(`<div class="eyebrow">QUẢN NGỤC · SADI</div><h2>Trại giam Hoàng Thành</h2><p>Chào lữ khách, ta là <b>Quản Ngục Sadi</b> phụ trách khu ngục tối của Thành phố Trung Cổ. Mọi phạm nhân nguy hiểm đều bị giam giữ sau những song sắt dưới này — hãy giữ trật tự khi đi qua các tầng xà lim.</p>`);
-  } else if (['colosseum-marl', 'colosseum-mino', 'colosseum-rebecca', 'street-cammy', 'street-chunli', 'street-mai', 'hell-demon2', 'hell-demon3', 'japan-yamato', 'ninja-asagi', 'ninja-asuka', 'ninja-sakura', 'ninja-twintail'].includes(id)) {
+  } else if (id === 'jjk-challenge') {
+    open(`<div class="eyebrow">LĨNH VỰC CHÚ THUẬT · CHỌN BOSS</div><h2>Đối đầu Vua Nguyền Rủa hoặc Dị Giới Thần Tướng</h2><p>Chọn 1 trong 2 con Boss để bắt đầu trận chiến sinh tử. Bạn cũng có thể nhờ <b>Gojo Satoru</b> đồng hành hỗ trợ chiến đấu!</p><div class="auth-actions"><button class="primary" id="jjk-sukuna">⚔ Đấu Ryomen Sukuna</button><button class="primary" id="jjk-mahoraga">⚔ Đấu Mahoraga</button><button id="jjk-close">Đóng</button></div>`);
+    $('jjk-sukuna').onclick = async () => {
+      if (network.managed) await network.send('colosseum-spar', { fighter: 'sukuna' });
+      else game.startColosseumSpar('sukuna');
+      close(); sync();
+    };
+    $('jjk-mahoraga').onclick = async () => {
+      if (network.managed) await network.send('colosseum-spar', { fighter: 'mahoraga' });
+      else game.startColosseumSpar('mahoraga');
+      close(); sync();
+    };
+    $('jjk-close').onclick = close;
+  } else if (id === 'jjk-gojo') {
+    const gojoActor = game.colosseumActors?.find(a => a.fighterId === 'gojo');
+    open(`<div class="eyebrow">CHÚ THUẬT SƯ ĐẶC CẤP · GOJO SATORU</div><h2>${gojoActor?.active ? 'Đang đồng hành cùng bạn' : 'Lĩnh Vực Chú Thuật (JJK)'}</h2><p>Nơi đây đang bị phong ấn bởi hai thực thể nguyền rủa cực mạnh: <b>Ryomen Sukuna</b> và <b>Mahoraga</b>. Ngươi muốn tự mình đối đầu hay nhờ ta đồng hành hỗ trợ?</p><div class="auth-actions"><button class="primary" id="jjk-gojo-follow">${gojoActor?.active ? 'Đứng chờ tại đây' : '✦ Nhờ Gojo đồng hành'}</button><button id="jjk-gojo-sukuna">⚔ Đấu Sukuna</button><button id="jjk-gojo-mahoraga">⚔ Đấu Mahoraga</button><button id="jjk-gojo-exit">🚪 Về Khu Phố</button><button id="jjk-gojo-close">Đóng</button></div>`);
+    $('jjk-gojo-follow').onclick = async () => {
+      const follow = !gojoActor?.active;
+      if (network.managed) await network.send('toggle-colosseum-follow', { fighter: 'gojo', follow });
+      else game.toggleColosseumFollow('gojo', follow);
+      close(); sync();
+    };
+    $('jjk-gojo-sukuna').onclick = async () => {
+      if (network.managed) await network.send('colosseum-spar', { fighter: 'sukuna' });
+      else game.startColosseumSpar('sukuna');
+      close(); sync();
+    };
+    $('jjk-gojo-mahoraga').onclick = async () => {
+      if (network.managed) await network.send('colosseum-spar', { fighter: 'mahoraga' });
+      else game.startColosseumSpar('mahoraga');
+      close(); sync();
+    };
+    $('jjk-gojo-exit').onclick = async () => {
+      if (network.managed) await network.send('exit-home');
+      else { game.changeHome(false); game.save(storage); }
+      close(); sync();
+    };
+    $('jjk-gojo-close').onclick = close;
+  } else if (['colosseum-marl', 'colosseum-mino', 'colosseum-rebecca', 'street-cammy', 'street-chunli', 'street-mai', 'street-gojo', 'hell-demon2', 'hell-demon3', 'japan-yamato', 'ninja-asagi', 'ninja-asuka', 'ninja-sakura', 'ninja-twintail', 'cave-elda', 'cave-delva', 'cave-misery', 'city-2b', 'city-a2'].includes(id)) {
     const actor = game.colosseumActors?.find(a => a.id === id);
     if (!actor) return;
-    const inArena = p.homeId === (actor.homeId || 'colosseum_side');
+    const inArena = p.homeId === (actor.homeId || 'colosseum_side') && !['cave_side', 'city_side'].includes(actor.homeId || 'colosseum_side');
     const bios = {
       marl: 'Võ sĩ quyền cước nhanh nhẹn luôn tập luyện trên cát Đấu Trường. Có thể đi theo hỗ trợ hoặc đấu tập cận chiến.',
       mino: 'Chiến binh cầm đại phủ dũng mãnh của Đấu Trường Hoàng Thành. Sức đánh mạnh mẽ khi đồng hành hoặc đấu tập.',
@@ -890,16 +936,45 @@ function renderNpcPanel(id) {
       cammy: 'Đặc nhiệm Delta Red với tốc độ ra đòn chớp nhoáng trên phố Tây. Sẵn sàng đồng hành hoặc tỷ thí cùng bạn.',
       chunli: 'Thanh tra Interpol tinh thông Bách Liệt Cước và Khí Công Chưởng. Có thể mời đi theo hoặc thách đấu trực tiếp.',
       mai: 'Nữ ninja Shiranui sử dụng quạt lửa uyển chuyển. Có thể đồng hành chiến đấu hoặc tỷ thí giao hữu.',
+      gojo: 'Chú Thuật Sư Đặc Cấp sở hữu Vô Hạn Chú Thuật đang đứng tại góc Khu Phố Hiện Đại. Có thể mời đồng hành hoặc tỷ thí giao hữu.',
       hell_demon2: 'Nữ Quỷ sử dụng Hỏa Chùy rực lửa tuần tra dưới vực dung nham Quỷ Giới.',
       hell_demon3: 'Nữ Quỷ Cánh Đỏ cầm đại rìu canh giữ các tầng đá obsidian trong Quỷ Giới.',
       yamato: 'Kiếm sĩ mạnh mẽ trấn giữ cổng Thị Trấn Hoa Anh Đào. Sẵn sàng đồng hành hoặc tỷ thí cùng bạn.',
       asagi: 'Nữ ninja huyền thoại của Làng Ninja. Sẵn sàng đồng hành chiến đấu hoặc tỷ thí giao hữu.',
       asuka: 'Kunoichi Hoa Anh Đào nhanh nhẹn tại Làng Ninja. Có thể mời đi theo hoặc đấu tập.',
       sakura: 'Nữ kiếm sĩ kiên cường canh giữ Làng Ninja. Sẵn sàng đồng hành hoặc tỷ thí cùng bạn.',
-      twintail_ninja: 'Nữ ninja song bím tinh thông Ninjitsu. Có thể đồng hành hoặc đấu tập trực tiếp.'
+      twintail_ninja: 'Nữ ninja song bím tinh thông Ninjitsu. Có thể đồng hành hoặc đấu tập trực tiếp.',
+      elda: 'Nữ chiến binh cầm đại phủ đầy uy lực đang chờ trong Hang Động Ngầm. Có thể chọn đồng hành cùng bạn.',
+      delva: 'Thánh kỵ sĩ mang đại kiếm và khiên tròn sẵn sàng bảo vệ bạn trên mọi nẻo đường.',
+      misery: 'Nữ pháp sư hắc ám tinh thông phép thuật xoáy tím, có thể đồng hành hỗ trợ chiến đấu.',
+      nier2b: 'Chiến binh YoRHa 2B với kiếm thuật chuẩn xác đang chờ tại Thành Phố Trung Cổ. Có thể chọn đồng hành cùng bạn.',
+      niera2: 'Chiến binh YoRHa A2 mạnh mẽ và quyết đoán đang chờ tại Thành Phố Trung Cổ. Có thể chọn đồng hành cùng bạn.'
     };
-    const homeLabel = (actor.homeId || 'colosseum_side') === 'street_west' ? 'Chờ chiến tại Khu Phố Tây' : (actor.homeId || 'colosseum_side') === 'hell_side' ? 'Tuần tra tại Quỷ Giới' : (actor.homeId || 'colosseum_side') === 'japan_side' ? 'Trấn giữ Thị Trấn Hoa Anh Đào' : (actor.homeId || 'colosseum_side') === 'ninja_village' ? 'Đứng chờ tại Làng Ninja' : 'Chờ chiến tại Đấu Trường';
-    open(`<div class="eyebrow">${actor.title.toUpperCase()} · ${actor.name.toUpperCase()}</div><h2>${actor.active ? 'Đang đồng hành cùng bạn' : homeLabel}</h2><p>${bios[actor.fighterId] || ''}</p><div class="auth-actions">${inArena ? '<button class="primary" id="colosseum-spar">⚔ Thách đấu</button>' : ''}<button class="${inArena ? '' : 'primary'}" id="colosseum-follow">${actor.active ? 'Đứng chờ tại đây' : '✦ Đồng hành'}</button><button id="colosseum-close">Đóng</button></div>`);
+    const homeLabel = (actor.homeId || 'colosseum_side') === 'street_west' ? 'Chờ chiến tại Khu Phố Tây' : (actor.homeId || 'colosseum_side') === 'street' ? 'Đứng chờ tại góc Khu Phố Hiện Đại' : (actor.homeId || 'colosseum_side') === 'hell_side' ? 'Tuần tra tại Quỷ Giới' : (actor.homeId || 'colosseum_side') === 'japan_side' ? 'Trấn giữ Thị Trấn Hoa Anh Đào' : (actor.homeId || 'colosseum_side') === 'ninja_village' ? 'Đứng chờ tại Làng Ninja' : (actor.homeId || 'colosseum_side') === 'cave_side' ? 'Đứng chờ trong Hang Động Ngầm' : (actor.homeId || 'colosseum_side') === 'city_side' ? 'Đứng chờ tại Thành Phố Trung Cổ' : 'Chờ chiến tại Đấu Trường';
+    const isGojoInJjk = actor.fighterId === 'gojo' && p.homeId === 'jjk_side';
+    const isGojoOnStreet = actor.fighterId === 'gojo' && p.homeId === 'street';
+    open(`<div class="eyebrow">${actor.title.toUpperCase()} · ${actor.name.toUpperCase()}</div><h2>${actor.active ? 'Đang đồng hành cùng bạn' : homeLabel}</h2><p>${bios[actor.fighterId] || ''}</p><div class="auth-actions">${isGojoOnStreet ? '<button class="primary" id="gojo-enter-jjk">🌀 Đến Lĩnh Vực Chú Thuật (JJK)</button>' : ''}${isGojoInJjk ? '<button class="primary" id="gojo-boss-sukuna">⚔ Đấu Sukuna</button><button class="primary" id="gojo-boss-mahoraga">⚔ Đấu Mahoraga</button>' : ''}${inArena ? '<button class="primary" id="colosseum-spar">⚔ Thách đấu</button>' : ''}<button class="${inArena || isGojoOnStreet || isGojoInJjk ? '' : 'primary'}" id="colosseum-follow">${actor.active ? 'Đứng chờ tại đây' : '✦ Đồng hành'}</button><button id="colosseum-close">Đóng</button></div>`);
+    if ($('gojo-enter-jjk')) {
+      $('gojo-enter-jjk').onclick = async () => {
+        if (network.managed) await network.send('enter-jjk-side');
+        else { game.changeHome(true, 'jjk_side'); game.save(storage); }
+        close(); sync();
+      };
+    }
+    if ($('gojo-boss-sukuna')) {
+      $('gojo-boss-sukuna').onclick = async () => {
+        if (network.managed) await network.send('colosseum-spar', { fighter: 'sukuna' });
+        else game.startColosseumSpar('sukuna');
+        close(); sync();
+      };
+    }
+    if ($('gojo-boss-mahoraga')) {
+      $('gojo-boss-mahoraga').onclick = async () => {
+        if (network.managed) await network.send('colosseum-spar', { fighter: 'mahoraga' });
+        else game.startColosseumSpar('mahoraga');
+        close(); sync();
+      };
+    }
     if ($('colosseum-spar')) {
       $('colosseum-spar').onclick = async () => {
         if (network.managed) await network.send('colosseum-spar', { fighter: actor.fighterId });
@@ -1390,7 +1465,7 @@ function sync() {
     renderer.drawHudPortrait($('hero-portrait'), p);
     portraitKey = appearanceKey;
   }
-  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'bar_side' ? 'QUÁN BAR' : p.homeId === 'street_bar' ? 'KHU PHỐ ĐÊM · QUÁN BAR' : p.homeId === 'prison_side' ? 'NHÀ TÙ TRUNG CỔ' : p.homeId === 'sewer_side' ? 'CỐNG NGẦM NHÀ TÙ' : p.homeId === 'colosseum_side' ? 'ĐẤU TRƯỜNG TRUNG CỔ' : p.homeId === 'jungle_side' ? 'AETHERIA · RỪNG RẬM NHIỆT ĐỚI' : p.homeId === 'japan_side' ? 'AETHERIA · THỊ TRẤN HOA ANH ĐÀO' : p.homeId === 'ninja_village' ? 'AETHERIA · LÀNG NINJA' : p.homeId === 'city_east' ? 'AETHERIA · KHU PHỐ ĐÔNG' : p.homeId === 'city_side' ? 'AETHERIA · THÀNH PHỐ TRUNG CỔ' : p.homeId === 'forrest_side' ? 'AETHERIA · KHU RỪNG SÓI' : p.homeId === 'village_side' ? 'AETHERIA · LÀNG ÁNH DƯƠNG' : p.homeId === 'mainhouse_inside' ? 'AETHERIA · TRONG NHÀ' : p.homeId === 'mainhouse' ? 'AETHERIA · NHÀ RỪNG' : p.homeId === 'street' ? 'KHU PHỐ' : p.homeId === 'street_west' ? 'KHU PHỐ TÂY' : p.homeId === 'roof' ? 'TẦNG THƯỢNG CHUNG CƯ' : p.homeId === 'hell_side' ? 'QUỶ GIỚI' : p.homeId === 'hall' ? 'HÀNH LANG CĂN HỘ' : p.homeId === 'modern' ? 'CĂN HỘ HIỆN ĐẠI' : p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
+  document.querySelector('.map-card span').textContent = p.scene === 'home' ? (p.homeId === 'bar_side' ? 'QUÁN BAR' : p.homeId === 'street_bar' ? 'KHU PHỐ ĐÊM · QUÁN BAR' : p.homeId === 'prison_side' ? 'NHÀ TÙ TRUNG CỔ' : p.homeId === 'sewer_side' ? 'CỐNG NGẦM NHÀ TÙ' : p.homeId === 'colosseum_side' ? 'ĐẤU TRƯỜNG TRUNG CỔ' : p.homeId === 'jungle_side' ? 'AETHERIA · RỪNG RẬM NHIỆT ĐỚI' : p.homeId === 'japan_side' ? 'AETHERIA · THỊ TRẤN HOA ANH ĐÀO' : p.homeId === 'ninja_village' ? 'AETHERIA · LÀNG NINJA' : p.homeId === 'city_east' ? 'AETHERIA · KHU PHỐ ĐÔNG' : p.homeId === 'city_side' ? 'AETHERIA · THÀNH PHỐ TRUNG CỔ' : p.homeId === 'forrest_side' ? 'AETHERIA · KHU RỪNG SÓI' : p.homeId === 'village_side' ? 'AETHERIA · LÀNG ÁNH DƯƠNG' : p.homeId === 'mainhouse_inside' ? 'AETHERIA · TRONG NHÀ' : p.homeId === 'mainhouse' ? 'AETHERIA · NHÀ RỪNG' : p.homeId === 'backforrest' ? 'AETHERIA · KHU RỪNG SAU NHÀ' : p.homeId === 'backforrest_west' ? 'AETHERIA · ĐỀN RỒNG RỪNG TÂY' : p.homeId === 'cave_side' ? 'AETHERIA · HANG ĐỘNG NGẦM' : p.homeId === 'street' ? 'KHU PHỐ' : p.homeId === 'street_west' ? 'KHU PHỐ TÂY' : p.homeId === 'jjk_side' ? 'LĨNH VỰC CHÚ THUẬT · JJK' : p.homeId === 'roof' ? 'TẦNG THƯỢNG CHUNG CƯ' : p.homeId === 'hell_side' ? 'QUỶ GIỚI' : p.homeId === 'hall' ? 'HÀNH LANG CĂN HỘ' : p.homeId === 'modern' ? 'CĂN HỘ HIỆN ĐẠI' : p.homeId === 'yuna' ? 'NHÀ CỦA YUNA' : p.homeId === 'bar' ? 'QUÁN BAR' : p.homeId === 'prison' ? 'NHÀ TÙ' : p.homeId === 'dojo' ? 'VÕ ĐƯỜNG' : 'NHÀ CỦA BẠN') : p.scene === 'arena' || p.duel ? 'ĐẤU TRƯỜNG' : mapAt(p).name.toUpperCase();
   document.querySelector('.quest-float').hidden = p.scene === 'home';
   $('hero-name').textContent = p.name;
   $('level').textContent = $('level-bottom').textContent = p.level;

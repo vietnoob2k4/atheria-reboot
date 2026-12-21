@@ -15,6 +15,8 @@ const HOME_ACTIONS = Object.freeze({
   'enter-prison': 'prison',
   'enter-prison-side': 'prison_side',
   'enter-sewer-side': 'sewer_side',
+  'enter-cave-side': 'cave_side',
+  'enter-jjk-side': 'jjk_side',
   'enter-colosseum-side': 'colosseum_side',
   'enter-dojo': 'dojo'
 });

@@ -1,6 +1,6 @@
 import {SNOW,paintSnow,drawSnowEnemy,drawRiflewoman,drawYunaCampfire,YUNA_CABIN} from './snow.js';
 import {MAPS,mapAt,mapCamera,mapViewport} from './maps.js';
-import { HOME, MODERN_ROOM, HALL_ROOM, ROOF_ROOM, HELL_SIDE_ROOM, STREET_ROOM, STREET_WEST_ROOM, STREET_BAR_ROOM, BAR_SIDE_ROOM, MAINHOUSE_ROOM, MAINHOUSE_INSIDE_ROOM, VILLAGE_SIDE_ROOM, FORREST_SIDE_ROOM, CITY_SIDE_ROOM, CITY_EAST_ROOM, PRISON_SIDE_ROOM, SEWER_SIDE_ROOM, COLOSSEUM_SIDE_ROOM, JUNGLE_SIDE_ROOM, JAPAN_SIDE_ROOM, NINJA_VILLAGE_ROOM, SIDE_PILLARS, HOME_WARDROBE, MODERN_WARDROBE, INSIDE_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
+import { HOME, MODERN_ROOM, HALL_ROOM, ROOF_ROOM, HELL_SIDE_ROOM, STREET_ROOM, STREET_WEST_ROOM, JJK_SIDE_ROOM, STREET_BAR_ROOM, BAR_SIDE_ROOM, MAINHOUSE_ROOM, BACKFORREST_ROOM, BACKFORREST_WEST_ROOM, CAVE_SIDE_ROOM, MAINHOUSE_INSIDE_ROOM, VILLAGE_SIDE_ROOM, FORREST_SIDE_ROOM, CITY_SIDE_ROOM, CITY_EAST_ROOM, PRISON_SIDE_ROOM, SEWER_SIDE_ROOM, COLOSSEUM_SIDE_ROOM, JUNGLE_SIDE_ROOM, JAPAN_SIDE_ROOM, NINJA_VILLAGE_ROOM, SIDE_PILLARS, HOME_WARDROBE, MODERN_WARDROBE, INSIDE_WARDROBE, VILLAGE_HOUSES, paintHome, BAR_PORTAL, PRISON_PORTAL, DOJO_PORTAL } from './home.js';
 import { paintRoomFromSheet } from './art/maps/home-art.js';
 import { paintModernRoomFromSheet, drawModernNeighbor, MODERN_NEIGHBOR } from './art/maps/modern-room-art.js';
 import { paintHallFromSheet } from './art/maps/hall-art.js';
@@ -9,9 +9,14 @@ import { paintHellSideFromSheet } from './art/maps/hell-side-art.js';
 import { ROOF_DEMON, drawRoofDemon } from './art/chars/roof-demon-art.js';
 import { paintStreetFromSheet, STREET_PERONA, STREET_WEAPON_DEALER } from './art/maps/street-art.js';
 import { paintStreetWestFromSheet } from './art/maps/street-west-art.js';
+import { JJK_CHALLENGE, JJK_GOJO_NPC, paintJjkSideFromSheet } from './art/maps/jjk-side-art.js';
+import { drawJjkBoss } from './art/bosses/jjk-bosses-art.js';
 import { paintStreetBarFromSheet } from './art/maps/street-bar-art.js';
 import { paintBarSideFromSheet } from './art/maps/bar-side-art.js';
 import { paintMainhouseFromSheet, MAINHOUSE_PERONA } from './art/maps/mainhouse-art.js';
+import { paintBackforrestFromSheet, BACKFORREST_CAVE_GATE } from './art/maps/backforrest-art.js';
+import { paintBackforrestWestFromSheet } from './art/maps/backforrest-west-art.js';
+import { paintCaveSideFromSheet } from './art/maps/cave-side-art.js';
 import { paintMainhouseInsideFromSheet } from './art/maps/mainhouse-inside-art.js';
 import { paintVillageSideFromSheet, VILLAGE_ELARA, villageSideGuardsAt } from './art/maps/village-side-art.js';
 import { paintForrestSideFromSheet } from './art/maps/forrest-side-art.js';
@@ -25,6 +30,7 @@ import { paintNinjaVillageFromSheet } from './art/maps/ninja-village-art.js';
 import { paintPrisonSideFromSheet, PRISON_SADI, PRISON_SEWER_GATE } from './art/maps/prison-side-art.js';
 import { paintSewerSideFromSheet } from './art/maps/sewer-side-art.js';
 import { drawCrocEnemy } from './art/enemies/crocs-art.js';
+import { drawDragonBoss } from './art/bosses/dragon-art.js';
 import { prisonWardensAt, drawPrisonWarden } from './art/chars/warden-side-art.js';
 import { paintBarFromSheet, drawBarCharacters, drawBarSideCharacters, BAR_SIDE_ACTORS } from './art/maps/bar-art.js';
 import { paintPrisonFromSheet, drawWardenSadi } from './art/maps/prison-art.js';
@@ -66,6 +72,8 @@ import { drawWolfEnemy } from './art/enemies/wolf-art.js';
 import { drawRobberEnemy } from './art/enemies/robber-art.js';
 import { drawRebecca } from './art/chars/rebecca-art.js';
 import { drawStreetFighter } from './art/chars/street-fighters-art.js';
+import { drawGojoSide } from './art/chars/gojo-side-art.js';
+import { drawCaveCompanion } from './art/chars/cave-companions-art.js';
 import { drawHellSideDemon } from './art/chars/hell-demons-side-art.js';
 import { drawMarl } from './art/chars/marl-art.js';
 import { drawMino } from './art/chars/mino-art.js';
@@ -1217,7 +1225,7 @@ export class Renderer {
     }
     const c = this.ctx;
     const scene=game.p.scene;
-    const bounds=scene==='home'?((game.p.homeId==='street'||game.p.homeId==='street_west'||game.p.homeId==='street_bar')?{w:720,h:340}:(game.p.homeId==='mainhouse'||game.p.homeId==='village_side'||game.p.homeId==='forrest_side'||game.p.homeId==='city_side'||game.p.homeId==='city_east'||game.p.homeId==='prison_side'||game.p.homeId==='sewer_side'||game.p.homeId==='colosseum_side'||game.p.homeId==='jungle_side'||game.p.homeId==='japan_side'||game.p.homeId==='ninja_village'||game.p.homeId==='roof'||game.p.homeId==='hell_side')?{w:720,h:380}:game.p.homeId==='mainhouse_inside'?{w:660,h:360}:(game.p.homeId==='modern'||game.p.homeId==='hall'||game.p.homeId==='bar_side')?{w:640,h:330}:{w:HOME.width,h:HOME.height}):scene==='arena'?{w:ARENA.width,h:ARENA.height}:mapAt(game.p);
+    const bounds=scene==='home'?((game.p.homeId==='street'||game.p.homeId==='street_west'||game.p.homeId==='street_bar')?{w:720,h:340}:(game.p.homeId==='mainhouse'||game.p.homeId==='backforrest'||game.p.homeId==='backforrest_west'||game.p.homeId==='cave_side'||game.p.homeId==='jjk_side'||game.p.homeId==='village_side'||game.p.homeId==='forrest_side'||game.p.homeId==='city_side'||game.p.homeId==='city_east'||game.p.homeId==='prison_side'||game.p.homeId==='sewer_side'||game.p.homeId==='colosseum_side'||game.p.homeId==='jungle_side'||game.p.homeId==='japan_side'||game.p.homeId==='ninja_village'||game.p.homeId==='roof'||game.p.homeId==='hell_side')?{w:720,h:380}:game.p.homeId==='mainhouse_inside'?{w:660,h:360}:(game.p.homeId==='modern'||game.p.homeId==='hall'||game.p.homeId==='bar_side')?{w:640,h:330}:{w:HOME.width,h:HOME.height}):scene==='arena'?{w:ARENA.width,h:ARENA.height}:mapAt(game.p);
     const viewport=mapViewport(bounds,w,h);
     w=viewport.w;h=viewport.h;this.viewW=w;this.viewH=h;this.zoom=viewport.zoom;
     c.setTransform(dpr*this.zoom,0,0,dpr*this.zoom,0,0);
@@ -1776,6 +1784,10 @@ export class Renderer {
     const isStreetBar=game.p.homeId==='street_bar';
     const isBarSide=game.p.homeId==='bar_side';
     const isMainhouse=game.p.homeId==='mainhouse';
+    const isBackforrest=game.p.homeId==='backforrest';
+    const isBackforrestWest=game.p.homeId==='backforrest_west';
+    const isCaveSide=game.p.homeId==='cave_side';
+    const isJjkSide=game.p.homeId==='jjk_side';
     const isInside=game.p.homeId==='mainhouse_inside';
     const isVillageSide=game.p.homeId==='village_side';
     const isForrestSide=game.p.homeId==='forrest_side';
@@ -1787,9 +1799,9 @@ export class Renderer {
     const isJungleSide=game.p.homeId==='jungle_side';
     const isJapanSide=game.p.homeId==='japan_side';
     const isNinjaVillage=game.p.homeId==='ninja_village';
-    const isSide=isModern||isHall||isRoof||isStreet||isStreetBar||isBarSide||isMainhouse||isInside||isVillageSide||isForrestSide||isCitySide||isCityEast||isPrisonSide||isSewerSide||isColosseumSide||isJungleSide||isJapanSide||isNinjaVillage||isStreetWest||isHellSide;
-    const roomW=isBarSide?BAR_SIDE_ROOM.width:isStreetBar?STREET_BAR_ROOM.width:isStreetWest?STREET_WEST_ROOM.width:isJungleSide?JUNGLE_SIDE_ROOM.width:isJapanSide?JAPAN_SIDE_ROOM.width:isNinjaVillage?NINJA_VILLAGE_ROOM.width:isHellSide?HELL_SIDE_ROOM.width:isColosseumSide?COLOSSEUM_SIDE_ROOM.width:isPrisonSide?PRISON_SIDE_ROOM.width:isSewerSide?SEWER_SIDE_ROOM.width:isCityEast?CITY_EAST_ROOM.width:isCitySide?CITY_SIDE_ROOM.width:isForrestSide?FORREST_SIDE_ROOM.width:isVillageSide?VILLAGE_SIDE_ROOM.width:isInside?MAINHOUSE_INSIDE_ROOM.width:isMainhouse?MAINHOUSE_ROOM.width:isStreet?STREET_ROOM.width:isRoof?ROOF_ROOM.width:isHall?HALL_ROOM.width:isModern?MODERN_ROOM.width:HOME.width;
-    const roomH=isBarSide?BAR_SIDE_ROOM.height:isStreetBar?STREET_BAR_ROOM.height:isStreetWest?STREET_WEST_ROOM.height:isJungleSide?JUNGLE_SIDE_ROOM.height:isJapanSide?JAPAN_SIDE_ROOM.height:isNinjaVillage?NINJA_VILLAGE_ROOM.height:isHellSide?HELL_SIDE_ROOM.height:isColosseumSide?COLOSSEUM_SIDE_ROOM.height:isPrisonSide?PRISON_SIDE_ROOM.height:isSewerSide?SEWER_SIDE_ROOM.height:isCityEast?CITY_EAST_ROOM.height:isCitySide?CITY_SIDE_ROOM.height:isForrestSide?FORREST_SIDE_ROOM.height:isVillageSide?VILLAGE_SIDE_ROOM.height:isInside?MAINHOUSE_INSIDE_ROOM.height:isMainhouse?MAINHOUSE_ROOM.height:isStreet?STREET_ROOM.height:isRoof?ROOF_ROOM.height:isHall?HALL_ROOM.height:isModern?MODERN_ROOM.height:HOME.height;
+    const isSide=isModern||isHall||isRoof||isStreet||isStreetBar||isBarSide||isMainhouse||isBackforrest||isBackforrestWest||isCaveSide||isJjkSide||isInside||isVillageSide||isForrestSide||isCitySide||isCityEast||isPrisonSide||isSewerSide||isColosseumSide||isJungleSide||isJapanSide||isNinjaVillage||isStreetWest||isHellSide;
+    const roomW=isBarSide?BAR_SIDE_ROOM.width:isStreetBar?STREET_BAR_ROOM.width:isStreetWest?STREET_WEST_ROOM.width:isJjkSide?JJK_SIDE_ROOM.width:isJungleSide?JUNGLE_SIDE_ROOM.width:isJapanSide?JAPAN_SIDE_ROOM.width:isNinjaVillage?NINJA_VILLAGE_ROOM.width:isHellSide?HELL_SIDE_ROOM.width:isColosseumSide?COLOSSEUM_SIDE_ROOM.width:isPrisonSide?PRISON_SIDE_ROOM.width:isSewerSide?SEWER_SIDE_ROOM.width:isCityEast?CITY_EAST_ROOM.width:isCitySide?CITY_SIDE_ROOM.width:isForrestSide?FORREST_SIDE_ROOM.width:isVillageSide?VILLAGE_SIDE_ROOM.width:isInside?MAINHOUSE_INSIDE_ROOM.width:isMainhouse?MAINHOUSE_ROOM.width:isBackforrest?BACKFORREST_ROOM.width:isBackforrestWest?BACKFORREST_WEST_ROOM.width:isCaveSide?CAVE_SIDE_ROOM.width:isStreet?STREET_ROOM.width:isRoof?ROOF_ROOM.width:isHall?HALL_ROOM.width:isModern?MODERN_ROOM.width:HOME.width;
+    const roomH=isBarSide?BAR_SIDE_ROOM.height:isStreetBar?STREET_BAR_ROOM.height:isStreetWest?STREET_WEST_ROOM.height:isJjkSide?JJK_SIDE_ROOM.height:isJungleSide?JUNGLE_SIDE_ROOM.height:isJapanSide?JAPAN_SIDE_ROOM.height:isNinjaVillage?NINJA_VILLAGE_ROOM.height:isHellSide?HELL_SIDE_ROOM.height:isColosseumSide?COLOSSEUM_SIDE_ROOM.height:isPrisonSide?PRISON_SIDE_ROOM.height:isSewerSide?SEWER_SIDE_ROOM.height:isCityEast?CITY_EAST_ROOM.height:isCitySide?CITY_SIDE_ROOM.height:isForrestSide?FORREST_SIDE_ROOM.height:isVillageSide?VILLAGE_SIDE_ROOM.height:isInside?MAINHOUSE_INSIDE_ROOM.height:isMainhouse?MAINHOUSE_ROOM.height:isBackforrest?BACKFORREST_ROOM.height:isBackforrestWest?BACKFORREST_WEST_ROOM.height:isCaveSide?CAVE_SIDE_ROOM.height:isStreet?STREET_ROOM.height:isRoof?ROOF_ROOM.height:isHall?HALL_ROOM.height:isModern?MODERN_ROOM.height:HOME.height;
     if(!this.homeTerrain || this.homeTerrainId!==(game.p.homeId||'player')) {
       this.homeTerrainId=game.p.homeId||'player';
       this.homeTerrain=document.createElement('canvas');
@@ -1799,6 +1811,8 @@ export class Renderer {
         paintBarSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isStreetWest) {
         paintStreetWestFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isJjkSide) {
+        paintJjkSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isStreetBar) {
         paintStreetBarFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isJungleSide) {
@@ -1825,6 +1839,12 @@ export class Renderer {
         paintMainhouseInsideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isMainhouse) {
         paintMainhouseFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isBackforrest) {
+        paintBackforrestFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isBackforrestWest) {
+        paintBackforrestWestFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
+      } else if(isCaveSide) {
+        paintCaveSideFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isStreet) {
         paintStreetFromSheet(hc, roomW, roomH, () => { this.homeTerrain = null; });
       } else if(isHellSide) {
@@ -1866,6 +1886,17 @@ export class Renderer {
     const sidePillar = isSide ? SIDE_PILLARS[p.homeId] : null;
     if (sidePillar) {
       drawWaypoint(c, { ...sidePillar, name: 'Trụ dịch chuyển · E' }, true, game.time, 88);
+    }
+    if (isBackforrest) {
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#14191d';
+      c.strokeText('Cửa Hang Động · E', BACKFORREST_CAVE_GATE.x, BACKFORREST_CAVE_GATE.y - 52);
+      c.fillStyle = '#8ef0c6';
+      c.fillText('Cửa Hang Động · E', BACKFORREST_CAVE_GATE.x, BACKFORREST_CAVE_GATE.y - 52);
+      c.restore();
     }
     if (isHall) drawModernNeighbor(c, game.time);
     if (isRoof) drawRoofDemon(c, ROOF_DEMON, game.time);
@@ -2023,6 +2054,23 @@ export class Renderer {
         c.fillRect(cr.x - 22, cr.y - 66, Math.max(0, 44 * (cr.hp / cr.maxHp)), 5);
       }
     }
+    if (isBackforrestWest && game.dragonBoss && !game.dragonBoss.dead) {
+      const boss = game.dragonBoss;
+      drawDragonBoss(c, boss, game.time);
+      c.save();
+      c.textAlign = 'center';
+      c.font = 'bold 12px sans-serif';
+      c.lineWidth = 3;
+      c.strokeStyle = '#1d0d0a';
+      c.strokeText(`BOSS · ${boss.name}`, boss.x, boss.y - 144);
+      c.fillStyle = '#ff9d5c';
+      c.fillText(`BOSS · ${boss.name}`, boss.x, boss.y - 144);
+      c.fillStyle = '#1e1412';
+      c.fillRect(boss.x - 48, boss.y - 134, 96, 7);
+      c.fillStyle = '#e64938';
+      c.fillRect(boss.x - 48, boss.y - 134, Math.max(0, 96 * (boss.hp / boss.maxHp)), 7);
+      c.restore();
+    }
     if (isColosseumSide && !game.colosseumSpar) {
       const { name, x, y } = COLOSSEUM_CHALLENGE;
       c.save();
@@ -2043,6 +2091,11 @@ export class Renderer {
     if (isSide && game.colosseumActors) {
       const drawArenaActor = (actor) => {
         const isStreetFighter = ['cammy', 'chunli', 'mai'].includes(actor.fighterId);
+        const isGojoSide = actor.fighterId === 'gojo';
+        const isJjkBoss = actor.fighterId === 'sukuna' || actor.fighterId === 'mahoraga';
+        const isNier2B = actor.fighterId === 'nier2b';
+        const isNierA2 = actor.fighterId === 'niera2';
+        const isCaveCompanion = ['elda', 'delva', 'misery'].includes(actor.fighterId);
         const isHellDemon = ['hell_demon2', 'hell_demon3'].includes(actor.fighterId);
         const isYamato = actor.fighterId === 'yamato';
         const isJapanNinja = actor.fighterId === 'asagi' || actor.fighterId === 'asuka';
@@ -2054,6 +2107,11 @@ export class Renderer {
         c.scale(1.12, 1.12);
         if (actor.roman) drawRomanChallenger(c, actor, game.time);
         else if (isStreetFighter) drawStreetFighter(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
+        else if (isGojoSide) drawGojoSide(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
+        else if (isJjkBoss) drawJjkBoss(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
+        else if (isNier2B) draw2B(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
+        else if (isNierA2) drawA2(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
+        else if (isCaveCompanion) drawCaveCompanion(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
         else if (isHellDemon) drawHellSideDemon(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
         else if (isYamato) drawYamato(c, { ...actor, spar: false, x: 0, y: 0 }, game.time);
         else if (isJapanNinja) drawJapanChar(c, { ...actor, id: actor.fighterId, spar: false, x: 0, y: 0 }, game.time);
@@ -2084,13 +2142,42 @@ export class Renderer {
       };
       for (const actor of game.colosseumActors) {
         const home = actor.homeId || 'colosseum_side';
-        if ((isColosseumSide || isStreetWest || isHellSide || isJapanSide || isNinjaVillage) && game.colosseumSpar?.fighterId === actor.fighterId) continue;
+        if ((isColosseumSide || isStreetWest || isStreet || isHellSide || isJapanSide || isNinjaVillage || isJjkSide) && game.colosseumSpar?.fighterId === actor.fighterId) continue;
         if (p.homeId === home || actor.active) drawArenaActor(actor);
       }
-      if ((isColosseumSide || isStreetWest || isHellSide || isJapanSide || isNinjaVillage) && game.colosseumSpar) drawArenaActor(game.colosseumSpar);
+      if ((isColosseumSide || isStreetWest || isStreet || isHellSide || isJapanSide || isNinjaVillage || isJjkSide) && game.colosseumSpar) drawArenaActor(game.colosseumSpar);
+      if (isJjkSide && !game.colosseumSpar) {
+        const { name, x, y } = JJK_CHALLENGE;
+        c.save();
+        c.textAlign = 'center';
+        c.font = 'bold 13px sans-serif';
+        c.lineWidth = 4;
+        c.strokeStyle = '#180d24';
+        c.fillStyle = '#e09eff';
+        c.strokeText(name, x, y - 42);
+        c.fillText(name, x, y - 42);
+        c.restore();
+        const gojoActive = game.colosseumActors.some(a => a.fighterId === 'gojo' && a.active);
+        if (!gojoActive) {
+          c.save();
+          c.translate(JJK_GOJO_NPC.x, JJK_GOJO_NPC.y);
+          c.scale(1.12, 1.12);
+          drawGojoSide(c, { ...JJK_GOJO_NPC, x: 0, y: 0 }, game.time);
+          c.restore();
+          c.save();
+          c.textAlign = 'center';
+          c.font = 'bold 12px sans-serif';
+          c.lineWidth = 3;
+          c.strokeStyle = '#142532';
+          c.strokeText('Gojo Satoru · E', JJK_GOJO_NPC.x, JJK_GOJO_NPC.y - 92);
+          c.fillStyle = '#73c2ff';
+          c.fillText('Gojo Satoru · E', JJK_GOJO_NPC.x, JJK_GOJO_NPC.y - 92);
+          c.restore();
+        }
+      }
     }
     if (isSide && game.others?.length) {
-      const heroScale = (isInside || isBarSide || isRoof) ? 1.35 : (isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isSewerSide || isColosseumSide || isJungleSide || isJapanSide || isNinjaVillage || isHellSide) ? 1.15 : (isStreet || isStreetWest || isStreetBar) ? 1.12 : 2.0;
+      const heroScale = (isInside || isBarSide || isRoof) ? 1.35 : (isMainhouse || isBackforrest || isBackforrestWest || isCaveSide || isJjkSide || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isSewerSide || isColosseumSide || isJungleSide || isJapanSide || isNinjaVillage || isHellSide) ? 1.15 : (isStreet || isStreetWest || isStreetBar) ? 1.12 : 2.0;
       for (const other of game.others) {
         if ((other.homeId || null) !== (p.homeId || null)) continue;
         c.save();
@@ -2119,7 +2206,7 @@ export class Renderer {
     for (const person of people) {
       if (person === p) {
         if (isSide) {
-          const heroScale = (isInside || isBarSide || isRoof) ? 1.35 : (isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isSewerSide || isColosseumSide) ? 1.15 : (isStreet || isStreetBar) ? 1.12 : 2.0;
+          const heroScale = (isInside || isBarSide || isRoof) ? 1.35 : (isMainhouse || isBackforrest || isBackforrestWest || isCaveSide || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isSewerSide || isColosseumSide) ? 1.15 : (isStreet || isStreetBar) ? 1.12 : 2.0;
           c.save();
           c.translate(p.x, p.y);
           c.scale(heroScale, heroScale);
@@ -2138,7 +2225,7 @@ export class Renderer {
         drawDojoFighter(c, person, game.time);
       }
     }
-    const nameY = (isInside || isBarSide || isRoof) ? p.y - 108 : (isStreet || isStreetBar || isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isSewerSide || isColosseumSide) ? p.y - 92 : isSide ? p.y - 156 : p.y - 85;
+    const nameY = (isInside || isBarSide || isRoof) ? p.y - 108 : (isStreet || isStreetBar || isMainhouse || isBackforrest || isBackforrestWest || isCaveSide || isVillageSide || isForrestSide || isCitySide || isCityEast || isPrisonSide || isSewerSide || isColosseumSide) ? p.y - 92 : isSide ? p.y - 156 : p.y - 85;
     c.textAlign='center';c.font='bold 12px sans-serif';c.strokeStyle='#142532';c.lineWidth=3;c.strokeText(p.name,p.x,nameY);c.fillStyle='#fff0ca';c.fillText(p.name,p.x,nameY);
     drawSkillEffects(c, game, this.reducedMotion, (...args) => this.rect(...args));
     if (game.effects.length) {
@@ -2152,7 +2239,7 @@ export class Renderer {
       c.globalAlpha = 1;
     }
     c.restore();
-    if (isRoof || isStreet || isStreetBar || isMainhouse || isVillageSide || isForrestSide || isCitySide || isCityEast || isColosseumSide) {
+    if (isRoof || isStreet || isStreetBar || isMainhouse || isBackforrest || isBackforrestWest || isCaveSide || isVillageSide || isForrestSide || isCitySide || isCityEast || isColosseumSide) {
       const sky = daylight(worldSeconds(game));
       if (sky.nightAmount > 0) {
         c.save();

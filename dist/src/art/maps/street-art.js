@@ -30,6 +30,25 @@ export const STREET_WEAPON_DEALER = Object.freeze({
   facing: -1
 });
 
+export const STREET_FIGHTERS = Object.freeze([
+  {
+    id: 'street-gojo',
+    fighterId: 'gojo',
+    homeId: 'street',
+    name: 'Gojo Satoru',
+    title: 'Chú Thuật Sư Đặc Cấp',
+    x: 900,
+    y: STREET_ROOM.sidewalkY,
+    facing: -1,
+    hp: 380,
+    damage: 25,
+    allyDmg: 25,
+    gold: 90,
+    xp: 135,
+    color: '#73c2ff'
+  }
+]);
+
 // One-way jumpable platforms on the street + main asphalt road
 export const STREET_PLATFORMS = Object.freeze([
   { x1: 224, x2: 336, y: 212, passThrough: true }, // Dumpsters
